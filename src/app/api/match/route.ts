@@ -113,11 +113,11 @@ export async function POST(req: Request) {
       }
     : null;
 
-  const anthropic = new Anthropic();
+  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() });
   let msg: Anthropic.Message;
   try {
     msg = await anthropic.messages.create({
-      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
+      model: (process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5").trim(),
       max_tokens: 4000,
       tools: [
         {
@@ -150,7 +150,7 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     console.error("match error", e);
-    return NextResponse.json({ error: "AI Match couldn't finish just now. Try again in a minute." }, { status: 502 });
+    return NextResponse.json({ error: explain(e) }, { status: 502 });
   }
 
   // URLs that genuinely came back from search (guards against made-up links)
@@ -197,6 +197,28 @@ export async function POST(req: Request) {
     town,
     note: results.length === 0 ? "We couldn't find good matches nearby. Try adding more detail, like how far you'll drive." : undefined,
   });
+}
+
+/** Turns Anthropic API errors into a message the site owner can act on. */
+function explain(e: unknown): string {
+  const err = e as { status?: number; message?: string; error?: { error?: { message?: string } } };
+  const detail = (err.error?.error?.message || err.message || "").slice(0, 200);
+  const d = detail.toLowerCase();
+  if (err.status === 401 || d.includes("api key") || d.includes("x-api-key")) {
+    return "AI Match can't connect: the Anthropic API key is missing or wrong. Check ANTHROPIC_API_KEY in Vercel (no extra spaces), then redeploy.";
+  }
+  if (d.includes("credit") || d.includes("billing") || d.includes("balance")) {
+    return "AI Match can't run: the Anthropic account is out of credit. Add credit at console.anthropic.com under Billing.";
+  }
+  if (err.status === 404 || d.includes("model")) {
+    return `AI Match can't run: the model name isn't available (${detail}). Check ANTHROPIC_MODEL in Vercel.`;
+  }
+  if (d.includes("web search") || d.includes("web_search")) {
+    return "AI Match can't run: web search is turned off for this Anthropic organization. Turn it on in the Claude Console settings.";
+  }
+  if (err.status === 429) return "AI Match is busy right now. Wait a minute and try again.";
+  if (err.status === 529 || err.status === 503) return "The AI service is overloaded right now. Try again in a minute.";
+  return `AI Match couldn't finish (${err.status ?? "error"}: ${detail || "unknown"}). Try again in a minute.`;
 }
 
 function normalize(u: string) {

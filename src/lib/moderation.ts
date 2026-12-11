@@ -13,10 +13,10 @@ export async function moderateClip(input: { caption: string; frames: string[] })
     return { allowed: true };
   }
   const frames = input.frames.slice(0, 4).filter((f) => f.length < 1_500_000);
-  const anthropic = new Anthropic();
+  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() });
   try {
     const msg = await anthropic.messages.create({
-      model: process.env.ANTHROPIC_MODERATION_MODEL || process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
+      model: (process.env.ANTHROPIC_MODERATION_MODEL || process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5").trim(),
       max_tokens: 200,
       system:
         "You moderate uploads to a youth soccer highlight app used by kids 6-18 and their parents. " +
