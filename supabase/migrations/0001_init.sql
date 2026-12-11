@@ -299,7 +299,7 @@ create policy "reports admin update" on public.reports for update using (public.
 
 -- ---------- storage: private bucket, files stored under <uid>/... ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('clips', 'clips', false, 104857600, array['video/mp4', 'video/quicktime', 'video/webm'])
+values ('clips', 'clips', false, 52428800, array['video/mp4', 'video/quicktime', 'video/webm'])
 on conflict (id) do nothing;
 
 create policy "clips upload own folder" on storage.objects for insert to authenticated

@@ -4,11 +4,11 @@ import { createProfile } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Onboarding({ searchParams }: { searchParams: Promise<{ under13?: string }> }) {
+export default async function Onboarding({ searchParams }: { searchParams: Promise<{ under13?: string; terms?: string; error?: string }> }) {
   const { user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
   if (profile) redirect("/");
-  const { under13 } = await searchParams;
+  const { under13, terms, error } = await searchParams;
 
   return (
     <div className="card mx-auto mt-6 max-w-md space-y-4">
@@ -19,6 +19,8 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           &quot;Parent&quot; and add you as a player.
         </p>
       )}
+      {terms && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Please accept the Terms to continue.</p>}
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <form action={createProfile} className="space-y-4">
         <fieldset className="space-y-2">
           <legend className="label">I am a…</legend>
@@ -46,6 +48,14 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           <input name="dob" type="date" className="input" />
           <p className="mt-1 text-xs text-neutral-500">Used only to confirm you&apos;re 13+. Not stored.</p>
         </div>
+        <label className="flex items-start gap-2 rounded-lg border border-neutral-200 p-3 text-sm">
+          <input type="checkbox" name="accept_terms" required className="mt-1" />
+          <span>
+            I agree to the <a href="/terms" target="_blank" className="text-pitch underline">Terms of Use</a> and{" "}
+            <a href="/privacy" target="_blank" className="text-pitch underline">Privacy Policy</a>. Pitchside has{" "}
+            <strong>zero tolerance</strong> for objectionable content or abusive users. Violations get removed and the account banned.
+          </span>
+        </label>
         <button className="btn w-full">Continue</button>
       </form>
     </div>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
-import { addComment, deleteComment, deletePost, report, setPostVisibility, toggleLike } from "@/app/actions";
+import { addComment, blockUser, deleteComment, deletePost, report, setPostVisibility, toggleLike } from "@/app/actions";
 
 export default function ClipCard({ clip, me }: { clip: Clip; me: string | null }) {
   const [liked, setLiked] = useState(clip.liked_by_me);
@@ -89,18 +89,31 @@ export default function ClipCard({ clip, me }: { clip: Clip; me: string | null }
             </button>
           </>
         ) : (
-          <button
-            onClick={() => {
-              if (needLogin()) return;
-              const reason = prompt("What's wrong with this clip?");
-              if (reason === null) return;
-              start(() => report({ postId: clip.id }, reason));
-              alert("Thanks. Our team will review it.");
-            }}
-            className="ml-auto text-neutral-400 hover:text-red-600"
-          >
-            Report
-          </button>
+          <>
+            <button
+              onClick={() => {
+                if (needLogin()) return;
+                const reason = prompt("What's wrong with this clip?");
+                if (reason === null) return;
+                start(() => report({ postId: clip.id }, reason));
+                alert("Thanks. Our team reviews every report within 24 hours.");
+              }}
+              className="ml-auto text-neutral-400 hover:text-red-600"
+            >
+              Report
+            </button>
+            <button
+              onClick={() => {
+                if (needLogin()) return;
+                if (!confirm("Block this account? You won't see their players, clips or comments, and they can't interact with you.")) return;
+                setGone(true);
+                start(() => blockUser(clip.athlete.owner_id));
+              }}
+              className="text-neutral-400 hover:text-red-600"
+            >
+              Block
+            </button>
+          </>
         )}
       </div>
 
@@ -109,17 +122,44 @@ export default function ClipCard({ clip, me }: { clip: Clip; me: string | null }
           {comments.map((c) => (
             <div key={c.id} className="flex items-start justify-between gap-2 text-sm">
               <p><span className="font-semibold">{c.author}</span> {c.body}</p>
-              {(me === c.user_id || isOwner) && (
-                <button
-                  className="text-xs text-neutral-400 hover:text-red-600"
-                  onClick={() => {
-                    setComments((cs) => cs.filter((x) => x.id !== c.id));
-                    start(() => deleteComment(c.id));
-                  }}
-                >
-                  remove
-                </button>
-              )}
+              <span className="flex shrink-0 gap-2">
+                {(me === c.user_id || isOwner) && (
+                  <button
+                    className="text-xs text-neutral-400 hover:text-red-600"
+                    onClick={() => {
+                      setComments((cs) => cs.filter((x) => x.id !== c.id));
+                      start(() => deleteComment(c.id));
+                    }}
+                  >
+                    remove
+                  </button>
+                )}
+                {me && me !== c.user_id && (
+                  <>
+                    <button
+                      className="text-xs text-neutral-400 hover:text-red-600"
+                      onClick={() => {
+                        const reason = prompt("What's wrong with this comment?");
+                        if (reason === null) return;
+                        start(() => report({ commentId: c.id }, reason));
+                        alert("Thanks. Our team reviews every report within 24 hours.");
+                      }}
+                    >
+                      report
+                    </button>
+                    <button
+                      className="text-xs text-neutral-400 hover:text-red-600"
+                      onClick={() => {
+                        if (!confirm(`Block ${c.author}?`)) return;
+                        setComments((cs) => cs.filter((x) => x.user_id !== c.user_id));
+                        start(() => blockUser(c.user_id));
+                      }}
+                    >
+                      block
+                    </button>
+                  </>
+                )}
+              </span>
             </div>
           ))}
           {clip.athlete.comments_enabled ? (
@@ -129,9 +169,12 @@ export default function ClipCard({ clip, me }: { clip: Clip; me: string | null }
                   e.preventDefault();
                   const body = draft.trim();
                   if (!body) return;
-                  setDraft("");
-                  setComments((cs) => [...cs, { id: crypto.randomUUID(), body, user_id: me, author: "You", created_at: new Date().toISOString() }]);
-                  start(() => addComment(clip.id, body));
+                  start(async () => {
+                    const res = await addComment(clip.id, body);
+                    if (res.error) return alert(res.error);
+                    setDraft("");
+                    setComments((cs) => [...cs, { id: crypto.randomUUID(), body, user_id: me, author: "You", created_at: new Date().toISOString() }]);
+                  });
                 }}
                 className="flex gap-2"
               >

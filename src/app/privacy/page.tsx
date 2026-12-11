@@ -1,0 +1,59 @@
+import { APP_NAME, SUPPORT_EMAIL } from "@/lib/constants";
+
+export const metadata = { title: `Privacy Policy – ${APP_NAME}` };
+const COMPANY = process.env.NEXT_PUBLIC_COMPANY_NAME || "[COMPANY LEGAL NAME]";
+const UPDATED = "December 10, 2026";
+
+export default function Privacy() {
+  return (
+    <article className="card space-y-3 text-sm leading-relaxed">
+      <h1 className="text-2xl font-black">Privacy Policy</h1>
+      <p className="text-neutral-500">Last updated {UPDATED}. {APP_NAME} is operated by {COMPANY} (&quot;we&quot;).</p>
+
+      <h2 className="text-base font-bold">Who uses {APP_NAME}</h2>
+      <p>{APP_NAME} is for youth soccer families, players 13 and older, and coaches. Children under 13 cannot create accounts. A parent or guardian creates the account and manages the child&apos;s player card and clips. We do not knowingly collect personal information directly from children under 13. If you believe a child under 13 created an account, email us and we&apos;ll delete it.</p>
+
+      <h2 className="text-base font-bold">What we collect</h2>
+      <ul className="list-disc space-y-1 pl-5">
+        <li><strong>Account info:</strong> email, password (stored hashed by our auth provider), display name, town, and role (parent, player, coach).</li>
+        <li><strong>Player card:</strong> first name and last initial, birth year, boys/girls, positions, level, town, and an optional short bio. We never ask for full last name, date of birth, school, or home address. Players 13+ confirm their age at sign-up; we don&apos;t store the date they enter.</li>
+        <li><strong>Content you post:</strong> videos, captions, comments, likes, follows, and interest messages to coaches.</li>
+        <li><strong>Team info (coaches):</strong> club, team, schedule, cost and openings.</li>
+        <li><strong>Device info:</strong> a push notification token if you turn on notifications.</li>
+        <li><strong>Safety data:</strong> reports you file, accounts you block, and moderation decisions.</li>
+      </ul>
+      <p>We don&apos;t sell personal information, show third-party ads, or use advertising trackers.</p>
+
+      <h2 className="text-base font-bold">How we use it</h2>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>To run the app: show clips, connect families with teams, and send notifications you&apos;ve turned on.</li>
+        <li><strong>Safety:</strong> every uploaded clip&apos;s caption and a few still frames are checked by an AI model before posting, and reports are reviewed by people.</li>
+        <li><strong>AI Match:</strong> when you use it, your player card details and what you type are sent to an AI model to rank open team spots.</li>
+      </ul>
+
+      <h2 className="text-base font-bold">Who can see what</h2>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>Public clips and player cards (first name + last initial) are visible to anyone, including people without an account.</li>
+        <li>Private clips are visible only to the account owner and to coaches of teams you&apos;ve sent interest to.</li>
+        <li>Interest messages are visible only to you and that team&apos;s coach.</li>
+        <li>Blocked accounts can&apos;t see your players, clips or comments.</li>
+      </ul>
+
+      <h2 className="text-base font-bold">Service providers</h2>
+      <p>We use Supabase (database, login, video storage), Vercel (website hosting), Anthropic (AI moderation and matching; it doesn&apos;t use our data to train its models under its commercial terms), and Expo/Apple/Google (push notifications). They process data only to provide their service to us.</p>
+
+      <h2 className="text-base font-bold">Retention & deletion</h2>
+      <p>We keep your data while your account is open. You can delete any clip at any time. Me → Settings → Delete account permanently deletes your account, player cards, clips and comments right away. Backups roll off within 7 days. Parents can review or delete their child&apos;s information at any time this way, or by emailing us.</p>
+
+      <h2 className="text-base font-bold">Your rights</h2>
+      <p>You can access, correct, or delete your information in the app, or email us. Depending on where you live (for example, California or New York), you may have additional rights. We will honor them.</p>
+
+      <h2 className="text-base font-bold">Security</h2>
+      <p>Data is encrypted in transit. Videos are stored privately and served through short-lived links. Database access rules ensure people only see what they&apos;re allowed to.</p>
+
+      <h2 className="text-base font-bold">Contact</h2>
+      <p>{COMPANY} · <a className="text-pitch underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p>
+      <p className="text-xs text-neutral-400">Template. Have counsel review before launch.</p>
+    </article>
+  );
+}

@@ -2,10 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { ageGroup, athleteName, OPENING_KIND_LABEL } from "@/lib/constants";
+import Settings from "@/components/Settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function MePage() {
+export default async function MePage({ searchParams }: { searchParams: Promise<{ confirm?: string }> }) {
+  const { confirm } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
   if (!profile) redirect("/onboarding");
@@ -27,6 +29,7 @@ export default async function MePage() {
             <p className="text-sm text-neutral-500">{t.gender} {ageGroup(t.birth_year)}</p>
           </Link>
         ))}
+        <Settings userId={user.id} isAdmin={profile.is_admin} askConfirm={!!confirm} />
       </div>
     );
   }
@@ -63,6 +66,7 @@ export default async function MePage() {
           {i.coach_reply && <p className="mt-1 text-neutral-700">Coach: “{i.coach_reply}”</p>}
         </Link>
       ))}
+      <Settings userId={user.id} isAdmin={profile.is_admin} askConfirm={!!confirm} />
     </div>
   );
 }

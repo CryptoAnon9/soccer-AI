@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient, getSessionProfile } from "@/lib/supabase/server";
+import { createClient, deleteAccount, getSessionProfile } from "@/lib/supabase/server";
+import { createModeratedPost, type NewPost } from "@/lib/posts";
 
 function str(fd: FormData, k: string) {
   const v = fd.get(k);
@@ -23,6 +24,7 @@ export async function createProfile(fd: FormData) {
   const { supabase, user } = await requireUser();
   const role = str(fd, "role");
   if (!["parent", "player", "coach"].includes(role)) throw new Error("Pick a role");
+  if (fd.get("accept_terms") !== "on") redirect("/onboarding?terms=1");
 
   if (role === "player") {
     // Under-13s can't hold their own account (COPPA). Parent signs up instead.
@@ -38,8 +40,9 @@ export async function createProfile(fd: FormData) {
     role,
     display_name: str(fd, "display_name"),
     town: str(fd, "town") || null,
+    terms_accepted_at: new Date().toISOString(),
   });
-  if (error) throw new Error(error.message);
+  if (error) redirect(`/onboarding?error=${encodeURIComponent(error.message)}`);
   redirect(role === "coach" ? "/teams/new" : "/athletes/new");
 }
 
@@ -80,19 +83,11 @@ export async function toggleFollow(athleteId: string, follow: boolean) {
 }
 
 // ---------- clips ----------
-export async function createPost(input: { athleteId: string; videoPath: string; caption: string; visibility: "public" | "private" }) {
+export async function createPost(input: NewPost): Promise<{ error?: string }> {
   const { supabase, user } = await requireUser();
-  if (!input.videoPath.startsWith(`${user.id}/`)) throw new Error("Bad upload path");
-  const { error } = await supabase.from("posts").insert({
-    athlete_id: input.athleteId,
-    author_id: user.id,
-    video_path: input.videoPath,
-    caption: input.caption.slice(0, 500) || null,
-    visibility: input.visibility,
-  });
-  if (error) throw new Error(error.message);
-  revalidatePath("/");
-  return { ok: true };
+  const res = await createModeratedPost(supabase, user.id, input);
+  if (!res.error) revalidatePath("/");
+  return res;
 }
 
 export async function setPostVisibility(postId: string, visibility: "public" | "private") {
@@ -115,10 +110,11 @@ export async function toggleLike(postId: string, like: boolean) {
   else await supabase.from("likes").delete().eq("post_id", postId).eq("user_id", user.id);
 }
 
-export async function addComment(postId: string, body: string) {
+export async function addComment(postId: string, body: string): Promise<{ error?: string }> {
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("comments").insert({ post_id: postId, user_id: user.id, body: body.slice(0, 300) });
-  if (error) throw new Error("Comments are turned off for this player.");
+  if (error) return { error: error.code === "P0001" ? error.message : "You can't comment on this clip." };
+  return {};
 }
 
 export async function deleteComment(commentId: string) {
@@ -198,6 +194,81 @@ export async function replyInterest(interestId: string, teamId: string, fd: Form
     .update({ status: str(fd, "status"), coach_reply: str(fd, "coach_reply") || null })
     .eq("id", interestId);
   revalidatePath(`/teams/${teamId}`);
+}
+
+// ---------- blocking ----------
+export async function blockUser(userId: string) {
+  const { supabase, user } = await requireUser();
+  if (userId === user.id) return;
+  await supabase.from("blocks").insert({ blocker_id: user.id, blocked_id: userId });
+  // also stop following any of their players
+  const { data: theirs } = await supabase.from("athletes").select("id").eq("owner_id", userId);
+  if (theirs?.length) await supabase.from("follows").delete().eq("follower_id", user.id).in("athlete_id", theirs.map((a) => a.id));
+  revalidatePath("/", "layout");
+}
+
+export async function unblockUser(userId: string) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("blocks").delete().eq("blocker_id", user.id).eq("blocked_id", userId);
+  revalidatePath("/me");
+}
+
+// ---------- account ----------
+export async function deleteMyAccount(fd: FormData) {
+  const { supabase, user } = await requireUser();
+  if (str(fd, "confirm").toUpperCase() !== "DELETE") redirect("/me?confirm=1");
+  await deleteAccount(user.id);
+  await supabase.auth.signOut();
+  redirect("/?deleted=1");
+}
+
+// ---------- admin moderation ----------
+async function requireAdmin() {
+  const ctx = await requireUser();
+  if (!ctx.profile?.is_admin) redirect("/");
+  return ctx;
+}
+
+export async function adminResolveReport(reportId: string) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("reports").update({ resolved: true }).eq("id", reportId);
+  revalidatePath("/admin");
+}
+
+export async function adminSetPostHidden(postId: string, hidden: boolean) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("posts").update({ hidden }).eq("id", postId);
+  if (!hidden) await supabase.from("reports").update({ resolved: true }).eq("post_id", postId);
+  revalidatePath("/admin");
+}
+
+export async function adminDeletePost(postId: string) {
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.from("posts").select("video_path").eq("id", postId).maybeSingle();
+  await supabase.from("posts").delete().eq("id", postId);
+  if (data?.video_path) {
+    const { serviceClient } = await import("@/lib/supabase/server");
+    await serviceClient().storage.from("clips").remove([data.video_path]);
+  }
+  revalidatePath("/admin");
+}
+
+export async function adminDeleteComment(commentId: string) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("comments").delete().eq("id", commentId);
+  revalidatePath("/admin");
+}
+
+export async function adminBan(userId: string, ban: boolean) {
+  const { supabase } = await requireAdmin();
+  await supabase.rpc("admin_ban_user", { target: userId, ban });
+  revalidatePath("/admin");
+}
+
+export async function adminVerifyCoach(userId: string, verified: boolean) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("profiles").update({ coach_verified: verified }).eq("id", userId);
+  revalidatePath("/admin");
 }
 
 export async function signOut() {

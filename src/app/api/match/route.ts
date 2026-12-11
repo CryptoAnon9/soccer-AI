@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
-import { getSessionProfile } from "@/lib/supabase/server";
+import { clientForRequest } from "@/lib/supabase/server";
 import { ageGroup, LEVEL_LABEL } from "@/lib/constants";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
  * [{ opening_id, team_id, score, reasons, watch_out }].
  */
 export async function POST(req: Request) {
-  const { supabase, user } = await getSessionProfile();
+  const { supabase, user } = await clientForRequest(req);
   if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: "AI matching isn't configured yet" }, { status: 503 });
 

@@ -5,7 +5,34 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPost } from "@/app/actions";
 
-const MAX_MB = 100;
+const MAX_MB = 50;
+
+/** Grabs up to 4 evenly spaced JPEG frames (base64, no prefix) for the AI safety check. */
+async function extractFrames(file: File, count = 4): Promise<string[]> {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.src = url;
+  await new Promise<void>((res, rej) => {
+    video.onloadedmetadata = () => res();
+    video.onerror = () => rej(new Error("Can't read this video"));
+  });
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 512 / Math.max(video.videoWidth, video.videoHeight));
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  const ctx = canvas.getContext("2d")!;
+  const frames: string[] = [];
+  for (let i = 0; i < count; i++) {
+    video.currentTime = (video.duration * (i + 0.5)) / count;
+    await new Promise((res) => (video.onseeked = res));
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    frames.push(canvas.toDataURL("image/jpeg", 0.7).split(",")[1]);
+  }
+  URL.revokeObjectURL(url);
+  return frames;
+}
 
 export default function UploadForm(props: { userId: string; athletes: { id: string; name: string }[]; defaultAthlete?: string }) {
   const router = useRouter();
@@ -21,6 +48,14 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
     if (!file) return;
     if (file.size > MAX_MB * 1024 * 1024) return setStatus(`Clips must be under ${MAX_MB} MB.`);
     setBusy(true);
+    setStatus("Preparing…");
+    let frames: string[];
+    try {
+      frames = await extractFrames(file);
+    } catch {
+      setBusy(false);
+      return setStatus("We couldn't read that video. Try an MP4 or MOV file.");
+    }
     setStatus("Uploading…");
     const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
     const path = `${props.userId}/${crypto.randomUUID()}.${ext}`;
@@ -29,7 +64,12 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
       setBusy(false);
       return setStatus(error.message);
     }
-    await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public" });
+    setStatus("Running safety check…");
+    const res = await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames });
+    if (res.error) {
+      setBusy(false);
+      return setStatus(res.error);
+    }
     router.push(`/athletes/${athleteId}`);
     router.refresh();
   }

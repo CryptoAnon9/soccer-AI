@@ -23,3 +23,6 @@ export function ageGroup(birthYear: number, today = new Date()) {
 export function athleteName(a: { first_name: string; last_initial: string }) {
   return `${a.first_name} ${a.last_initial}.`;
 }
+
+export const APP_NAME = "Pitchside";
+export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@pitchside.app";
