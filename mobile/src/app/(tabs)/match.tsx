@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
-import { AlertTriangle, Check, Sparkles } from "lucide-react-native";
+import * as WebBrowser from "expo-web-browser";
+import { AlertTriangle, ArrowUpRight, Check, Globe, Sparkles } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Button, Choice, Field, Heading, Muted, Notice, Panel, Screen, Title, s } from "@/components/ui";
@@ -7,7 +8,10 @@ import { useAuth } from "@/lib/auth";
 import { athleteName, colors, fonts } from "@/lib/constants";
 import { api, supabase } from "@/lib/supabase";
 
-type Match = { opening_id: string; team_id: string; team: string; age_group: string; score: number; reasons: string[]; watch_out?: string };
+type Match = {
+  source: "pitchside" | "web"; key: string; score: number; club: string; team?: string; age_group?: string; team_id?: string;
+  url?: string; domain?: string; reasons: string[]; watch_out?: string; next_step?: string;
+};
 
 function Header() {
   return (
@@ -16,26 +20,28 @@ function Header() {
         <Sparkles size={24} color="#fff" />
       </View>
       <Title>AI Match</Title>
-      <Muted>Tell us what matters: drive time, budget, practice nights, playing time or the toughest competition. We rank the open spots and explain why.</Muted>
+      <Muted>Tell us what matters: drive time, budget, practice nights, playing time or the toughest competition. We search clubs and tryouts near you, plus spots on Pitchside, and explain the best fits.</Muted>
     </View>
   );
 }
 
 export default function MatchTab() {
-  const { session } = useAuth();
-  const [athletes, setAthletes] = useState<{ id: string; first_name: string; last_initial: string }[]>([]);
+  const { session, profile } = useAuth();
+  const [athletes, setAthletes] = useState<{ id: string; first_name: string; last_initial: string; town: string | null }[]>([]);
+  const [town, setTown] = useState("");
   const [athleteId, setAthleteId] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ matches?: Match[]; advice?: string | null; note?: string; error?: string } | null>(null);
+  const [result, setResult] = useState<{ matches?: Match[]; advice?: string | null; note?: string; error?: string; town?: string } | null>(null);
 
   useFocusEffect(useCallback(() => {
     if (!session) return;
-    supabase.from("athletes").select("id, first_name, last_initial").eq("owner_id", session.user.id).then(({ data }) => {
+    supabase.from("athletes").select("id, first_name, last_initial, town").eq("owner_id", session.user.id).then(({ data }) => {
       setAthletes(data ?? []);
       if (data?.length) setAthleteId((c) => c || data[0].id);
+      setTown((t) => t || data?.[0]?.town || profile?.town || "");
     });
-  }, [session]));
+  }, [session, profile]));
 
   if (!session) {
     return (
@@ -49,7 +55,7 @@ export default function MatchTab() {
   async function run() {
     setBusy(true);
     setResult(null);
-    setResult(await api("/api/match", { athleteId: athleteId || undefined, description: text }));
+    setResult(await api("/api/match", { athleteId: athleteId || undefined, description: text, town }));
     setBusy(false);
   }
 
@@ -57,6 +63,7 @@ export default function MatchTab() {
     <Screen>
       <Header />
       {athletes.length > 1 && <Choice label="Player" value={athleteId} onChange={setAthleteId} options={athletes.map((a) => ({ value: a.id, label: athleteName(a) }))} />}
+      <Field label="Search near" value={town} onChangeText={setTown} placeholder="Huntington, NY" />
       <Field
         label="What are you looking for?"
         value={text}
@@ -65,25 +72,28 @@ export default function MatchTab() {
         maxLength={2000}
         placeholder="She played rec this year and is ready for travel. We're in Huntington, 25 minutes max, about $2,000. Mondays don't work. Real playing time matters more than the top team."
       />
-      <Button title={busy ? "Ranking teams…" : "Find the best fits"} onPress={run} loading={busy} />
-      <Muted style={{ fontSize: 13 }}>Suggestions can be wrong. Always talk to the coach.</Muted>
+      <Button title="Find the best fits" onPress={run} loading={busy} disabled={!town.trim()} />
+      <Muted style={{ fontSize: 13 }}>{busy ? "Searching clubs near you. This takes about 20–40 seconds." : "Suggestions can be wrong. Always confirm with the club."}</Muted>
 
       {result?.error && <Notice tone="red">{result.error}</Notice>}
       {result?.note && <Notice>{result.note}</Notice>}
       {result?.matches && result.matches.length > 0 && (
         <View style={{ gap: 10, marginTop: 8 }}>
-          <Heading>Best fits</Heading>
+          <Heading>Best fits near {result.town}</Heading>
           {result.advice ? <Text style={s.body}>{result.advice}</Text> : null}
           <Panel>
             {result.matches.map((m, i) => (
-              <Pressable key={m.opening_id} onPress={() => router.push(`/team/${m.team_id}`)} style={({ pressed }) => [{ flexDirection: "row", gap: 14, padding: 14, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
+              <Pressable key={m.key} onPress={() => (m.source === "web" && m.url ? WebBrowser.openBrowserAsync(m.url) : router.push(`/team/${m.team_id}`))} style={({ pressed }) => [{ flexDirection: "row", gap: 14, padding: 14, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
                 <View style={{ width: 62, borderRadius: 12, backgroundColor: colors.kit, alignItems: "center", justifyContent: "center", paddingVertical: 8 }}>
                   <Text style={{ fontFamily: fonts.displayBlack, fontSize: 30, lineHeight: 30, color: "#fff" }}>{m.score}</Text>
                   <Text style={{ fontFamily: fonts.semi, fontSize: 10, color: "rgba(255,255,255,0.8)" }}>fit score</Text>
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={[s.bold, { fontSize: 16 }]}>{m.team}</Text>
-                  <Muted style={{ fontSize: 14 }}>{m.age_group}</Muted>
+                  <Text style={[s.bold, { fontSize: 16 }]}>{m.club}{m.team ? ` ${m.team}` : ""}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    {m.source === "web" ? <Globe size={13} color={colors.inkSoft} /> : null}
+                    <Muted style={{ fontSize: 13 }}>{m.source === "web" ? `From ${m.domain}, not on Pitchside yet` : `On Pitchside${m.age_group ? ` · ${m.age_group}` : ""}`}</Muted>
+                  </View>
                   {m.reasons.map((r, k) => (
                     <View key={k} style={{ flexDirection: "row", gap: 6 }}>
                       <Check size={16} color={colors.kit} style={{ marginTop: 3 }} />
@@ -94,6 +104,13 @@ export default function MatchTab() {
                     <View style={{ flexDirection: "row", gap: 6, backgroundColor: colors.yellowWash, borderRadius: 8, padding: 8 }}>
                       <AlertTriangle size={16} color={colors.ink} style={{ marginTop: 2 }} />
                       <Text style={[s.body, { flex: 1, fontSize: 14, lineHeight: 20 }]}>{m.watch_out}</Text>
+                    </View>
+                  ) : null}
+                  {m.next_step ? <Text style={[s.semi, { fontSize: 14 }]}>{m.next_step}</Text> : null}
+                  {m.source === "web" ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                      <Text style={[s.semi, { color: colors.kit, fontSize: 14 }]}>Visit club site</Text>
+                      <ArrowUpRight size={15} color={colors.kit} />
                     </View>
                   ) : null}
                 </View>

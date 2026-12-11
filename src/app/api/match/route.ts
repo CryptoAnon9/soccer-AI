@@ -1,24 +1,64 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
-import { clientForRequest } from "@/lib/supabase/server";
+import { clientForRequest, serviceClient } from "@/lib/supabase/server";
 import { ageGroup, LEVEL_LABEL } from "@/lib/constants";
 
 export const runtime = "nodejs";
+export const maxDuration = 120;
+
+const DAILY_RUNS = Number(process.env.MATCH_DAILY_LIMIT || 10);
+const MAX_SEARCHES = 5;
+
+type RawMatch = {
+  source: "pitchside" | "web";
+  opening_id?: string;
+  club: string;
+  team?: string;
+  url?: string;
+  score: number;
+  reasons: string[];
+  watch_out?: string;
+  next_step?: string;
+};
+
+export type MatchResult = {
+  source: "pitchside" | "web";
+  key: string;
+  score: number;
+  club: string;
+  team?: string;
+  age_group?: string;
+  team_id?: string;
+  url?: string;
+  domain?: string;
+  reasons: string[];
+  watch_out?: string;
+  next_step?: string;
+};
 
 /**
- * POST { athleteId?: string, description: string }
- * Pulls open openings near the player's age, asks Claude to rank fit, returns
- * [{ opening_id, team_id, score, reasons, watch_out }].
+ * POST { athleteId?: string, description: string, town?: string }
+ * Ranks (1) open spots posted on Pitchside and (2) real clubs/tryouts Claude finds
+ * with web search near the family's town. Web results are only returned with a URL
+ * that actually came back from a search, so links can't be made up.
  */
 export async function POST(req: Request) {
   const { supabase, user } = await clientForRequest(req);
-  if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
-  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: "AI matching isn't configured yet" }, { status: 503 });
+  if (!user) return NextResponse.json({ error: "Sign in to use AI Match." }, { status: 401 });
+  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: "AI Match isn't set up yet. Add an Anthropic API key in Vercel." }, { status: 503 });
 
-  const body = (await req.json().catch(() => ({}))) as { athleteId?: string; description?: string };
+  // ---- daily cap (web search costs money) ----
+  const admin = serviceClient();
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count } = await admin.from("match_runs").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
+  if ((count ?? 0) >= DAILY_RUNS) {
+    return NextResponse.json({ error: `You've used AI Match ${DAILY_RUNS} times today. Try again tomorrow.` }, { status: 429 });
+  }
+
+  const body = (await req.json().catch(() => ({}))) as { athleteId?: string; description?: string; town?: string };
   const description = (body.description ?? "").slice(0, 2000);
 
-  let athlete: Record<string, unknown> | null = null;
+  let athlete: { birth_year: number; gender: string; positions: string[]; level: string; town: string | null; bio: string | null } | null = null;
   if (body.athleteId) {
     const { data } = await supabase
       .from("athletes")
@@ -28,25 +68,28 @@ export async function POST(req: Request) {
       .maybeSingle();
     athlete = data;
   }
+  const { data: profile } = await supabase.from("profiles").select("town").eq("id", user.id).maybeSingle();
+  const town = (body.town || athlete?.town || profile?.town || "").trim().slice(0, 80);
+  if (!town && !description) {
+    return NextResponse.json({ error: "Add your town (or describe where you are) so we can search nearby clubs." }, { status: 400 });
+  }
 
-  // Candidate pool: same birth year ±1 (playing up/down), same gender (or coed).
+  // ---- Pitchside candidates ----
   let q = supabase
     .from("openings")
     .select("id, kind, positions, details, event_date, team:teams!inner(id, club_name, team_name, birth_year, gender, level, league, town, practice_schedule, annual_cost, description)")
     .eq("is_open", true)
-    .limit(60);
+    .limit(40);
   if (athlete) {
-    const by = athlete.birth_year as number;
-    q = q.gte("team.birth_year", by - 1).lte("team.birth_year", by + 1).in("team.gender", [athlete.gender as string, "coed"]);
+    q = q.gte("team.birth_year", athlete.birth_year - 1).lte("team.birth_year", athlete.birth_year + 1).in("team.gender", [athlete.gender, "coed"]);
   }
   const { data: openings } = await q;
-  if (!openings?.length) return NextResponse.json({ matches: [], note: "No open spots for that age group yet." });
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const candidates = openings.map((o: any) => ({
+  const candidates = (openings ?? []).map((o: any) => ({
     opening_id: o.id,
     team_id: o.team.id,
-    team: `${o.team.club_name} ${o.team.team_name}`,
+    club: o.team.club_name,
+    team: o.team.team_name,
     age_group: `${o.team.gender} ${ageGroup(o.team.birth_year)} (${o.team.birth_year})`,
     level: LEVEL_LABEL[o.team.level],
     league: o.team.league,
@@ -60,35 +103,107 @@ export async function POST(req: Request) {
     date: o.event_date,
   }));
 
-  const anthropic = new Anthropic();
-  const msg = await anthropic.messages.create({
-    model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-    max_tokens: 2000,
-    system:
-      "You help youth soccer families on Long Island find a good-fit team. Rank the candidate openings for this player. " +
-      "Weigh: age group (playing up one year is fine, down is usually not allowed), competitive level vs. current level " +
-      "(one step up is a stretch goal, two steps is unrealistic), positions needed, town/drive time, cost and schedule constraints " +
-      "the family mentions, and coaching/playing-time philosophy. Be honest: if nothing fits well, say so with low scores. " +
-      'Reply with ONLY JSON: {"matches":[{"opening_id":"...","team_id":"...","score":0-100,"reasons":["..."],"watch_out":"..."}],"advice":"one or two sentences"}. ' +
-      "Return at most 5 matches, best first. Only use opening_ids from the candidates.",
-    messages: [
-      {
-        role: "user",
-        content: JSON.stringify({ player: athlete, family_says: description, candidates }),
-      },
-    ],
-  });
+  const player = athlete
+    ? {
+        age_group: `${athlete.gender} ${ageGroup(athlete.birth_year)}`,
+        birth_year: athlete.birth_year,
+        current_level: LEVEL_LABEL[athlete.level],
+        positions: athlete.positions,
+        bio: athlete.bio,
+      }
+    : null;
 
-  const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const anthropic = new Anthropic();
+  let msg: Anthropic.Message;
   try {
-    const parsed = JSON.parse(json) as { matches: { opening_id: string; team_id: string; score: number; reasons: string[]; watch_out?: string }[]; advice?: string };
-    const valid = new Map(candidates.map((c) => [c.opening_id, c]));
-    const matches = parsed.matches
-      .filter((m) => valid.has(m.opening_id))
-      .map((m) => ({ ...m, team_id: valid.get(m.opening_id)!.team_id, team: valid.get(m.opening_id)!.team, age_group: valid.get(m.opening_id)!.age_group }));
-    return NextResponse.json({ matches, advice: parsed.advice ?? null });
+    msg = await anthropic.messages.create({
+      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
+      max_tokens: 4000,
+      tools: [
+        {
+          type: "web_search_20250305",
+          name: "web_search",
+          max_uses: MAX_SEARCHES,
+          user_location: { type: "approximate", city: town || undefined, country: "US", timezone: "America/New_York" },
+        },
+      ],
+      system: [
+        "You help youth soccer families find a good-fit team. You have two sources:",
+        "1) PITCHSIDE candidates (open spots posted on our app), given in the user message.",
+        "2) The web: use web_search to find real youth soccer clubs, travel teams and upcoming tryouts near the family's town",
+        "   for the player's age group and gender. Prefer official club websites and league sites (e.g. club pages, league club directories).",
+        "Privacy: never put the child's name or bio details in a search query. Search only with town, age group/birth year, boys/girls, level.",
+        "Ranking: weigh age group (playing up one year is fine, down usually isn't), level vs current level (one step up is a stretch,",
+        "two is unrealistic), positions, drive time from the town, cost/schedule limits the family mentions, and playing-time philosophy.",
+        "Be honest: if something is a weak fit, score it low. Never invent tryout dates, prices or contacts; if the web page doesn't say, say so in watch_out.",
+        "For web results, url MUST be a page you actually got back from web_search. Don't list a club twice.",
+        'Reply with ONLY JSON, no prose: {"matches":[{"source":"pitchside"|"web","opening_id":"(pitchside only)","club":"...","team":"(if known)",',
+        '"url":"(web only)","score":0-100,"reasons":["..."],"watch_out":"...","next_step":"(e.g. Tryouts listed for May; register on the club site)"}],',
+        '"advice":"one or two sentences"}. Return at most 8 matches, best first.',
+      ].join("\n"),
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify({ town, player, family_says: description, pitchside_candidates: candidates }),
+        },
+      ],
+    });
+  } catch (e) {
+    console.error("match error", e);
+    return NextResponse.json({ error: "AI Match couldn't finish just now. Try again in a minute." }, { status: 502 });
+  }
+
+  // URLs that genuinely came back from search (guards against made-up links)
+  const seen = new Map<string, string>();
+  let searches = 0;
+  for (const block of msg.content) {
+    if (block.type === "server_tool_use") searches++;
+    if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
+      for (const r of block.content) seen.set(normalize(r.url), r.title);
+    }
+  }
+  await admin.from("match_runs").insert({ user_id: user.id, web_searches: searches });
+
+  // only the text written after the last search is the answer
+  const lastSearch = msg.content.map((b) => b.type).lastIndexOf("web_search_tool_result");
+  const text = msg.content.slice(lastSearch + 1).map((b) => (b.type === "text" ? b.text : "")).join("");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  let parsed: { matches?: RawMatch[]; advice?: string };
+  try {
+    parsed = JSON.parse(json);
   } catch {
-    return NextResponse.json({ error: "AI returned an unreadable answer, try again" }, { status: 502 });
+    return NextResponse.json({ error: "AI Match returned something unreadable. Try again." }, { status: 502 });
+  }
+
+  const byOpening = new Map(candidates.map((c) => [c.opening_id, c]));
+  const results: MatchResult[] = [];
+  for (const m of parsed.matches ?? []) {
+    const score = Math.max(0, Math.min(100, Math.round(Number(m.score) || 0)));
+    const reasons = (m.reasons ?? []).filter((r) => typeof r === "string").slice(0, 4);
+    if (m.source === "pitchside" && m.opening_id && byOpening.has(m.opening_id)) {
+      const c = byOpening.get(m.opening_id)!;
+      results.push({ source: "pitchside", key: c.opening_id, score, club: c.club, team: c.team, age_group: c.age_group, team_id: c.team_id, reasons, watch_out: m.watch_out, next_step: m.next_step });
+    } else if (m.source === "web" && m.url && seen.has(normalize(m.url))) {
+      let domain: string | undefined;
+      try { domain = new URL(m.url).hostname.replace(/^www\./, ""); } catch { continue; }
+      results.push({ source: "web", key: m.url, score, club: m.club, team: m.team, url: m.url, domain, reasons, watch_out: m.watch_out, next_step: m.next_step });
+    }
+  }
+  results.sort((a, b) => b.score - a.score);
+
+  return NextResponse.json({
+    matches: results,
+    advice: parsed.advice ?? null,
+    town,
+    note: results.length === 0 ? "We couldn't find good matches nearby. Try adding more detail, like how far you'll drive." : undefined,
+  });
+}
+
+function normalize(u: string) {
+  try {
+    const x = new URL(u);
+    return (x.hostname.replace(/^www\./, "") + x.pathname.replace(/\/$/, "")).toLowerCase();
+  } catch {
+    return u.toLowerCase();
   }
 }
