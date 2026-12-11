@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pitch: #0f7a3d;
+  --color-pitch-dark: #0a5a2c;
+  --color-chalk: #f7f8f5;
+}
+
+body { @apply bg-chalk text-neutral-900 antialiased; }
+.btn { @apply inline-flex items-center justify-center rounded-full bg-pitch px-4 py-2 text-sm font-semibold text-white hover:bg-pitch-dark disabled:opacity-50; }
+.btn-ghost { @apply inline-flex items-center justify-center rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-neutral-100; }
+.card { @apply rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm; }
+.input { @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-pitch focus:outline-none; }
+.label { @apply mb-1 block text-sm font-medium text-neutral-700; }
+.chip { @apply inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700; }

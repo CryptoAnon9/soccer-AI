@@ -1,0 +1,68 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { signClipUrls } from "@/lib/supabase/server";
+
+export type Clip = {
+  id: string;
+  caption: string | null;
+  visibility: "public" | "private";
+  created_at: string;
+  video_url: string | null;
+  athlete: {
+    id: string;
+    first_name: string;
+    last_initial: string;
+    birth_year: number;
+    positions: string[];
+    level: string;
+    owner_id: string;
+    comments_enabled: boolean;
+  };
+  like_count: number;
+  liked_by_me: boolean;
+  comments: { id: string; body: string; user_id: string; author: string; created_at: string }[];
+};
+
+/** Loads clips the current user is allowed to see (RLS does the filtering) and signs their video URLs. */
+export async function fetchClips(
+  supabase: SupabaseClient,
+  userId: string | null,
+  opts: { athleteId?: string; limit?: number } = {},
+): Promise<Clip[]> {
+  let q = supabase
+    .from("posts")
+    .select(
+      `id, caption, visibility, created_at, video_path,
+       athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled),
+       likes(user_id),
+       comments(id, body, user_id, created_at, author:profiles(display_name))`,
+    )
+    .order("created_at", { ascending: false })
+    .limit(opts.limit ?? 30);
+  if (opts.athleteId) q = q.eq("athlete_id", opts.athleteId);
+
+  const { data, error } = await q;
+  if (error || !data) return [];
+
+  const urls = await signClipUrls(data.map((p) => p.video_path as string));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return data.map((p: any) => ({
+    id: p.id,
+    caption: p.caption,
+    visibility: p.visibility,
+    created_at: p.created_at,
+    video_url: urls[p.video_path] ?? null,
+    athlete: p.athlete,
+    like_count: p.likes?.length ?? 0,
+    liked_by_me: !!userId && p.likes?.some((l: { user_id: string }) => l.user_id === userId),
+    comments: (p.comments ?? [])
+      .map((c: { id: string; body: string; user_id: string; created_at: string; author: { display_name: string } | null }) => ({
+        id: c.id,
+        body: c.body,
+        user_id: c.user_id,
+        created_at: c.created_at,
+        author: c.author?.display_name ?? "Someone",
+      }))
+      .sort((a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at)),
+  }));
+}
