@@ -2,8 +2,9 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, Switch, Text, View } from "react-native";
-import { Button, Card, Choice, Field, Muted, Screen, Title, s } from "@/components/ui";
+import { Alert, Pressable, Text, View } from "react-native";
+import { ChevronRight, Globe, Image as ImageIcon, Lock, Video } from "lucide-react-native";
+import { Button, Choice, Field, Muted, Panel, Screen, Title, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -13,7 +14,7 @@ type Picked = { uri: string; mimeType?: string | null; durationMs: number };
 
 function Preview({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, (p) => { p.loop = true; p.muted = true; p.play(); });
-  return <VideoView player={player} style={{ width: "100%", height: 320, borderRadius: 12, backgroundColor: "#000" }} contentFit="contain" />;
+  return <VideoView player={player} style={{ width: "100%", height: 380, borderRadius: 20, backgroundColor: "#000" }} contentFit="contain" />;
 }
 
 export default function Post() {
@@ -52,12 +53,18 @@ export default function Post() {
     return (
       <Screen>
         <Title>Your teams</Title>
-        {teams.map((t) => (
-          <Pressable key={t.id} onPress={() => router.push(`/team/${t.id}`)}>
-            <Card><Text style={s.bold}>{t.club_name} · {t.team_name}</Text><Muted>Post openings and reply to interested players</Muted></Card>
-          </Pressable>
-        ))}
-        <Button title="+ Add a team" onPress={() => router.push("/team/new")} />
+        <Muted>Post open spots and reply to interested players.</Muted>
+        {teams.length > 0 && (
+          <Panel>
+            {teams.map((t, i) => (
+              <Pressable key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", padding: 16, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
+                <Text style={[s.bold, { flex: 1, fontSize: 16 }]}>{t.club_name} {t.team_name}</Text>
+                <ChevronRight size={20} color={colors.inkSoft} />
+              </Pressable>
+            ))}
+          </Panel>
+        )}
+        <Button title="Add a team" onPress={() => router.push("/team/new")} />
       </Screen>
     );
   }
@@ -109,22 +116,36 @@ export default function Post() {
         </>
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button title="🎥 Record" onPress={() => pick(true)} style={{ flex: 1 }} />
-          <Button title="🖼️ Library" onPress={() => pick(false)} style={{ flex: 1 }} />
+          <Button title="Record" icon={Video} onPress={() => pick(true)} style={{ flex: 1 }} />
+          <Button title="From library" icon={ImageIcon} variant="ghost" onPress={() => pick(false)} style={{ flex: 1 }} />
         </View>
       )}
-      <Muted>Up to {MAX_SECONDS} seconds. Avoid showing school names, home addresses or other kids up close.</Muted>
-      <Field label="Caption" value={caption} onChangeText={setCaption} maxLength={500} multiline placeholder="Weak-foot finish vs. Massapequa 🔥" />
-      <Card>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Switch value={isPrivate} onValueChange={setIsPrivate} trackColor={{ true: colors.pitch }} accessibilityLabel="Private clip" />
-          <Text style={[s.body, { flex: 1 }]}>
-            <Text style={s.bold}>Private</Text>: only you and coaches you&apos;ve sent interest to can see it. Off = public.
-          </Text>
+      <Muted style={{ fontSize: 14 }}>Up to {MAX_SECONDS} seconds. Avoid showing school names, home addresses or other kids up close.</Muted>
+      <Field label="Caption" value={caption} onChangeText={setCaption} maxLength={500} multiline placeholder="Weak-foot finish against Massapequa" />
+      <View style={{ gap: 8 }}>
+        <Text style={s.label}>Who can see it</Text>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {[
+            { v: false, Icon: Globe, title: "Public", text: "Anyone on Pitchside" },
+            { v: true, Icon: Lock, title: "Private", text: "You and coaches you've contacted" },
+          ].map(({ v, Icon, title, text }) => {
+            const on = isPrivate === v;
+            return (
+              <Pressable key={title} onPress={() => setIsPrivate(v)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                style={{ flex: 1, gap: 4, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.kit : colors.line, backgroundColor: on ? colors.kitWash : colors.paper }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Icon size={16} color={colors.ink} />
+                  <Text style={[s.bold, { fontSize: 15 }]}>{title}</Text>
+                </View>
+                <Muted style={{ fontSize: 13, lineHeight: 17 }}>{text}</Muted>
+              </Pressable>
+            );
+          })}
         </View>
-      </Card>
-      <Button title={status ?? "Post clip"} onPress={submit} loading={!!status} disabled={!video || !athleteId} />
-      <Muted>Every clip gets an automatic safety check before it goes live.</Muted>
+      </View>
+      <Button title="Post clip" onPress={submit} loading={!!status} disabled={!video || !athleteId} />
+      {status ? <Muted style={{ textAlign: "center" }}>{status}</Muted> : null}
+      <Muted style={{ fontSize: 13, textAlign: "center" }}>Every clip gets an automatic safety check before it goes live.</Muted>
     </Screen>
   );
 }

@@ -28,14 +28,38 @@ export const APP_NAME = "Pitchside";
 export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || "support@pitchside.app";
 export const WEB_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/$/, "");
 
+/** Matchday palette, shared with the website. */
 export const colors = {
-  pitch: "#0f7a3d",
-  pitchDark: "#0a5a2c",
-  chalk: "#f7f8f5",
-  ink: "#171717",
-  muted: "#737373",
-  line: "#e5e5e5",
-  danger: "#b91c1c",
-  amberBg: "#fffbeb",
-  amberInk: "#92400e",
+  paper: "#ffffff",
+  field: "#f2f4f7",
+  ink: "#0d1b2e",
+  inkSoft: "#5b6577",
+  line: "#dde2ea",
+  kit: "#2b44ff",
+  kitDeep: "#1a2fd6",
+  kitWash: "#eef0ff",
+  yellow: "#ffcc33",
+  yellowWash: "#fff6d6",
+  red: "#e63946",
+  redWash: "#fdecee",
+  // legacy aliases
+  pitch: "#2b44ff",
+  pitchDark: "#1a2fd6",
+  chalk: "#f2f4f7",
+  muted: "#5b6577",
+  danger: "#e63946",
+  amberBg: "#fff6d6",
+  amberInk: "#0d1b2e",
 };
+
+export const fonts = {
+  display: "BigShouldersDisplay_800ExtraBold",
+  displayBlack: "BigShouldersDisplay_900Black",
+  body: "Figtree_400Regular",
+  medium: "Figtree_500Medium",
+  semi: "Figtree_600SemiBold",
+  bold: "Figtree_700Bold",
+};
+
+export const GENDER_LABEL: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
+export const shortLevel = (l: string) => (LEVEL_LABEL[l] ?? l).replace(/ \(.*\)/, "");

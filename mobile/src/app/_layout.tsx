@@ -4,9 +4,12 @@ import * as Notifications from "expo-notifications";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useFonts } from "expo-font";
+import { BigShouldersDisplay_800ExtraBold, BigShouldersDisplay_900Black } from "@expo-google-fonts/big-shoulders-display";
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { registerForPush } from "@/lib/push";
-import { colors } from "@/lib/constants";
+import { colors, fonts } from "@/lib/constants";
 
 function Gate() {
   const { ready, session, profile } = useAuth();
@@ -37,15 +40,24 @@ function Gate() {
 
   if (!ready) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.chalk }}>
-        <ActivityIndicator color={colors.pitch} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.field }}>
+        <ActivityIndicator color={colors.kit} />
       </View>
     );
   }
   return (
-    <Stack screenOptions={{ headerTintColor: colors.pitch, headerBackTitle: "Back" }}>
+    <Stack
+      screenOptions={{
+        headerTintColor: colors.kit,
+        headerBackTitle: "Back",
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.field },
+        headerTitleStyle: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
+        contentStyle: { backgroundColor: colors.field },
+      }}
+    >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)/sign-in" options={{ title: "Sign in", presentation: "modal" }} />
+      <Stack.Screen name="(auth)/sign-in" options={{ title: "", presentation: "modal" }} />
       <Stack.Screen name="onboarding" options={{ title: "Set up your account", headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="comments/[postId]" options={{ title: "Comments", presentation: "modal" }} />
       <Stack.Screen name="athlete/[id]" options={{ title: "" }} />
@@ -58,6 +70,11 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    BigShouldersDisplay_800ExtraBold, BigShouldersDisplay_900Black,
+    Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold,
+  });
+  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.kit }} />;
   return (
     <SafeAreaProvider>
       <AuthProvider>

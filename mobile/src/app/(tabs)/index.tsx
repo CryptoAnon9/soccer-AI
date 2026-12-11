@@ -5,7 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ClipView from "@/components/ClipView";
 import { useAuth } from "@/lib/auth";
 import { fetchClips, type Clip } from "@/lib/clips";
-import { colors } from "@/lib/constants";
+import { colors, fonts } from "@/lib/constants";
+import Logo from "@/components/Logo";
 
 export default function Feed() {
   const { session } = useAuth();
@@ -50,9 +51,9 @@ export default function Feed() {
         <ActivityIndicator color="#fff" style={{ marginTop: 200 }} />
       ) : clips.length === 0 ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 }}>
-          <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>No clips yet</Text>
-          <Text style={{ color: "#bbb", textAlign: "center" }}>Be the first to post a highlight.</Text>
-          <Pressable onPress={load}><Text style={{ color: colors.pitch, fontWeight: "700" }}>Refresh</Text></Pressable>
+          <Text style={{ color: "#fff", fontSize: 30, fontFamily: fonts.display }}>No highlights yet</Text>
+          <Text style={{ color: "#bbb", textAlign: "center", fontFamily: fonts.body, fontSize: 16 }}>Post the first clip and it shows up here for everyone.</Text>
+          <Pressable onPress={load} style={{ padding: 8 }}><Text style={{ color: "#fff", fontFamily: fonts.bold, textDecorationLine: "underline" }}>Refresh</Text></Pressable>
         </View>
       ) : height > 0 ? (
         <FlatList
@@ -85,10 +86,10 @@ export default function Feed() {
       ) : null}
       <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingTop: 4 }} pointerEvents="box-none">
-          <Text style={{ color: "#fff", fontSize: 20, fontWeight: "900" }}>⚽ Pitchside</Text>
+          <Logo size={24} light />
           {!session && (
-            <Pressable onPress={() => router.push("/sign-in")} style={{ backgroundColor: colors.pitch, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 }}>
-              <Text style={{ color: "#fff", fontWeight: "700" }}>Sign in</Text>
+            <Pressable onPress={() => router.push("/sign-in")} style={{ backgroundColor: colors.kit, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 }}>
+              <Text style={{ color: "#fff", fontFamily: fonts.bold }}>Sign in</Text>
             </Pressable>
           )}
         </View>

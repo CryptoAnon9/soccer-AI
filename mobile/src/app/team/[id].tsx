@@ -1,9 +1,10 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
-import { Button, Card, Chip, ChipRow, Choice, Field, Muted, Screen, Title, s } from "@/components/ui";
+import { BadgeCheck, CalendarDays, Clock, MapPin, MoreHorizontal, Trophy, Wallet } from "lucide-react-native";
+import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Panel, PositionBox, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { ageGroup, athleteName, colors, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS } from "@/lib/constants";
+import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS, shortLevel } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { friendlyError, supabase } from "@/lib/supabase";
 
@@ -26,7 +27,7 @@ function InterestForm({ openingId, athletes, onSent }: { openingId: string; athl
     <View style={{ gap: 8, borderTopWidth: 1, borderColor: colors.line, paddingTop: 8 }}>
       {athletes.length > 1 && <Choice value={athleteId} onChange={setAthleteId} options={athletes.map((a) => ({ value: a.id, label: athleteName(a) }))} />}
       <Field value={note} onChangeText={setNote} placeholder="Quick note to the coach (optional)" maxLength={1000} multiline />
-      <Button title="I'm interested" onPress={send} loading={busy} />
+      <Button title="Send interest" onPress={send} loading={busy} />
       <Muted>The coach will also be able to see this player&apos;s private clips.</Muted>
     </View>
   );
@@ -40,11 +41,11 @@ function Reply({ interest, onDone }: { interest: Any; onDone: () => void }) {
     onDone();
   }
   return (
-    <View style={{ gap: 6, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 10 }}>
+    <View style={{ gap: 8, borderTopWidth: 1, borderColor: colors.line, paddingTop: 12 }}>
       <Pressable onPress={() => router.push(`/athlete/${interest.athlete.id}`)}>
-        <Text style={[s.bold, { textDecorationLine: "underline" }]}>{athleteName(interest.athlete)}</Text>
+        <Text style={[s.bold, { fontSize: 16, color: colors.kit }]}>{athleteName(interest.athlete)}</Text>
       </Pressable>
-      <Muted>{ageGroup(interest.athlete.birth_year)} · {LEVEL_LABEL[interest.athlete.level]} · {interest.athlete.positions.join(", ")} · from {interest.sender?.display_name}</Muted>
+      <Muted style={{ fontSize: 14 }}>{ageGroup(interest.athlete.birth_year)}, {shortLevel(interest.athlete.level)}{interest.athlete.positions.length ? `, ${interest.athlete.positions.join("/")}` : ""} · from {interest.sender?.display_name}</Muted>
       {interest.note ? <Text style={s.body}>“{interest.note}”</Text> : null}
       <Field value={reply} onChangeText={setReply} placeholder="Reply to the family (tryout time, next steps…)" multiline maxLength={1000} />
       <View style={{ flexDirection: "row", gap: 8 }}>
@@ -70,10 +71,10 @@ function NewOpening({ teamId, onDone }: { teamId: string; onDone: () => void }) 
   }
   return (
     <Card>
-      <Text style={s.bold}>Post an opening</Text>
+      <Heading>Post an opening</Heading>
       <Choice value={kind} onChange={setKind} options={Object.entries(OPENING_KIND_LABEL).map(([value, label]) => ({ value, label }))} />
       <ChipRow>{POSITIONS.map((p) => <Chip key={p} label={p} selected={positions.includes(p)} onPress={() => setPositions((ps) => (ps.includes(p) ? ps.filter((x) => x !== p) : [...ps, p]))} />)}</ChipRow>
-      <Field value={date} onChangeText={setDate} placeholder="Date (YYYY-MM-DD, optional)" />
+      <Field label="Date (optional)" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
       <Field value={details} onChangeText={setDetails} placeholder="What you're looking for, tryout location…" multiline maxLength={2000} />
       <Button title="Post opening" onPress={save} />
     </Card>
@@ -125,40 +126,61 @@ export default function TeamScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: team.team_name, headerRight: !isCoach ? () => <Pressable onPress={more} hitSlop={12}><Text style={{ fontSize: 22, color: colors.pitch }}>⋯</Text></Pressable> : undefined }} />
-      <Card>
-        <Muted>{team.club_name}</Muted>
-        <Title>{team.team_name}</Title>
-        <ChipRow>
-          <Chip label={`${team.gender} ${ageGroup(team.birth_year)} (${team.birth_year})`} />
-          <Chip label={LEVEL_LABEL[team.level]} />
-          {team.league && <Chip label={team.league} />}
-          <Chip label={`📍 ${team.town}`} />
-        </ChipRow>
-        {team.practice_schedule ? <Text style={s.body}>🗓️ {team.practice_schedule}</Text> : null}
-        {team.annual_cost ? <Text style={s.body}>💵 {team.annual_cost}</Text> : null}
-        {team.description ? <Text style={s.body}>{team.description}</Text> : null}
-        <Muted>Coach: {team.coach?.display_name} {team.coach?.coach_verified ? "✅ Verified" : "(not yet verified)"}</Muted>
-      </Card>
+      <Stack.Screen options={{ title: team.team_name, headerRight: !isCoach ? () => <Pressable onPress={more} hitSlop={12} accessibilityLabel="Report or block"><MoreHorizontal size={24} color={colors.kit} /></Pressable> : undefined }} />
+      <Panel>
+        <View style={{ flexDirection: "row", gap: 16, padding: 16 }}>
+          <View style={{ width: 88, borderRadius: 16, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingVertical: 12 }}>
+            <Text style={{ fontFamily: fonts.displayBlack, fontSize: 40, lineHeight: 40, color: "#fff" }}>{ageGroup(team.birth_year)}</Text>
+            <Text style={{ fontFamily: fonts.semi, fontSize: 11, color: "rgba(255,255,255,0.7)" }}>{GENDER_LABEL[team.gender]} {team.birth_year}</Text>
+          </View>
+          <View style={{ flex: 1, justifyContent: "center", gap: 2 }}>
+            <Muted style={{ fontSize: 14 }}>{team.club_name}</Muted>
+            <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 31, color: colors.ink }}>{team.team_name}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <Chip label={LEVEL_LABEL[team.level]} tone="kit" />
+            </View>
+          </View>
+        </View>
+        <View style={[{ padding: 16, gap: 10 }, s.row]}>
+          {([
+            [MapPin, team.town], [Trophy, team.league], [Clock, team.practice_schedule], [Wallet, team.annual_cost],
+          ] as const).filter(([, v]) => !!v).map(([Icon, v]) => (
+            <View key={String(v)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Icon size={18} color={colors.inkSoft} />
+              <Text style={[s.body, { flex: 1 }]}>{v}</Text>
+            </View>
+          ))}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Muted>Coach {team.coach?.display_name}</Muted>
+            {team.coach?.coach_verified ? <BadgeCheck size={16} color={colors.kit} accessibilityLabel="Verified coach" /> : <Muted style={{ fontSize: 13 }}>(not yet verified)</Muted>}
+          </View>
+        </View>
+        {team.description ? <Text style={[s.body, { padding: 16 }, s.row]}>{team.description}</Text> : null}
+      </Panel>
 
       {isCoach && <NewOpening teamId={id} onDone={load} />}
 
-      <Text style={[s.bold, { fontSize: 18 }]}>Openings</Text>
+      <Heading style={{ marginTop: 8 }}>Openings</Heading>
       {openings.length === 0 && <Muted>No openings right now.</Muted>}
       {openings.map((o) => {
         const forThis = interests.filter((i) => i.opening_id === o.id);
         return (
           <Card key={o.id} style={{ opacity: o.is_open ? 1 : 0.6 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <Text style={s.bold}>{OPENING_KIND_LABEL[o.kind]}{o.is_open ? "" : " (closed)"}</Text>
-              {o.event_date ? <Text style={s.muted}>📅 {o.event_date}</Text> : null}
+              <Chip label={`${OPENING_KIND_LABEL[o.kind]}${o.is_open ? "" : " · closed"}`} tone={o.is_open ? "yellow" : undefined} />
+              {o.event_date ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                  <CalendarDays size={15} color={colors.inkSoft} />
+                  <Muted style={{ fontSize: 14 }}>{new Date(`${o.event_date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</Muted>
+                </View>
+              ) : null}
             </View>
-            <ChipRow>{o.positions.map((p: string) => <Chip key={p} label={p} />)}</ChipRow>
+            {o.positions.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{o.positions.map((p: string) => <PositionBox key={p} p={p} size="sm" />)}</View>}
             {o.details ? <Text style={s.body}>{o.details}</Text> : null}
 
             {isCoach && o.is_open && (
               <Pressable onPress={async () => { await supabase.from("openings").update({ is_open: false }).eq("id", o.id); load(); }}>
-                <Muted style={{ textDecorationLine: "underline" }}>Close opening</Muted>
+                <Text style={[s.semi, { color: colors.inkSoft }]}>Close opening</Text>
               </Pressable>
             )}
             {isCoach && forThis.map((i) => <Reply key={i.id} interest={i} onDone={load} />)}

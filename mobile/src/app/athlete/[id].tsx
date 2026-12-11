@@ -1,11 +1,13 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Dimensions, Text, View } from "react-native";
+import { Alert, Dimensions, Pressable, Switch, Text, View } from "react-native";
 import ClipView from "@/components/ClipView";
-import { Button, Card, Chip, ChipRow, Muted, Screen, Title, s } from "@/components/ui";
+import { Check, Flag, Play, Plus, UserPlus } from "lucide-react-native";
+import PlayerSticker from "@/components/PlayerSticker";
+import { Button, Muted, Panel, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchClips, type Clip } from "@/lib/clips";
-import { ageGroup, athleteName, colors, LEVEL_LABEL } from "@/lib/constants";
+import { athleteName, colors, fonts } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
 
@@ -58,33 +60,43 @@ export default function AthleteScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: athleteName(a) }} />
-      <Card>
-        <Title>{athleteName(a)}</Title>
-        <Muted>{[a.town, `${a.gender} ${ageGroup(a.birth_year)}`].filter(Boolean).join(" · ")}</Muted>
-        <ChipRow>
-          {a.looking_for_team && <Chip label="Looking for a team" selected />}
-          <Chip label={LEVEL_LABEL[a.level]} />
-          {a.positions.map((p: string) => <Chip key={p} label={p} />)}
-        </ChipRow>
-        {a.bio ? <Text style={s.body}>{a.bio}</Text> : null}
-        <Muted>{followers} followers · {clips.length} clips</Muted>
-        {isOwner ? (
-          <View style={{ gap: 8 }}>
-            <Button title="Post a clip" onPress={() => router.push("/post")} />
-            <Button variant="ghost" title={a.looking_for_team ? "Stop looking for a team" : "Mark as looking for a team"} onPress={() => toggle("looking_for_team")} />
-            <Button variant="ghost" title={a.comments_enabled ? "Turn comments off" : "Turn comments on"} onPress={() => toggle("comments_enabled")} />
-          </View>
-        ) : (
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Button title={following ? "Following" : "Follow"} variant={following ? "ghost" : "primary"} onPress={follow} style={{ flex: 1 }} />
-            {me && <Button title="Report" variant="ghost" onPress={() => reportContent({ athleteId: a.id }, me)} />}
-            {me && <Button title="Block" variant="ghost" onPress={() => blockUser(a.owner_id, me, "this account", () => router.back())} />}
-          </View>
-        )}
-      </Card>
-      {clips.length === 0 && <Muted>No clips yet.</Muted>}
+      <PlayerSticker a={a} />
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: 40, marginTop: 4 }}>
+        <View style={{ alignItems: "center" }}><Text style={{ fontFamily: fonts.displayBlack, fontSize: 30, color: colors.ink }}>{clips.length}</Text><Muted style={{ fontSize: 13 }}>{clips.length === 1 ? "clip" : "clips"}</Muted></View>
+        <View style={{ alignItems: "center" }}><Text style={{ fontFamily: fonts.displayBlack, fontSize: 30, color: colors.ink }}>{followers}</Text><Muted style={{ fontSize: 13 }}>followers</Muted></View>
+      </View>
+      {a.bio ? <Text style={[s.body, { textAlign: "center" }]}>{a.bio}</Text> : null}
+      {isOwner ? (
+        <View style={{ gap: 10 }}>
+          <Button title="Post a clip" icon={Plus} onPress={() => router.push("/post")} />
+          <Panel>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 }}>
+              <Text style={[s.semi, { fontSize: 16 }]}>Looking for a team</Text>
+              <Switch value={a.looking_for_team} onValueChange={() => toggle("looking_for_team")} trackColor={{ true: colors.kit }} />
+            </View>
+            <View style={[{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 }, s.row]}>
+              <Text style={[s.semi, { fontSize: 16 }]}>Allow comments</Text>
+              <Switch value={a.comments_enabled} onValueChange={() => toggle("comments_enabled")} trackColor={{ true: colors.kit }} />
+            </View>
+          </Panel>
+        </View>
+      ) : (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button title={following ? "Following" : "Follow"} icon={following ? Check : UserPlus} variant={following ? "ghost" : "primary"} onPress={follow} style={{ flex: 1 }} />
+          {me && (
+            <Pressable accessibilityLabel="Report or block" onPress={() => Alert.alert(athleteName(a), undefined, [
+              { text: "Report player card", onPress: () => reportContent({ athleteId: a.id }, me) },
+              { text: "Block account", style: "destructive", onPress: () => blockUser(a.owner_id, me, "this account", () => router.back()) },
+              { text: "Cancel", style: "cancel" },
+            ])} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" }}>
+              <Flag size={20} color={colors.ink} />
+            </Pressable>
+          )}
+        </View>
+      )}
+      {clips.length === 0 && <Muted style={{ textAlign: "center", marginTop: 12 }}>{isOwner ? "Post a highlight and it shows up here and in the feed." : "No clips yet."}</Muted>}
       {clips.map((c) => (
-        <View key={c.id} style={{ borderRadius: 16, overflow: "hidden" }}>
+        <View key={c.id} style={{ borderRadius: 20, overflow: "hidden", marginTop: 6 }}>
           <ClipView
             clip={c}
             me={me}
@@ -93,7 +105,9 @@ export default function AthleteScreen() {
             onRemoved={({ blockedOwner }) => (blockedOwner ? router.back() : setClips((cs) => cs.filter((x) => x.id !== c.id)))}
           />
           {playing !== c.id && (
-            <Button title="▶︎ Play" onPress={() => setPlaying(c.id)} style={{ position: "absolute", top: 12, left: 12, backgroundColor: colors.pitch }} />
+            <Pressable onPress={() => setPlaying(c.id)} accessibilityLabel="Play clip" style={{ position: "absolute", top: "42%", alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(0,0,0,0.4)", alignItems: "center", justifyContent: "center", paddingLeft: 4 }}>
+              <Play size={34} color="#fff" fill="#fff" />
+            </Pressable>
           )}
         </View>
       ))}

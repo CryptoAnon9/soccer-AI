@@ -1,26 +1,43 @@
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
+import { Clapperboard, Plus, Search, Sparkles, UserRound, type LucideIcon } from "lucide-react-native";
+import { View } from "react-native";
 import { useAuth } from "@/lib/auth";
-import { colors } from "@/lib/constants";
+import { colors, fonts } from "@/lib/constants";
 
-function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
-  return <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.6 }}>{emoji}</Text>;
+function TabIcon({ Icon, focused, center }: { Icon: LucideIcon; focused: boolean; center?: boolean }) {
+  if (center) {
+    return (
+      <View style={{ width: 44, height: 30, borderRadius: 10, backgroundColor: colors.kit, alignItems: "center", justifyContent: "center" }}>
+        <Icon size={20} color="#fff" strokeWidth={2.6} />
+      </View>
+    );
+  }
+  return <Icon size={24} color={focused ? colors.kit : colors.inkSoft} strokeWidth={focused ? 2.4 : 1.9} />;
 }
-const icon = (emoji: string) => {
-  const Icon = ({ focused }: { focused: boolean }) => <TabIcon emoji={emoji} focused={focused} />;
-  Icon.displayName = `TabIcon(${emoji})`;
-  return Icon;
+
+const icon = (Icon: LucideIcon, center = false) => {
+  const Comp = ({ focused }: { focused: boolean }) => <TabIcon Icon={Icon} focused={focused} center={center} />;
+  Comp.displayName = `TabIcon`;
+  return Comp;
 };
 
 export default function TabsLayout() {
   const { profile } = useAuth();
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.pitch }}>
-      <Tabs.Screen name="index" options={{ title: "Feed", tabBarIcon: icon("🎬") }} />
-      <Tabs.Screen name="teams" options={{ title: "Teams", tabBarIcon: icon("🔎") }} />
-      <Tabs.Screen name="post" options={{ title: profile?.role === "coach" ? "Team" : "Post", tabBarIcon: icon("➕") }} />
-      <Tabs.Screen name="match" options={{ title: "AI Match", tabBarIcon: icon("✨") }} />
-      <Tabs.Screen name="me" options={{ title: "Me", tabBarIcon: icon("👤") }} />
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.ink,
+        tabBarInactiveTintColor: colors.inkSoft,
+        tabBarLabelStyle: { fontFamily: fonts.semi, fontSize: 11 },
+        tabBarStyle: { backgroundColor: colors.paper, borderTopColor: colors.line },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: "Highlights", tabBarIcon: icon(Clapperboard) }} />
+      <Tabs.Screen name="teams" options={{ title: "Teams", tabBarIcon: icon(Search) }} />
+      <Tabs.Screen name="post" options={{ title: profile?.role === "coach" ? "Team" : "Post", tabBarIcon: icon(Plus, true) }} />
+      <Tabs.Screen name="match" options={{ title: "AI Match", tabBarIcon: icon(Sparkles) }} />
+      <Tabs.Screen name="me" options={{ title: "You", tabBarIcon: icon(UserRound) }} />
     </Tabs>
   );
 }

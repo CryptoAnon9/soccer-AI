@@ -54,7 +54,7 @@ export default function NewAthlete() {
       <Field label="Town" value={town} onChangeText={setTown} />
       <Field label="Short bio" value={bio} onChangeText={setBio} multiline maxLength={500} placeholder="Left-footed winger, loves 1v1s…" />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Switch value={looking} onValueChange={setLooking} trackColor={{ true: colors.pitch }} />
+        <Switch value={looking} onValueChange={setLooking} trackColor={{ true: colors.kit }} />
         <Text style={s.body}>Looking for a team right now</Text>
       </View>
       <Button title="Save player" onPress={save} loading={busy} disabled={!first.trim() || !initial.trim()} />

@@ -1,11 +1,22 @@
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
+import { ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, ShieldCheck, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
-import { Button, Card, Field, Muted, Screen, s } from "@/components/ui";
+import { Button, Field, Heading, Muted, Panel, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, SUPPORT_EMAIL, WEB_URL } from "@/lib/constants";
 import { api, supabase } from "@/lib/supabase";
+
+function Row({ icon: Icon, label, onPress, first }: { icon: LucideIcon; label: string; onPress: () => void; first?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 15, backgroundColor: pressed ? colors.field : colors.paper }, !first && s.row]}>
+      <Icon size={20} color={colors.inkSoft} />
+      <Text style={[s.semi, { flex: 1, fontSize: 16 }]}>{label}</Text>
+      <ChevronRight size={20} color={colors.inkSoft} />
+    </Pressable>
+  );
+}
 
 export default function Settings() {
   const { session, profile } = useAuth();
@@ -36,50 +47,50 @@ export default function Settings() {
           setDeleting(true);
           const res = await api<{ ok?: boolean }>("/api/account/delete", {});
           setDeleting(false);
-          if (res.error) return Alert.alert("Couldn't delete", res.error);
+          if (res.error) return Alert.alert("Couldn't delete your account", res.error);
           await supabase.auth.signOut();
           router.replace("/");
-          Alert.alert("Account deleted", "Your account and content have been removed.");
+          Alert.alert("Account deleted", "Your account and everything you posted have been removed.");
         },
       },
     ]);
   }
 
   const open = (path: string) => WebBrowser.openBrowserAsync(`${WEB_URL}${path}`);
+  const rows: { icon: LucideIcon; label: string; onPress: () => void }[] = [
+    ...(profile?.is_admin ? [{ icon: ShieldCheck, label: "Moderation queue", onPress: () => open("/admin") }] : []),
+    { icon: LifeBuoy, label: "Contact and safety", onPress: () => open("/support") },
+    { icon: Mail, label: SUPPORT_EMAIL, onPress: () => Linking.openURL(`mailto:${SUPPORT_EMAIL}`) },
+    { icon: FileText, label: "Terms of Use", onPress: () => open("/terms") },
+    { icon: Lock, label: "Privacy Policy", onPress: () => open("/privacy") },
+  ];
 
   return (
-    <Screen>
-      {session && (
-        <Card>
-          <Text style={s.bold}>Blocked accounts</Text>
-          {blocked.length === 0 && <Muted>You haven&apos;t blocked anyone.</Muted>}
-          {blocked.map((b) => (
-            <View key={b.blocked_id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={s.body}>{b.name}</Text>
-              <Pressable onPress={() => unblock(b.blocked_id)} hitSlop={10}><Text style={{ color: colors.pitch, fontWeight: "600" }}>Unblock</Text></Pressable>
-            </View>
-          ))}
-        </Card>
-      )}
-
-      <Card>
-        <Text style={s.bold}>Help & legal</Text>
-        <Pressable onPress={() => open("/support")}><Text style={s.body}>🛟 Contact & safety</Text></Pressable>
-        <Pressable onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}><Text style={s.body}>✉️ {SUPPORT_EMAIL}</Text></Pressable>
-        <Pressable onPress={() => open("/terms")}><Text style={s.body}>📄 Terms of Use</Text></Pressable>
-        <Pressable onPress={() => open("/privacy")}><Text style={s.body}>🔒 Privacy Policy</Text></Pressable>
-        {profile?.is_admin && <Pressable onPress={() => open("/admin")}><Text style={[s.body, { color: colors.pitch }]}>🛡️ Moderation queue</Text></Pressable>}
-      </Card>
+    <Screen edges={[]}>
+      <Panel>{rows.map((r, i) => <Row key={r.label} {...r} first={i === 0} />)}</Panel>
 
       {session && (
         <>
-          <Button title="Sign out" variant="ghost" onPress={async () => { await supabase.auth.signOut(); router.replace("/"); }} />
-          <Card style={{ borderColor: "#fecaca" }}>
-            <Text style={[s.bold, { color: colors.danger }]}>Delete account</Text>
+          <Heading style={{ marginTop: 10 }}>Blocked accounts</Heading>
+          {blocked.length === 0 ? <Muted>You haven&apos;t blocked anyone.</Muted> : (
+            <Panel>
+              {blocked.map((b, i) => (
+                <View key={b.blocked_id} style={[{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingVertical: 13 }, i > 0 && s.row]}>
+                  <Text style={s.body}>{b.name}</Text>
+                  <Pressable onPress={() => unblock(b.blocked_id)} hitSlop={10}><Text style={[s.semi, { color: colors.kit }]}>Unblock</Text></Pressable>
+                </View>
+              ))}
+            </Panel>
+          )}
+
+          <Button title="Sign out" icon={LogOut} variant="ghost" style={{ marginTop: 10 }} onPress={async () => { await supabase.auth.signOut(); router.replace("/"); }} />
+
+          <View style={{ gap: 10, marginTop: 14, padding: 16, borderRadius: 18, borderWidth: 1.5, borderColor: "#f3b5ba", backgroundColor: colors.paper }}>
+            <Text style={[s.bold, { color: colors.red, fontSize: 17 }]}>Delete account</Text>
             <Muted>Permanently removes your account, player cards, clips and comments.</Muted>
-            <Field value={confirm} onChangeText={setConfirm} placeholder="Type DELETE to enable" autoCapitalize="characters" />
+            <Field value={confirm} onChangeText={setConfirm} placeholder="Type DELETE to continue" autoCapitalize="characters" />
             <Button title="Delete my account" variant="danger" onPress={deleteAccount} loading={deleting} disabled={confirm.trim().toUpperCase() !== "DELETE"} />
-          </Card>
+          </View>
         </>
       )}
     </Screen>

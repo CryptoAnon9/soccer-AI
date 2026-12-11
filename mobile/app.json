@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0f7a3d"
+      "backgroundColor": "#2b44ff"
     },
     "ios": {
       "bundleIdentifier": "com.pitchside.app",
@@ -86,7 +86,7 @@
       "package": "com.pitchside.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0f7a3d",
+        "backgroundColor": "#2b44ff",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -121,7 +121,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0f7a3d"
+          "color": "#2b44ff"
         }
       ]
     ],

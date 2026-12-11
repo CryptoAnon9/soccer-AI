@@ -1,9 +1,11 @@
 import { router } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { Heart, Lock, MessageCircle, MoreHorizontal, Play } from "lucide-react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Clip } from "@/lib/clips";
-import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
+import { ageGroup, athleteName, colors, fonts, shortLevel } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
 
@@ -75,52 +77,66 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   return (
     <View style={{ height, backgroundColor: "#000" }}>
       {clip.video_url ? (
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaused((p) => !p)}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaused((p) => !p)} accessibilityLabel={paused ? "Play video" : "Pause video"}>
           <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
         </Pressable>
       ) : (
-        <Text style={{ color: "#aaa", margin: "auto" }}>Video unavailable</Text>
+        <Text style={{ color: "#aaa", margin: "auto", fontFamily: fonts.body }}>This video couldn&apos;t load.</Text>
       )}
-      {paused && <Text pointerEvents="none" style={styles.pause}>▶︎</Text>}
+      {paused && (
+        <View pointerEvents="none" style={styles.pause}>
+          <Play size={34} color="#fff" fill="#fff" />
+        </View>
+      )}
+
+      <LinearGradient pointerEvents="none" colors={["transparent", "rgba(0,0,0,0.65)"]} style={styles.fade} />
 
       <View style={styles.rail}>
-        <Pressable onPress={toggleLike} style={styles.railBtn} accessibilityLabel="Like">
-          <Text style={styles.icon}>{liked ? "💚" : "🤍"}</Text>
+        <Pressable onPress={toggleLike} style={styles.railBtn} accessibilityLabel={liked ? "Unlike" : "Like"} accessibilityState={{ selected: liked }}>
+          <Heart size={32} color={liked ? colors.red : "#fff"} fill={liked ? colors.red : "transparent"} strokeWidth={2} />
           <Text style={styles.count}>{likes}</Text>
         </Pressable>
         <Pressable onPress={() => router.push(`/comments/${clip.id}`)} style={styles.railBtn} accessibilityLabel="Comments">
-          <Text style={styles.icon}>💬</Text>
+          <MessageCircle size={30} color="#fff" strokeWidth={2} />
           <Text style={styles.count}>{clip.comment_count}</Text>
         </Pressable>
         <Pressable onPress={menu} style={styles.railBtn} accessibilityLabel={isOwner ? "Clip options" : "Report or block"}>
-          <Text style={styles.icon}>⋯</Text>
+          <MoreHorizontal size={30} color="#fff" strokeWidth={2} />
         </Pressable>
       </View>
 
       <View style={styles.meta} pointerEvents="box-none">
-        <Pressable onPress={() => router.push(`/athlete/${clip.athlete.id}`)}>
-          <Text style={styles.name}>{athleteName(clip.athlete)}</Text>
+        <Pressable onPress={() => router.push(`/athlete/${clip.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={styles.badge}><Text style={styles.badgeText}>{ageGroup(clip.athlete.birth_year)}</Text></View>
+          <View>
+            <Text style={styles.name}>{athleteName(clip.athlete)}</Text>
+            <Text style={styles.tags}>
+              {[shortLevel(clip.athlete.level), clip.athlete.positions.slice(0, 2).join("/")].filter(Boolean).join(", ")}
+            </Text>
+          </View>
+          {visibility === "private" && (
+            <View style={styles.private}><Lock size={12} color={colors.ink} /><Text style={styles.privateText}>Private</Text></View>
+          )}
         </Pressable>
-        <Text style={styles.tags}>
-          {[ageGroup(clip.athlete.birth_year), LEVEL_LABEL[clip.athlete.level], ...clip.athlete.positions.slice(0, 2)].join(" · ")}
-          {visibility === "private" ? "  🔒 Private" : ""}
-        </Text>
         {clip.caption ? <Text style={styles.caption} numberOfLines={3}>{clip.caption}</Text> : null}
       </View>
     </View>
   );
 }
 
-const shadow = { textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
+const shadow = { textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
 const styles = StyleSheet.create({
-  pause: { position: "absolute", alignSelf: "center", top: "45%", fontSize: 56, color: "rgba(255,255,255,0.8)" },
-  rail: { position: "absolute", right: 10, bottom: 110, gap: 18, alignItems: "center" },
-  railBtn: { alignItems: "center", minWidth: 44, minHeight: 44 },
-  icon: { fontSize: 30, color: "#fff", ...shadow },
-  count: { color: "#fff", fontWeight: "700", fontSize: 13, ...shadow },
-  meta: { position: "absolute", left: 14, right: 80, bottom: 24, gap: 4 },
-  name: { color: "#fff", fontSize: 18, fontWeight: "800", ...shadow },
-  tags: { color: "#eee", fontSize: 13, fontWeight: "600", ...shadow },
-  caption: { color: "#fff", fontSize: 15, ...shadow },
+  pause: { position: "absolute", alignSelf: "center", top: "44%", width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center", paddingLeft: 4 },
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 220 },
+  rail: { position: "absolute", right: 10, bottom: 120, gap: 20, alignItems: "center" },
+  railBtn: { alignItems: "center", minWidth: 48, minHeight: 48, gap: 2 },
+  count: { color: "#fff", fontFamily: fonts.displayBlack, fontSize: 16, ...shadow },
+  meta: { position: "absolute", left: 16, right: 84, bottom: 26, gap: 10 },
+  badge: { width: 46, height: 46, borderRadius: 12, backgroundColor: colors.kit, alignItems: "center", justifyContent: "center" },
+  badgeText: { color: "#fff", fontFamily: fonts.displayBlack, fontSize: 20 },
+  name: { color: "#fff", fontFamily: fonts.display, fontSize: 24, lineHeight: 26, ...shadow },
+  tags: { color: "rgba(255,255,255,0.88)", fontFamily: fonts.semi, fontSize: 13, ...shadow },
+  private: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.yellow, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
+  privateText: { fontFamily: fonts.bold, fontSize: 11, color: colors.ink },
+  caption: { color: "#fff", fontFamily: fonts.body, fontSize: 15, lineHeight: 21, ...shadow },
 });
-

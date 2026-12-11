@@ -2,6 +2,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { MoreHorizontal, Send } from "lucide-react-native";
 import { Button, Field, Muted, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors } from "@/lib/constants";
@@ -70,7 +71,7 @@ export default function Comments() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.chalk }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.field }} edges={["bottom"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
         <FlatList
           data={comments}
@@ -80,7 +81,7 @@ export default function Comments() {
           renderItem={({ item }) => (
             <Pressable onLongPress={() => menu(item)} style={{ flexDirection: "row", gap: 8 }}>
               <Text style={[s.body, { flex: 1 }]}><Text style={s.bold}>{item.author}</Text> {item.body}</Text>
-              {me && <Pressable onPress={() => menu(item)} hitSlop={12} accessibilityLabel="Comment options"><Text style={{ color: colors.muted, fontSize: 18 }}>⋯</Text></Pressable>}
+              {me && <Pressable onPress={() => menu(item)} hitSlop={12} accessibilityLabel="Comment options"><MoreHorizontal size={20} color={colors.inkSoft} /></Pressable>}
             </Pressable>
           )}
         />
@@ -88,8 +89,13 @@ export default function Comments() {
           {enabled ? (
             me ? (
               <>
-                <Field value={draft} onChangeText={setDraft} placeholder="Add a kind comment…" maxLength={300} />
-                <Button title="Post" onPress={send} loading={busy} disabled={!draft.trim()} />
+                <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                  <View style={{ flex: 1 }}><Field value={draft} onChangeText={setDraft} placeholder="Add a comment" maxLength={300} style={{ borderRadius: 999 }} /></View>
+                  <Pressable onPress={send} disabled={busy || !draft.trim()} accessibilityLabel="Post comment"
+                    style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.kit, opacity: busy || !draft.trim() ? 0.45 : 1, alignItems: "center", justifyContent: "center" }}>
+                    <Send size={20} color="#fff" />
+                  </Pressable>
+                </View>
               </>
             ) : <Button title="Sign in to comment" onPress={() => router.push("/sign-in")} />
           ) : <Muted>Comments are turned off for this player.</Muted>}
