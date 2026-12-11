@@ -213,3 +213,21 @@ end $$;
 -- ---------- clips can only be created by the server after AI moderation ----------
 -- (src/lib/posts.ts inserts with the service role after checking ownership + moderating frames)
 drop policy "posts owner insert" on public.posts;
+
+-- ---------- mobile app video access ----------
+-- A video file can be fetched (signed URL) only if the viewer can see a post that uses it
+-- (posts RLS applies inside this subquery), or it's in their own upload folder.
+create policy "clips read if post visible" on storage.objects for select to anon, authenticated
+  using (
+    bucket_id = 'clips' and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or exists (select 1 from public.posts p where p.video_path = name)
+    )
+  );
+
+-- ---------- reports can also target a team listing or a player card ----------
+alter table public.reports add column team_id uuid references public.teams(id) on delete cascade;
+alter table public.reports add column athlete_id uuid references public.athletes(id) on delete cascade;
+alter table public.reports drop constraint reports_check;
+alter table public.reports add constraint reports_target_check
+  check (num_nonnulls(post_id, comment_id, team_id, athlete_id) = 1);

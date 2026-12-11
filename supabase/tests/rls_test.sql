@@ -106,3 +106,18 @@ update profiles set banned=false where id=auth.uid();
 set role anon;
 select set_config('request.jwt.claim.sub','',false);
 select 'anon sees (expect 0, owner banned)', count(*) from posts;
+
+-- storage: video files follow post visibility
+set role postgres;
+grant usage on schema storage to anon, authenticated; grant select on storage.objects to anon, authenticated;
+update profiles set banned=false where id='00000000-0000-0000-0000-00000000000a';
+update posts set hidden=false;
+insert into storage.objects(bucket_id,name) values ('clips','00000000-0000-0000-0000-00000000000a/1.mp4'),('clips','00000000-0000-0000-0000-00000000000a/2.mp4');
+update posts set video_path='00000000-0000-0000-0000-00000000000a/1.mp4' where id='22222222-2222-2222-2222-222222222221';
+update posts set video_path='00000000-0000-0000-0000-00000000000a/2.mp4' where id='22222222-2222-2222-2222-222222222222';
+set role anon;
+select set_config('request.jwt.claim.sub','',false);
+select 'anon can fetch public video only (expect 1)', count(*) from storage.objects;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',false);
+select 'owner can fetch both videos (expect 2)', count(*) from storage.objects;

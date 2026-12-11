@@ -2,7 +2,9 @@
 
 A social app for youth soccer. Players post highlight clips. Coaches and clubs post teams, open roster spots, tryouts and guest-player needs. AI helps families find teams that fit.
 
-**Stack:** Next.js 16 (App Router) · Supabase (Postgres, Auth, Storage) · Tailwind 4 · Claude API for matching
+**Stack:** Next.js 16 website + API · Expo (React Native) iPhone/Android app in `mobile/` · Supabase (Postgres, Auth, Storage) · Claude API for matching and moderation
+
+📱 **Shipping to the App Store?** See [APP_STORE.md](APP_STORE.md).
 
 ## Features (v0.1)
 - **Clip feed**: vertical video feed with likes, comments and reports
@@ -28,7 +30,7 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 ## Setup
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`.
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`.
 3. `cp .env.example .env.local` and fill in your Supabase URL, anon key, service-role key, and Anthropic API key.
 4. In Supabase → Authentication → URL Configuration, set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` as a redirect URL.
 5. Run:
@@ -40,10 +42,15 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 Deploy: push to GitHub, import the repo in Vercel, and add the same env vars.
 
+## Safety & moderation (v0.2)
+- Every clip is AI-screened (caption + 4 frames) before it's saved; only the server can create clips
+- Banned-word filter on all text, including attempts to move kids to Snapchat/DMs
+- Report and block on clips, comments, player cards and team listings; blocks hide content both ways
+- `/admin` moderation queue with 24h tracking, ban users, verify coaches; admins get a push on every report
+- Terms acceptance at signup, `/privacy`, `/terms`, `/support`, in-app account deletion
+
 ## Roadmap
-- [ ] Admin moderation queue page (reports and coach verification)
 - [ ] Linked teen + parent accounts (parent can view/approve a 13–17 player's activity)
-- [ ] Video transcoding / thumbnails, 60s length cap
-- [ ] Push / email notifications for interest replies
+- [ ] Video transcoding / thumbnails
 - [ ] Club pages (multiple teams + coaches under one org)
 - [ ] Paid featured listings for clubs

@@ -20,7 +20,9 @@ export default async function AdminPage() {
       .select(`id, reason, created_at, post_id, comment_id,
         reporter:profiles!reports_reporter_id_fkey(display_name),
         post:posts(id, caption, video_path, hidden, athlete:athletes(id, first_name, last_initial, owner_id)),
-        comment:comments(id, body, user_id, author:profiles(display_name))`)
+        comment:comments(id, body, user_id, author:profiles(display_name)),
+        team:teams(id, club_name, team_name, coach_id, description),
+        athlete:athletes(id, first_name, last_initial, owner_id, bio)`)
       .eq("resolved", false)
       .order("created_at", { ascending: true })
       .limit(100),
@@ -41,11 +43,12 @@ export default async function AdminPage() {
       </p>
 
       {rs.map((r) => {
-        const ownerId: string | undefined = r.post?.athlete?.owner_id ?? r.comment?.user_id;
+        const ownerId: string | undefined = r.post?.athlete?.owner_id ?? r.comment?.user_id ?? r.team?.coach_id ?? r.athlete?.owner_id;
+        const kind = r.post_id ? "Clip" : r.comment_id ? "Comment" : r.team_id ? "Team listing" : "Player card";
         return (
           <div key={r.id} className="card space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="font-semibold">{r.post_id ? "Clip" : "Comment"} reported by {r.reporter?.display_name}</span>
+              <span className="font-semibold">{kind} reported by {r.reporter?.display_name}</span>
               <span className="text-neutral-500">{hoursAgo(r.created_at)}h ago</span>
             </div>
             <p className="rounded bg-neutral-50 p-2">“{r.reason}”</p>
@@ -60,7 +63,9 @@ export default async function AdminPage() {
               </>
             )}
             {r.comment && <p>Comment by {r.comment.author?.display_name}: “{r.comment.body}”</p>}
-            {!r.post && !r.comment && <p className="text-neutral-500">Content already deleted.</p>}
+            {r.team && <p>Team: <Link className="underline" href={`/teams/${r.team.id}`}>{r.team.club_name} · {r.team.team_name}</Link>{r.team.description ? ` · “${r.team.description.slice(0, 200)}”` : ""}</p>}
+            {r.athlete && <p>Player card: <Link className="underline" href={`/athletes/${r.athlete.id}`}>{athleteName(r.athlete)}</Link>{r.athlete.bio ? ` · “${r.athlete.bio}”` : ""}</p>}
+            {!r.post && !r.comment && !r.team && !r.athlete && <p className="text-neutral-500">Content already deleted.</p>}
             <div className="flex flex-wrap gap-2 pt-1">
               <form action={adminResolveReport.bind(null, r.id)}><button className="btn-ghost">Dismiss (no violation)</button></form>
               {r.post && (

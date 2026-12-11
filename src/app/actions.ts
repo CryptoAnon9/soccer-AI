@@ -200,9 +200,9 @@ export async function replyInterest(interestId: string, teamId: string, fd: Form
 export async function blockUser(userId: string) {
   const { supabase, user } = await requireUser();
   if (userId === user.id) return;
-  await supabase.from("blocks").insert({ blocker_id: user.id, blocked_id: userId });
-  // also stop following any of their players
+  // look up their players BEFORE blocking (afterwards RLS hides them), to drop follows
   const { data: theirs } = await supabase.from("athletes").select("id").eq("owner_id", userId);
+  await supabase.from("blocks").insert({ blocker_id: user.id, blocked_id: userId });
   if (theirs?.length) await supabase.from("follows").delete().eq("follower_id", user.id).in("athlete_id", theirs.map((a) => a.id));
   revalidatePath("/", "layout");
 }
