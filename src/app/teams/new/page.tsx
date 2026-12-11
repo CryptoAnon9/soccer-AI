@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { createTeam } from "@/app/actions";
-import { GENDERS, LEVELS, LEVEL_LABEL } from "@/lib/constants";
+import { ageGroup, GENDERS, LEVELS, LEVEL_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
+const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
 
 export default async function NewTeam() {
   const { user, profile } = await getSessionProfile();
@@ -13,24 +14,33 @@ export default async function NewTeam() {
   const thisYear = new Date().getFullYear();
 
   return (
-    <div className="card mx-auto mt-6 max-w-md space-y-4">
-      <h1 className="text-xl font-bold">Add a team</h1>
-      <form action={createTeam} className="space-y-3">
-        <input name="club_name" required placeholder="Club (e.g. South Huntington SC)" className="input" />
-        <input name="team_name" required placeholder="Team name (e.g. 2014 Boys Blue)" className="input" />
-        <div className="grid grid-cols-3 gap-2">
-          <select name="birth_year" className="input">
-            {Array.from({ length: 16 }, (_, i) => thisYear - 4 - i).map((y) => <option key={y}>{y}</option>)}
-          </select>
-          <select name="gender" className="input">{GENDERS.map((g) => <option key={g}>{g}</option>)}</select>
-          <select name="level" className="input">{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}</select>
+    <div className="mx-auto max-w-lg">
+      <h1 className="display-lg">Add a team</h1>
+      <p className="mt-2 text-ink-soft">After this you can post open spots, tryouts and guest-player calls.</p>
+      <form action={createTeam} className="mt-6 space-y-5">
+        <label className="block"><span className="label">Club</span><input name="club_name" required placeholder="South Huntington SC" className="input" /></label>
+        <label className="block"><span className="label">Team name</span><input name="team_name" required placeholder="2014 Boys Blue" className="input" /></label>
+        <div className="grid grid-cols-3 gap-3">
+          <label className="block"><span className="label">Birth year</span>
+            <select name="birth_year" defaultValue={thisYear - 10} className="input">{Array.from({ length: 16 }, (_, i) => thisYear - 4 - i).map((y) => <option key={y} value={y}>{y} ({ageGroup(y)})</option>)}</select>
+          </label>
+          <label className="block"><span className="label">Team</span>
+            <select name="gender" className="input">{GENDERS.map((g) => <option key={g} value={g}>{GENDER[g]}</option>)}</select>
+          </label>
+          <label className="block"><span className="label">Level</span>
+            <select name="level" defaultValue="travel" className="input">{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l].replace(/ \(.*\)/, "")}</option>)}</select>
+          </label>
         </div>
-        <input name="league" placeholder="League (e.g. LIJSL)" className="input" />
-        <input name="town" required defaultValue={profile.town ?? ""} placeholder="Town" className="input" />
-        <input name="practice_schedule" placeholder="Practice: Tue/Thu 6–7:30pm" className="input" />
-        <input name="annual_cost" placeholder="Annual cost (e.g. $1,800 incl. uniform)" className="input" />
-        <textarea name="description" rows={4} maxLength={2000} placeholder="Coaching style, playing-time philosophy, tournaments…" className="input" />
-        <button className="btn w-full">Create team</button>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block"><span className="label">League</span><input name="league" placeholder="LIJSL" className="input" /></label>
+          <label className="block"><span className="label">Town</span><input name="town" required defaultValue={profile.town ?? ""} className="input" /></label>
+        </div>
+        <label className="block"><span className="label">Practice schedule</span><input name="practice_schedule" placeholder="Tue and Thu, 6 to 7:30pm" className="input" /></label>
+        <label className="block"><span className="label">Annual cost</span><input name="annual_cost" placeholder="$1,800 including uniform" className="input" /></label>
+        <label className="block"><span className="label">About the team</span>
+          <textarea name="description" rows={4} maxLength={2000} placeholder="Coaching style, playing time, tournaments you enter" className="input" />
+        </label>
+        <button className="btn w-full py-3 text-base">Create team</button>
       </form>
     </div>
   );

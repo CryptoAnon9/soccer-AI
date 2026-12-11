@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight, FileText, LifeBuoy, Lock, Mail, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { deleteMyAccount, unblockUser } from "@/app/actions";
 import { SUPPORT_EMAIL } from "@/lib/constants";
@@ -7,36 +8,51 @@ export default async function Settings({ userId, isAdmin, askConfirm }: { userId
   const supabase = await createClient();
   const { data: blocks } = await supabase.from("blocks").select("blocked_id, blocked:profiles!blocks_blocked_id_fkey(display_name)").eq("blocker_id", userId);
 
-  return (
-    <section id="settings" className="space-y-3 pt-4">
-      <h2 className="text-lg font-bold">Settings</h2>
-      {isAdmin && <Link href="/admin" className="card block font-semibold text-pitch">🛡️ Moderation queue</Link>}
+  const links = [
+    ...(isAdmin ? [{ href: "/admin", label: "Moderation queue", icon: ShieldCheck }] : []),
+    { href: "/support", label: "Contact and safety", icon: LifeBuoy },
+    { href: `mailto:${SUPPORT_EMAIL}`, label: SUPPORT_EMAIL, icon: Mail },
+    { href: "/terms", label: "Terms of Use", icon: FileText },
+    { href: "/privacy", label: "Privacy Policy", icon: Lock },
+  ];
 
-      <div className="card space-y-2 text-sm">
-        <h3 className="font-semibold">Blocked accounts</h3>
-        {!blocks?.length && <p className="text-neutral-500">You haven&apos;t blocked anyone.</p>}
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        {blocks?.map((b: any) => (
-          <div key={b.blocked_id} className="flex items-center justify-between">
-            <span>{b.blocked?.display_name ?? "Account"}</span>
-            <form action={unblockUser.bind(null, b.blocked_id)}><button className="text-xs underline">Unblock</button></form>
-          </div>
+  return (
+    <section id="settings" className="space-y-4 border-t border-line pt-8">
+      <h2 className="display-md">Settings</h2>
+
+      <div className="panel overflow-hidden">
+        {links.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} className="row flex items-center gap-3 px-4 py-3.5 text-[15px] font-semibold hover:bg-field/60">
+            <Icon size={18} className="text-ink-soft" /> <span className="flex-1">{label}</span> <ChevronRight size={18} className="text-ink-soft" />
+          </Link>
         ))}
       </div>
 
-      <div className="card flex flex-wrap gap-4 text-sm">
-        <Link href="/terms" className="underline">Terms of Use</Link>
-        <Link href="/privacy" className="underline">Privacy Policy</Link>
-        <Link href="/support" className="underline">Contact & safety</Link>
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">{SUPPORT_EMAIL}</a>
+      <div className="panel p-4">
+        <h3 className="font-bold">Blocked accounts</h3>
+        {!blocks?.length ? (
+          <p className="mt-1 text-sm text-ink-soft">You haven&apos;t blocked anyone.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line">
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            {blocks.map((b: any) => (
+              <li key={b.blocked_id} className="flex items-center justify-between py-2 text-[15px]">
+                <span>{b.blocked?.display_name ?? "Account"}</span>
+                <form action={unblockUser.bind(null, b.blocked_id)}><button className="text-sm font-semibold text-kit">Unblock</button></form>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <form action={deleteMyAccount} className="card space-y-2 border-red-200 text-sm">
-        <h3 className="font-semibold text-red-700">Delete account</h3>
-        <p>Permanently deletes your account, your player cards, and every clip and comment you posted. This can&apos;t be undone.</p>
-        {askConfirm && <p className="text-red-700">Type DELETE to confirm.</p>}
-        <input name="confirm" placeholder="Type DELETE" className="input" autoComplete="off" />
-        <button className="btn bg-red-700 hover:bg-red-800">Delete my account</button>
+      <form action={deleteMyAccount} className="space-y-3 rounded-2xl border border-red/30 bg-paper p-4">
+        <h3 className="font-bold text-red">Delete account</h3>
+        <p className="text-sm">Permanently deletes your account, your player cards and every clip and comment you posted. This can&apos;t be undone.</p>
+        {askConfirm && <p className="text-sm font-semibold text-red">Type DELETE to confirm.</p>}
+        <div className="flex flex-wrap gap-2">
+          <input name="confirm" placeholder="Type DELETE" aria-label="Type DELETE to confirm" className="input max-w-48" autoComplete="off" />
+          <button className="btn-danger">Delete my account</button>
+        </div>
       </form>
     </section>
   );

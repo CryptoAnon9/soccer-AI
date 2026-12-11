@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { createAthlete } from "@/app/actions";
-import { GENDERS, LEVELS, LEVEL_LABEL, POSITIONS } from "@/lib/constants";
+import { ageGroup, GENDERS, LEVELS, LEVEL_LABEL, POSITIONS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
+const GENDER: Record<string, string> = { boys: "Boys teams", girls: "Girls teams", coed: "Coed teams" };
 
 export default async function NewAthlete() {
   const { user, profile } = await getSessionProfile();
@@ -14,62 +15,41 @@ export default async function NewAthlete() {
   const thisYear = new Date().getFullYear();
 
   return (
-    <div className="card mx-auto mt-6 max-w-md space-y-4">
-      <h1 className="text-xl font-bold">{isParent ? "Add your player" : "Build your player card"}</h1>
-      <p className="text-sm text-neutral-600">Only first name + last initial are shown publicly.</p>
-      <form action={createAthlete} className="space-y-4">
-        <div className="grid grid-cols-3 gap-2">
-          <div className="col-span-2">
-            <label className="label">First name</label>
-            <input name="first_name" required maxLength={30} className="input" />
-          </div>
-          <div>
-            <label className="label">Last initial</label>
-            <input name="last_initial" required maxLength={1} className="input" />
-          </div>
+    <div className="mx-auto max-w-lg">
+      <h1 className="display-lg">{isParent ? "Add your player" : "Make your player card"}</h1>
+      <p className="mt-2 text-ink-soft">Only the first name and last initial are public. We never ask for a full name, school or address.</p>
+      <form action={createAthlete} className="mt-6 space-y-5">
+        <div className="grid grid-cols-[1fr_96px] gap-3">
+          <label className="block"><span className="label">First name</span><input name="first_name" required maxLength={30} className="input" /></label>
+          <label className="block"><span className="label">Last initial</span><input name="last_initial" required maxLength={1} className="input text-center uppercase" /></label>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="label">Birth year</label>
-            <select name="birth_year" required className="input">
-              {Array.from({ length: 16 }, (_, i) => thisYear - 4 - i).map((y) => <option key={y}>{y}</option>)}
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block"><span className="label">Birth year</span>
+            <select name="birth_year" required defaultValue={thisYear - 10} className="input">
+              {Array.from({ length: 16 }, (_, i) => thisYear - 4 - i).map((y) => <option key={y} value={y}>{y} ({ageGroup(y)})</option>)}
             </select>
-          </div>
-          <div>
-            <label className="label">Plays on</label>
-            <select name="gender" required className="input">
-              {GENDERS.map((g) => <option key={g} value={g}>{g[0].toUpperCase() + g.slice(1)} teams</option>)}
-            </select>
-          </div>
+          </label>
+          <label className="block"><span className="label">Plays on</span>
+            <select name="gender" required className="input">{GENDERS.map((g) => <option key={g} value={g}>{GENDER[g]}</option>)}</select>
+          </label>
         </div>
-        <div>
-          <label className="label">Current level</label>
-          <select name="level" className="input">
-            {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
-          </select>
-        </div>
+        <label className="block"><span className="label">Current level</span>
+          <select name="level" className="input">{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}</select>
+        </label>
         <fieldset>
           <legend className="label">Positions</legend>
           <div className="flex flex-wrap gap-2">
-            {POSITIONS.map((p) => (
-              <label key={p} className="chip cursor-pointer has-[:checked]:bg-pitch has-[:checked]:text-white">
-                <input type="checkbox" name="positions" value={p} className="hidden" />{p}
-              </label>
-            ))}
+            {POSITIONS.map((p) => <label key={p} className="pick"><input type="checkbox" name="positions" value={p} className="sr-only" />{p}</label>)}
           </div>
         </fieldset>
-        <div>
-          <label className="label">Town</label>
-          <input name="town" defaultValue={profile.town ?? ""} className="input" />
-        </div>
-        <div>
-          <label className="label">Short bio</label>
-          <textarea name="bio" maxLength={500} rows={3} className="input" placeholder="Left-footed winger, loves 1v1s…" />
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="looking_for_team" /> Looking for a team right now
+        <label className="block"><span className="label">Town</span><input name="town" defaultValue={profile.town ?? ""} className="input" /></label>
+        <label className="block"><span className="label">Short bio</span>
+          <textarea name="bio" maxLength={500} rows={3} className="input" placeholder="Left-footed winger who loves taking players on" />
         </label>
-        <button className="btn w-full">Save player</button>
+        <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-yellow-wash p-4 text-[15px] font-semibold">
+          <input type="checkbox" name="looking_for_team" className="h-5 w-5 accent-[var(--color-kit)]" /> Looking for a team right now
+        </label>
+        <button className="btn w-full py-3 text-base">Save player card</button>
       </form>
     </div>
   );

@@ -1,8 +1,15 @@
 import { redirect } from "next/navigation";
+import { ClipboardList, UserRound, UsersRound } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { createProfile } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
+
+const ROLES = [
+  { value: "parent", title: "Parent or guardian", text: "Manage your kid's player card and clips", icon: UsersRound },
+  { value: "player", title: "Player, 13 or older", text: "Run your own player card", icon: UserRound },
+  { value: "coach", title: "Coach or club", text: "Post teams, open spots and tryouts", icon: ClipboardList },
+];
 
 export default async function Onboarding({ searchParams }: { searchParams: Promise<{ under13?: string; terms?: string; error?: string }> }) {
   const { user, profile } = await getSessionProfile();
@@ -11,52 +18,55 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const { under13, terms, error } = await searchParams;
 
   return (
-    <div className="card mx-auto mt-6 max-w-md space-y-4">
-      <h1 className="text-xl font-bold">Set up your account</h1>
-      {under13 && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          Players under 13 need a parent or guardian to create the account. Ask a parent to sign up as
-          &quot;Parent&quot; and add you as a player.
-        </p>
-      )}
-      {terms && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Please accept the Terms to continue.</p>}
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      <form action={createProfile} className="space-y-4">
+    <div className="mx-auto max-w-lg">
+      <h1 className="display-lg">Set up your account</h1>
+      <p className="mt-2 text-ink-soft">This takes about a minute.</p>
+
+      <div className="mt-5 space-y-3">
+        {under13 && <p className="notice">Players under 13 need a parent or guardian to create the account. Ask a parent to sign up as a parent and add you as a player.</p>}
+        {terms && <p className="notice">Accept the Terms of Use to continue.</p>}
+        {error && <p className="notice-red">{error}</p>}
+      </div>
+
+      <form action={createProfile} className="mt-6 space-y-6">
         <fieldset className="space-y-2">
-          <legend className="label">I am a…</legend>
-          {[
-            ["parent", "Parent / guardian", "Manage your kid's profile and clips"],
-            ["player", "Player (13 or older)", "Run your own profile"],
-            ["coach", "Coach / club", "Post teams, openings and tryouts"],
-          ].map(([v, t, d]) => (
-            <label key={v} className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 p-3 has-[:checked]:border-pitch has-[:checked]:bg-green-50">
-              <input type="radio" name="role" value={v} required className="mt-1" />
-              <span><span className="block font-medium">{t}</span><span className="text-sm text-neutral-500">{d}</span></span>
+          <legend className="label">I&apos;m a…</legend>
+          {ROLES.map(({ value, title, text, icon: Icon }) => (
+            <label key={value} className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-line bg-paper p-4 transition-colors has-[:checked]:border-kit has-[:checked]:bg-kit-wash has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-kit/20">
+              <input type="radio" name="role" value={value} required className="sr-only" />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-field text-ink"><Icon size={22} /></span>
+              <span><span className="block font-bold">{title}</span><span className="text-sm text-ink-soft">{text}</span></span>
             </label>
           ))}
         </fieldset>
-        <div>
-          <label className="label">Your name (shown on comments)</label>
-          <input name="display_name" required maxLength={60} className="input" />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">Your name</span>
+            <input name="display_name" required maxLength={60} className="input" />
+            <span className="hint block">Shown on your comments.</span>
+          </label>
+          <label className="block">
+            <span className="label">Town</span>
+            <input name="town" placeholder="Huntington" className="input" />
+          </label>
         </div>
-        <div>
-          <label className="label">Town</label>
-          <input name="town" placeholder="e.g. Huntington" className="input" />
-        </div>
-        <div>
-          <label className="label">Players only: your date of birth</label>
+
+        <label className="block">
+          <span className="label">Date of birth (players only)</span>
           <input name="dob" type="date" className="input" />
-          <p className="mt-1 text-xs text-neutral-500">Used only to confirm you&apos;re 13+. Not stored.</p>
-        </div>
-        <label className="flex items-start gap-2 rounded-lg border border-neutral-200 p-3 text-sm">
-          <input type="checkbox" name="accept_terms" required className="mt-1" />
+          <span className="hint block">Only used to confirm you&apos;re 13 or older. We don&apos;t store it.</span>
+        </label>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-paper p-4 text-sm">
+          <input type="checkbox" name="accept_terms" required className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-kit)]" />
           <span>
-            I agree to the <a href="/terms" target="_blank" className="text-pitch underline">Terms of Use</a> and{" "}
-            <a href="/privacy" target="_blank" className="text-pitch underline">Privacy Policy</a>. Pitchside has{" "}
-            <strong>zero tolerance</strong> for objectionable content or abusive users. Violations get removed and the account banned.
+            I agree to the <a href="/terms" target="_blank" className="font-semibold text-kit underline">Terms of Use</a> and{" "}
+            <a href="/privacy" target="_blank" className="font-semibold text-kit underline">Privacy Policy</a>. Pitchside has zero tolerance for objectionable content or abusive users. Violating content is removed and the account banned.
           </span>
         </label>
-        <button className="btn w-full">Continue</button>
+
+        <button className="btn w-full py-3 text-base">Continue</button>
       </form>
     </div>
   );

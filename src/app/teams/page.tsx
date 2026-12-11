@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { Sparkles, Plus } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
+import FixtureRow, { type FixtureOpening } from "@/components/FixtureRow";
 import { ageGroup, GENDERS, LEVELS, LEVEL_LABEL, OPENING_KIND_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
 type Search = { birth_year?: string; gender?: string; level?: string; town?: string; kind?: string };
+const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -21,65 +24,76 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   if (sp.level) q = q.eq("team.level", sp.level);
   if (sp.town) q = q.ilike("team.town", `%${sp.town}%`);
   if (sp.kind) q = q.eq("kind", sp.kind);
-  const { data: openings } = await q;
+  const { data } = await q;
+  const openings = (data ?? []) as unknown as FixtureOpening[];
   const thisYear = new Date().getFullYear();
+  const filtered = Object.values(sp).some(Boolean);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black">Find a team</h1>
-        {profile?.role === "coach" && <Link href="/teams/new" className="btn">+ Add team</Link>}
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="display-lg">Find a team</h1>
+          <p className="mt-1 text-ink-soft">Open roster spots, tryouts and guest-player calls from local clubs.</p>
+        </div>
+        {profile?.role === "coach" && <Link href="/teams/new" className="btn"><Plus size={18} /> Add team</Link>}
       </div>
-      <form className="card grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <select name="birth_year" defaultValue={sp.birth_year ?? ""} className="input">
-          <option value="">Any birth year</option>
-          {Array.from({ length: 16 }, (_, i) => thisYear - 4 - i).map((y) => <option key={y} value={y}>{y} ({ageGroup(y)})</option>)}
-        </select>
-        <select name="gender" defaultValue={sp.gender ?? ""} className="input">
-          <option value="">Boys / girls</option>
-          {GENDERS.map((g) => <option key={g} value={g}>{g}</option>)}
-        </select>
-        <select name="level" defaultValue={sp.level ?? ""} className="input">
-          <option value="">Any level</option>
-          {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
-        </select>
-        <select name="kind" defaultValue={sp.kind ?? ""} className="input">
-          <option value="">Any opening</option>
-          {Object.entries(OPENING_KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <input name="town" defaultValue={sp.town ?? ""} placeholder="Town" className="input" />
-        <button className="btn">Search</button>
+
+      <form className="panel grid grid-cols-2 gap-3 p-4 sm:grid-cols-6">
+        <label className="col-span-1 sm:col-span-2">
+          <span className="label">Birth year</span>
+          <select name="birth_year" defaultValue={sp.birth_year ?? ""} className="input">
+            <option value="">Any</option>
+            {Array.from({ length: 16 }, (_, i) => thisYear - 4 - i).map((y) => <option key={y} value={y}>{y} ({ageGroup(y)})</option>)}
+          </select>
+        </label>
+        <label className="col-span-1 sm:col-span-2">
+          <span className="label">Team</span>
+          <select name="gender" defaultValue={sp.gender ?? ""} className="input">
+            <option value="">Boys or girls</option>
+            {GENDERS.map((g) => <option key={g} value={g}>{GENDER[g]}</option>)}
+          </select>
+        </label>
+        <label className="col-span-1 sm:col-span-2">
+          <span className="label">Level</span>
+          <select name="level" defaultValue={sp.level ?? ""} className="input">
+            <option value="">Any level</option>
+            {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
+          </select>
+        </label>
+        <label className="col-span-1 sm:col-span-2">
+          <span className="label">Looking for</span>
+          <select name="kind" defaultValue={sp.kind ?? ""} className="input">
+            <option value="">Anything open</option>
+            {Object.entries(OPENING_KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label className="col-span-2 sm:col-span-2">
+          <span className="label">Town</span>
+          <input name="town" defaultValue={sp.town ?? ""} placeholder="Huntington" className="input" />
+        </label>
+        <div className="col-span-2 flex items-end gap-2 sm:col-span-2">
+          <button className="btn flex-1">Search</button>
+          {filtered && <Link href="/teams" className="btn-ghost">Clear</Link>}
+        </div>
       </form>
 
-      <Link href="/match" className="card block border-pitch/30 bg-green-50 text-sm">
-        ✨ <strong>Not sure what fits?</strong> Tell our AI about your player and get ranked matches with reasons.
+      <Link href="/match" className="flex items-center gap-4 rounded-2xl bg-kit-wash p-4 transition-colors hover:bg-kit/10">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-kit text-white"><Sparkles size={20} /></span>
+        <span className="text-[15px]"><strong>Not sure what fits?</strong> Describe your player and what matters to you. AI Match ranks these spots with reasons.</span>
       </Link>
 
-      {!openings?.length ? (
-        <p className="py-10 text-center text-neutral-500">No open spots match those filters yet.</p>
-      ) : (
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        openings.map((o: any) => (
-          <Link key={o.id} href={`/teams/${o.team.id}`} className="card block hover:border-pitch">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-bold">{o.team.club_name} · {o.team.team_name}</p>
-                <p className="text-sm text-neutral-500">
-                  {o.team.gender} {ageGroup(o.team.birth_year)} ({o.team.birth_year}) · {o.team.town}
-                  {o.team.league ? ` · ${o.team.league}` : ""}
-                </p>
-              </div>
-              <span className="chip bg-green-100 text-green-800">{OPENING_KIND_LABEL[o.kind]}</span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1">
-              <span className="chip">{LEVEL_LABEL[o.team.level]}</span>
-              {o.positions.map((p: string) => <span key={p} className="chip">{p}</span>)}
-              {o.event_date && <span className="chip">📅 {o.event_date}</span>}
-            </div>
-            {o.details && <p className="mt-2 line-clamp-2 text-sm text-neutral-700">{o.details}</p>}
-          </Link>
-        ))
-      )}
+      <section aria-label="Open spots">
+        <p className="mb-2 text-sm font-semibold text-ink-soft">{openings.length} open {openings.length === 1 ? "spot" : "spots"}</p>
+        {openings.length ? (
+          <div className="panel overflow-hidden">{openings.map((o) => <FixtureRow key={o.id} o={o} />)}</div>
+        ) : (
+          <div className="panel px-6 py-12 text-center">
+            <p className="display-sm">Nothing matches yet</p>
+            <p className="mt-1 text-ink-soft">{filtered ? "Try a wider age range or clear the town." : "Coaches haven't posted openings yet. Check back soon."}</p>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

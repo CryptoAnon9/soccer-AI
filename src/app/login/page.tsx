@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Mark } from "@/components/Logo";
 
 function LoginForm() {
   const params = useSearchParams();
@@ -38,22 +39,33 @@ function LoginForm() {
   }
 
   return (
-    <div className="card mx-auto mt-8 max-w-sm space-y-4">
-      <h1 className="text-xl font-bold">{mode === "signup" ? "Create your account" : "Welcome back"}</h1>
-      {mode === "signup" && (
-        <p className="text-sm text-neutral-600">
-          Parents: sign up with <strong>your</strong> email. Players under 13 are added to a parent&apos;s account.
-        </p>
-      )}
-      <form onSubmit={submit} className="space-y-3">
-        <input className="input" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="input" type="password" required minLength={8} placeholder="Password (8+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button className="btn w-full" disabled={busy}>{mode === "signup" ? "Sign up" : "Sign in"}</button>
+    <div className="mx-auto mt-4 max-w-sm md:mt-12">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <Mark size={44} />
+        <h1 className="display-lg mt-4">{mode === "signup" ? "Create your account" : "Welcome back"}</h1>
+        {mode === "signup" && (
+          <p className="mt-2 text-ink-soft">Parents, sign up with your own email. Players under 13 are added to a parent&apos;s account.</p>
+        )}
+      </div>
+      <form onSubmit={submit} className="panel space-y-4 p-5">
+        <label className="block">
+          <span className="label">Email</span>
+          <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="label">Password</span>
+          <input className="input" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+          {mode === "signup" && <span className="hint block">At least 8 characters.</span>}
+        </label>
+        <button className="btn w-full py-3" disabled={busy}>{busy ? "One moment…" : mode === "signup" ? "Create account" : "Sign in"}</button>
+        {msg && <p role="status" className="notice">{msg}</p>}
       </form>
-      {msg && <p className="text-sm text-neutral-700">{msg}</p>}
-      <button className="text-sm text-pitch underline" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>
-        {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
-      </button>
+      <p className="mt-5 text-center text-sm text-ink-soft">
+        {mode === "signup" ? "Already have an account?" : "New to Pitchside?"}{" "}
+        <button className="font-semibold text-kit hover:underline" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setMsg(null); }}>
+          {mode === "signup" ? "Sign in" : "Create an account"}
+        </button>
+      </p>
     </div>
   );
 }

@@ -1,35 +1,92 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { fetchClips } from "@/lib/clips";
 import ClipCard from "@/components/ClipCard";
-import { redirect } from "next/navigation";
+import FixtureRow, { type FixtureOpening } from "@/components/FixtureRow";
+import PlayerSticker from "@/components/PlayerSticker";
 
 export const dynamic = "force-dynamic";
+
+const SAMPLE = [
+  { first_name: "Ava", last_initial: "M", birth_year: 2014, gender: "girls", level: "travel", positions: ["CM", "W"], town: "Huntington", looking_for_team: true },
+  { first_name: "Leo", last_initial: "D", birth_year: 2013, gender: "boys", level: "premier", positions: ["ST"], town: "Commack" },
+  { first_name: "Sofia", last_initial: "K", birth_year: 2015, gender: "girls", level: "rec", positions: ["GK"], town: "Northport" },
+];
+
+function Hero() {
+  return (
+    <section className="grid items-center gap-10 pb-12 pt-2 lg:grid-cols-[1.1fr_1fr] lg:pb-16">
+      <div className="max-w-xl">
+        <h1 className="display-xl">Get seen. Find your team.</h1>
+        <p className="mt-5 max-w-md text-lg text-ink-soft">
+          Players share their best moments. Coaches post open roster spots and tryouts. AI helps families find a team that actually fits.
+        </p>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Link href="/login?mode=signup" className="btn px-6 py-3 text-base">Create a free account</Link>
+          <Link href="/teams" className="btn-ghost px-6 py-3 text-base">Browse open spots</Link>
+        </div>
+        <p className="mt-5 text-sm text-ink-soft">Parents manage accounts for players under 13. Every clip is safety-checked before it posts.</p>
+      </div>
+      <div className="relative mx-auto h-[330px] w-full max-w-[460px] sm:h-[360px]" aria-hidden>
+        <div className="absolute left-0 top-12 w-[46%] -rotate-[10deg]"><PlayerSticker a={SAMPLE[2]} size="sm" className="deal [animation-delay:120ms]" /></div>
+        <div className="absolute right-0 top-12 w-[46%] rotate-[9deg]"><PlayerSticker a={SAMPLE[1]} size="sm" className="deal [animation-delay:240ms]" /></div>
+        <div className="absolute left-1/2 top-0 w-[52%] -translate-x-1/2 -rotate-[2deg]"><PlayerSticker a={SAMPLE[0]} size="sm" className="deal [animation-delay:380ms]" /></div>
+      </div>
+    </section>
+  );
+}
 
 export default async function FeedPage() {
   const { supabase, user, profile } = await getSessionProfile();
   if (user && !profile) redirect("/onboarding");
-  const clips = await fetchClips(supabase, user?.id ?? null);
+
+  const [clips, { data: openings }] = await Promise.all([
+    fetchClips(supabase, user?.id ?? null),
+    supabase
+      .from("openings")
+      .select("id, kind, positions, event_date, team:teams!inner(id, club_name, team_name, birth_year, gender, level, town, league)")
+      .eq("is_open", true)
+      .order("created_at", { ascending: false })
+      .limit(5),
+  ]);
+  const spots = (openings ?? []) as unknown as FixtureOpening[];
 
   return (
-    <div className="space-y-4">
-      {!user && (
-        <section className="card bg-pitch text-white">
-          <h1 className="text-2xl font-black">Show what you can do. Find where you fit.</h1>
-          <p className="mt-1 text-sm text-white/85">
-            Players post highlights. Coaches post openings. AI helps families find the right team.
-          </p>
-          <div className="mt-3 flex gap-2">
-            <Link href="/login?mode=signup" className="btn bg-white text-pitch hover:bg-white/90">Join free</Link>
-            <Link href="/teams" className="btn-ghost border-white/40 text-white hover:bg-white/10">Browse teams</Link>
-          </div>
+    <>
+      {!user && <Hero />}
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-label="Highlights" className="space-y-12">
+          {!user && <h2 className="display-md">Latest highlights</h2>}
+          {clips.length === 0 ? (
+            <div className="card mx-auto max-w-[460px] py-14 text-center">
+              <p className="display-sm">No highlights yet</p>
+              <p className="mt-2 text-ink-soft">Post the first clip and it shows up here for everyone.</p>
+              <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5">Post a clip</Link>
+            </div>
+          ) : (
+            clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} />)
+          )}
         </section>
-      )}
-      {clips.length === 0 ? (
-        <p className="py-16 text-center text-neutral-500">No clips yet. Be the first to post one!</p>
-      ) : (
-        clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} />)
-      )}
-    </div>
+
+        <aside className="hidden xl:block">
+          <div className="sticky top-8 space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h2 className="display-sm">Open spots</h2>
+              <Link href="/teams" className="text-sm font-semibold text-kit hover:underline">See all</Link>
+            </div>
+            {spots.length ? (
+              <div className="panel overflow-hidden">{spots.map((o) => <FixtureRow key={o.id} o={o} compact />)}</div>
+            ) : (
+              <p className="text-sm text-ink-soft">No open spots posted yet.</p>
+            )}
+            <Link href="/match" className="block rounded-2xl bg-kit p-5 text-white transition-colors hover:bg-kit-deep">
+              <p className="display-sm">Not sure where your player fits?</p>
+              <p className="mt-1 text-sm text-white/85">Describe what matters to you and AI Match ranks the open spots with reasons.</p>
+            </Link>
+          </div>
+        </aside>
+      </div>
+    </>
   );
 }

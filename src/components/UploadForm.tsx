@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Film, Lock, Globe } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPost } from "@/app/actions";
@@ -74,35 +75,55 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
     router.refresh();
   }
 
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-5">
       {props.athletes.length > 1 && (
-        <div>
-          <label className="label">Player</label>
+        <label className="block">
+          <span className="label">Player</span>
           <select className="input" value={athleteId} onChange={(e) => setAthleteId(e.target.value)}>
             {props.athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
-        </div>
+        </label>
       )}
-      <div>
-        <label className="label">Video (MP4 / MOV, under {MAX_MB} MB)</label>
-        <input type="file" accept="video/mp4,video/quicktime,video/webm" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="input" />
-        {file && <video src={URL.createObjectURL(file)} controls className="mt-2 max-h-80 w-full rounded-lg bg-black" />}
-      </div>
-      <div>
-        <label className="label">Caption</label>
-        <textarea className="input" rows={2} maxLength={500} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Weak-foot finish vs. Massapequa 🔥" />
-      </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="mt-1" />
-        <span>
-          <strong>Private</strong>: only you, plus coaches of teams you&apos;ve sent interest to, can see it.
-          Leave unchecked to post publicly.
-        </span>
+
+      {preview ? (
+        <div className="space-y-2">
+          <video src={preview} controls playsInline className="aspect-[9/16] max-h-[60vh] w-full rounded-2xl bg-ink object-contain" />
+          <button type="button" className="text-sm font-semibold text-kit" onClick={() => setFile(null)} disabled={busy}>Choose a different video</button>
+        </div>
+      ) : (
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line bg-paper px-6 py-14 text-center transition-colors hover:border-kit has-[:focus-visible]:border-kit">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-kit-wash text-kit"><Film size={28} /></span>
+          <span className="font-bold">Choose a video</span>
+          <span className="text-sm text-ink-soft">MP4 or MOV, up to {MAX_MB} MB</span>
+          <input type="file" accept="video/mp4,video/quicktime,video/webm" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
+        </label>
+      )}
+
+      <label className="block">
+        <span className="label">Caption</span>
+        <textarea className="input" rows={2} maxLength={500} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Weak-foot finish against Massapequa" />
       </label>
-      <p className="text-xs text-neutral-500">Tip: avoid clips that show school names, home addresses, or other kids&apos; faces up close.</p>
-      <button className="btn w-full" disabled={busy || !file}>{busy ? "Posting…" : "Post clip"}</button>
-      {status && <p className="text-sm text-neutral-600">{status}</p>}
+
+      <fieldset className="grid grid-cols-2 gap-2">
+        <legend className="label">Who can see it</legend>
+        {[
+          { v: false, icon: Globe, title: "Public", text: "Anyone on Pitchside" },
+          { v: true, icon: Lock, title: "Private", text: "You and coaches you've contacted" },
+        ].map(({ v, icon: Icon, title, text }) => (
+          <label key={title} className="flex cursor-pointer flex-col gap-1 rounded-2xl border-2 border-line bg-paper p-3.5 has-[:checked]:border-kit has-[:checked]:bg-kit-wash">
+            <input type="radio" name="vis" className="sr-only" checked={isPrivate === v} onChange={() => setIsPrivate(v)} />
+            <span className="flex items-center gap-2 font-bold"><Icon size={16} /> {title}</span>
+            <span className="text-xs text-ink-soft">{text}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <p className="text-sm text-ink-soft">Avoid clips that show school names, home addresses or other kids&apos; faces up close.</p>
+      <button className="btn w-full py-3 text-base" disabled={busy || !file}>{busy ? status ?? "Posting…" : "Post clip"}</button>
+      {status && !busy && <p role="alert" className="notice-red">{status}</p>}
     </form>
   );
 }

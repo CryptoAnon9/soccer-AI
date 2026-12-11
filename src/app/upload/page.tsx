@@ -14,8 +14,9 @@ export default async function UploadPage({ searchParams }: { searchParams: Promi
   const { athlete } = await searchParams;
 
   return (
-    <div className="card mx-auto mt-6 max-w-md space-y-4">
-      <h1 className="text-xl font-bold">Post a highlight</h1>
+    <div className="mx-auto max-w-lg">
+      <h1 className="display-lg">Post a highlight</h1>
+      <p className="mb-6 mt-2 text-ink-soft">Up to 60 seconds. Every clip gets an automatic safety check before it goes live.</p>
       <UploadForm
         userId={user.id}
         athletes={athletes.map((a) => ({ id: a.id, name: athleteName(a) }))}

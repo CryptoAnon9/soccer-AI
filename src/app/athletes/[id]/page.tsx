@@ -3,7 +3,7 @@ import { getSessionProfile } from "@/lib/supabase/server";
 import { fetchClips } from "@/lib/clips";
 import ClipCard from "@/components/ClipCard";
 import AthleteControls from "@/components/AthleteControls";
-import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
+import PlayerSticker from "@/components/PlayerSticker";
 
 export const dynamic = "force-dynamic";
 
@@ -23,31 +23,36 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
   const isOwner = user?.id === a.owner_id;
 
   return (
-    <div className="space-y-4">
-      <section className="card space-y-2">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-black">{athleteName(a)}</h1>
-            <p className="text-sm text-neutral-500">{[a.town, `${a.gender} ${ageGroup(a.birth_year)}`].filter(Boolean).join(" · ")}</p>
+    <div className="grid gap-10 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className="lg:sticky lg:top-8 lg:self-start">
+        <div className="mx-auto max-w-[320px] space-y-5">
+          <PlayerSticker a={a} />
+          <div className="flex justify-center gap-8 text-center">
+            <p><span className="num block text-3xl leading-none">{clips.length}</span><span className="text-sm text-ink-soft">{clips.length === 1 ? "clip" : "clips"}</span></p>
+            <p><span className="num block text-3xl leading-none">{followers ?? 0}</span><span className="text-sm text-ink-soft">followers</span></p>
           </div>
-          {a.looking_for_team && <span className="chip bg-green-100 text-green-800">Looking for a team</span>}
+          {a.bio && <p className="text-center text-[15px]">{a.bio}</p>}
+          <AthleteControls
+            athleteId={id}
+            ownerId={a.owner_id}
+            isOwner={isOwner}
+            signedIn={!!user}
+            following={!!myFollow}
+            lookingForTeam={a.looking_for_team}
+            commentsEnabled={a.comments_enabled}
+          />
         </div>
-        <div className="flex flex-wrap gap-1">
-          <span className="chip">{LEVEL_LABEL[a.level]}</span>
-          {a.positions.map((p: string) => <span key={p} className="chip">{p}</span>)}
-        </div>
-        {a.bio && <p className="text-sm">{a.bio}</p>}
-        <p className="text-sm text-neutral-500">{followers ?? 0} followers · {clips.length} clips</p>
-        <AthleteControls
-          athleteId={id}
-          isOwner={isOwner}
-          signedIn={!!user}
-          following={!!myFollow}
-          lookingForTeam={a.looking_for_team}
-          commentsEnabled={a.comments_enabled}
-        />
+      </aside>
+      <section aria-label="Clips" className="space-y-12">
+        {clips.length === 0 ? (
+          <div className="panel mx-auto max-w-[460px] px-6 py-14 text-center">
+            <p className="display-sm">No clips yet</p>
+            <p className="mt-1 text-ink-soft">{isOwner ? "Post a highlight and it shows up here and in the feed." : "Highlights will show up here."}</p>
+          </div>
+        ) : (
+          clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} />)
+        )}
       </section>
-      {clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} />)}
     </div>
   );
 }

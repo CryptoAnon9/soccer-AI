@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createPlainClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 /** Supabase client acting as the signed-in user (RLS enforced), from browser cookies. */
@@ -78,7 +79,8 @@ export async function deleteAccount(userId: string) {
   if (error) throw new Error(error.message);
 }
 
-export async function getSessionProfile() {
+/** Cached per request, so the layout and page share one lookup. */
+export const getSessionProfile = cache(async function getSessionProfile() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -86,7 +88,7 @@ export async function getSessionProfile() {
   if (!user) return { supabase, user: null, profile: null };
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   return { supabase, user, profile: profile as Profile | null };
-}
+});
 
 export type Profile = {
   id: string;

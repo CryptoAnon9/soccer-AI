@@ -1,10 +1,15 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { BadgeCheck, CalendarDays, Clock, MapPin, Trophy, Wallet } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { closeOpening, createOpening, replyInterest, sendInterest } from "@/app/actions";
 import { ageGroup, athleteName, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
+
+const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
+const STATUS: Record<string, string> = { sent: "Waiting for coach", invited: "Invited", declined: "Not this time" };
+const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -13,10 +18,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   if (!team) notFound();
   const isCoach = user?.id === team.coach_id;
 
-  const { data: openings } = await supabase.from("openings").select("*").eq("team_id", id).order("created_at", { ascending: false });
+  const { data: openings } = await supabase.from("openings").select("*").eq("team_id", id).order("is_open", { ascending: false }).order("created_at", { ascending: false });
   const openIds = (openings ?? []).map((o) => o.id);
 
-  // Coach sees incoming interest; families see their own athletes + what they've already sent.
   const { data: interests } = openIds.length
     ? await supabase
         .from("interests")
@@ -27,102 +31,150 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
     ? await supabase.from("athletes").select("id, first_name, last_initial").eq("owner_id", user.id)
     : { data: [] };
 
+  const facts = [
+    { icon: MapPin, text: team.town },
+    team.league && { icon: Trophy, text: team.league },
+    team.practice_schedule && { icon: Clock, text: team.practice_schedule },
+    team.annual_cost && { icon: Wallet, text: team.annual_cost },
+  ].filter(Boolean) as { icon: typeof MapPin; text: string }[];
+
   return (
-    <div className="space-y-4">
-      <section className="card space-y-2">
-        <p className="text-sm text-neutral-500">{team.club_name}</p>
-        <h1 className="text-2xl font-black">{team.team_name}</h1>
-        <div className="flex flex-wrap gap-1">
-          <span className="chip">{team.gender} {ageGroup(team.birth_year)} ({team.birth_year})</span>
-          <span className="chip">{LEVEL_LABEL[team.level]}</span>
-          {team.league && <span className="chip">{team.league}</span>}
-          <span className="chip">📍 {team.town}</span>
+    <div className="mx-auto max-w-3xl space-y-8">
+      <section className="panel overflow-hidden">
+        <div className="flex items-stretch gap-5 border-b border-line p-5 sm:p-6">
+          <div className="flex w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-ink py-3 text-white sm:w-28">
+            <span className="num text-5xl leading-none">{ageGroup(team.birth_year)}</span>
+            <span className="mt-1 text-xs font-semibold text-white/70">{GENDER[team.gender]} {team.birth_year}</span>
+          </div>
+          <div className="min-w-0 self-center">
+            <p className="font-semibold text-ink-soft">{team.club_name}</p>
+            <h1 className="display-lg break-words">{team.team_name}</h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
+              <span className="chip-kit">{LEVEL_LABEL[team.level]}</span>
+              <span className="inline-flex items-center gap-1 text-ink-soft">
+                Coach {team.coach?.display_name}
+                {team.coach?.coach_verified && <BadgeCheck size={16} className="text-kit" aria-label="Verified coach" />}
+              </span>
+            </p>
+          </div>
         </div>
-        {team.practice_schedule && <p className="text-sm">🗓️ {team.practice_schedule}</p>}
-        {team.annual_cost && <p className="text-sm">💵 {team.annual_cost}</p>}
-        {team.description && <p className="whitespace-pre-line text-sm">{team.description}</p>}
-        <p className="text-xs text-neutral-500">
-          Coach: {team.coach?.display_name} {team.coach?.coach_verified ? "✅ Verified" : "(not yet verified)"}
-        </p>
+        <div className="grid gap-x-6 gap-y-2.5 p-5 sm:grid-cols-2 sm:p-6">
+          {facts.map(({ icon: Icon, text }) => (
+            <p key={text} className="flex items-center gap-2.5 text-[15px]"><Icon size={18} className="shrink-0 text-ink-soft" /> {text}</p>
+          ))}
+        </div>
+        {team.description && <p className="whitespace-pre-line border-t border-line p-5 text-[15px] leading-relaxed sm:p-6">{team.description}</p>}
+        {!team.coach?.coach_verified && (
+          <p className="border-t border-line px-5 py-3 text-xs text-ink-soft sm:px-6">This coach hasn&apos;t been verified yet. Verified coaches have confirmed club affiliation and SafeSport certification.</p>
+        )}
       </section>
 
       {isCoach && (
-        <form action={createOpening.bind(null, id)} className="card space-y-2">
-          <h2 className="font-bold">Post an opening</h2>
-          <select name="kind" className="input">
-            {Object.entries(OPENING_KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-          <div className="flex flex-wrap gap-2">
-            {POSITIONS.map((p) => (
-              <label key={p} className="chip cursor-pointer has-[:checked]:bg-pitch has-[:checked]:text-white">
-                <input type="checkbox" name="positions" value={p} className="hidden" />{p}
-              </label>
-            ))}
+        <form action={createOpening.bind(null, id)} className="panel space-y-4 p-5 sm:p-6">
+          <h2 className="display-sm">Post an opening</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label><span className="label">Type</span>
+              <select name="kind" className="input">
+                {Object.entries(OPENING_KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label><span className="label">Date (optional)</span><input type="date" name="event_date" className="input" /></label>
           </div>
-          <input type="date" name="event_date" className="input" />
-          <textarea name="details" rows={3} placeholder="What you're looking for, tryout location, etc." className="input" />
+          <fieldset>
+            <legend className="label">Positions needed</legend>
+            <div className="flex flex-wrap gap-2">
+              {POSITIONS.map((p) => (
+                <label key={p} className="pick"><input type="checkbox" name="positions" value={p} className="sr-only" />{p}</label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block"><span className="label">Details</span>
+            <textarea name="details" rows={3} placeholder="What you're looking for, tryout location, what to bring" className="input" />
+          </label>
           <button className="btn">Post opening</button>
         </form>
       )}
 
-      <h2 className="text-lg font-bold">Openings</h2>
-      {!openings?.length && <p className="text-sm text-neutral-500">No openings right now.</p>}
-      {openings?.map((o) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const forThis = (interests ?? []).filter((i: any) => i.opening_id === o.id) as any[];
-        return (
-          <div key={o.id} className={`card space-y-2 ${o.is_open ? "" : "opacity-60"}`}>
-            <div className="flex items-center justify-between">
-              <span className="font-semibold">{OPENING_KIND_LABEL[o.kind]}{o.is_open ? "" : " (closed)"}</span>
-              {o.event_date && <span className="chip">📅 {o.event_date}</span>}
-            </div>
-            <div className="flex flex-wrap gap-1">{o.positions.map((p: string) => <span key={p} className="chip">{p}</span>)}</div>
-            {o.details && <p className="whitespace-pre-line text-sm">{o.details}</p>}
-
-            {isCoach && o.is_open && (
-              <form action={closeOpening.bind(null, o.id, id)}><button className="text-xs text-neutral-500 underline">Close opening</button></form>
-            )}
-
-            {isCoach && forThis.map((i) => (
-              <div key={i.id} className="rounded-lg border border-neutral-200 p-3 text-sm">
-                <Link href={`/athletes/${i.athlete.id}`} className="font-semibold underline">{athleteName(i.athlete)}</Link>{" "}
-                <span className="text-neutral-500">{ageGroup(i.athlete.birth_year)} · {LEVEL_LABEL[i.athlete.level]} · {i.athlete.positions.join(", ")}</span>
-                <p className="text-neutral-500">From {i.sender?.display_name}</p>
-                {i.note && <p className="mt-1">“{i.note}”</p>}
-                <form action={replyInterest.bind(null, i.id, id)} className="mt-2 space-y-2">
-                  <textarea name="coach_reply" defaultValue={i.coach_reply ?? ""} rows={2} placeholder="Reply to the family (tryout time, next steps…)" className="input" />
-                  <div className="flex gap-2">
-                    <button name="status" value="invited" className="btn">Invite</button>
-                    <button name="status" value="declined" className="btn-ghost">Decline</button>
-                    <span className="self-center text-xs text-neutral-500">Status: {i.status}</span>
-                  </div>
-                </form>
+      <section className="space-y-3">
+        <h2 className="display-md">Openings</h2>
+        {!openings?.length && <p className="text-ink-soft">No openings right now.</p>}
+        {openings?.map((o) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const forThis = (interests ?? []).filter((i: any) => i.opening_id === o.id) as any[];
+          return (
+            <article key={o.id} className={`panel overflow-hidden ${o.is_open ? "" : "opacity-60"}`}>
+              <div className="space-y-2 p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={o.is_open ? "chip-yellow" : "chip"}>{OPENING_KIND_LABEL[o.kind]}{o.is_open ? "" : " · closed"}</span>
+                  {o.event_date && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><CalendarDays size={15} /> {fmt(o.event_date)}</span>}
+                  {isCoach && o.is_open && (
+                    <form action={closeOpening.bind(null, o.id, id)} className="ml-auto"><button className="text-sm font-semibold text-ink-soft hover:text-ink">Close opening</button></form>
+                  )}
+                </div>
+                {o.positions.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">{o.positions.map((p: string) => <span key={p} className="num grid h-8 min-w-10 place-items-center rounded-md border-2 border-ink px-1.5 text-base">{p}</span>)}</div>
+                )}
+                {o.details && <p className="whitespace-pre-line text-[15px]">{o.details}</p>}
               </div>
-            ))}
 
-            {!isCoach && o.is_open && user && myAthletes && myAthletes.length > 0 && (
-              forThis.length > 0 ? (
-                forThis.map((i) => (
-                  <div key={i.id} className="rounded-lg bg-green-50 p-3 text-sm">
-                    Interest sent for {athleteName(i.athlete)} · <strong>{i.status}</strong>
-                    {i.coach_reply && <p className="mt-1">Coach: “{i.coach_reply}”</p>}
-                  </div>
-                ))
-              ) : (
-                <form action={sendInterest.bind(null, o.id, id)} className="space-y-2 border-t border-neutral-100 pt-2">
-                  <select name="athlete_id" className="input">
-                    {myAthletes.map((a) => <option key={a.id} value={a.id}>{athleteName(a)}</option>)}
-                  </select>
-                  <textarea name="note" rows={2} maxLength={1000} placeholder="Quick note to the coach (optional)" className="input" />
-                  <button className="btn">I&apos;m interested</button>
-                  <p className="text-xs text-neutral-500">The coach will also be able to see this player&apos;s private clips.</p>
-                </form>
-              )
-            )}
-            {!user && o.is_open && <Link href="/login" className="btn-ghost">Sign in to express interest</Link>}
-          </div>
-        );
-      })}
+              {isCoach && forThis.length > 0 && (
+                <div className="border-t border-line bg-field/50">
+                  <p className="px-5 pt-4 text-sm font-semibold text-ink-soft">{forThis.length} interested</p>
+                  {forThis.map((i) => (
+                    <div key={i.id} className="row space-y-2 p-5">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <Link href={`/athletes/${i.athlete.id}`} className="font-bold underline-offset-2 hover:underline">{athleteName(i.athlete)}</Link>
+                        <span className="text-sm text-ink-soft">{ageGroup(i.athlete.birth_year)}, {LEVEL_LABEL[i.athlete.level]?.replace(/ \(.*\)/, "")}{i.athlete.positions.length ? `, ${i.athlete.positions.join("/")}` : ""} · from {i.sender?.display_name}</span>
+                      </div>
+                      {i.note && <p className="text-[15px]">&ldquo;{i.note}&rdquo;</p>}
+                      <form action={replyInterest.bind(null, i.id, id)} className="space-y-2">
+                        <textarea name="coach_reply" defaultValue={i.coach_reply ?? ""} rows={2} placeholder="Reply to the family: tryout time, next steps" className="input" />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button name="status" value="invited" className="btn">Invite</button>
+                          <button name="status" value="declined" className="btn-ghost">Decline</button>
+                          <span className="text-sm text-ink-soft">{STATUS[i.status]}</span>
+                        </div>
+                      </form>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!isCoach && o.is_open && user && myAthletes && myAthletes.length > 0 && (
+                <div className="border-t border-line bg-field/50 p-5">
+                  {forThis.length > 0 ? (
+                    forThis.map((i) => (
+                      <div key={i.id} className="text-[15px]">
+                        <p>Interest sent for <strong>{athleteName(i.athlete)}</strong>: <span className={i.status === "invited" ? "font-bold text-kit" : "font-semibold"}>{STATUS[i.status]}</span></p>
+                        {i.coach_reply && <p className="mt-1">Coach: &ldquo;{i.coach_reply}&rdquo;</p>}
+                      </div>
+                    ))
+                  ) : (
+                    <form action={sendInterest.bind(null, o.id, id)} className="space-y-3">
+                      {myAthletes.length > 1 && (
+                        <label className="block"><span className="label">Player</span>
+                          <select name="athlete_id" className="input">
+                            {myAthletes.map((a) => <option key={a.id} value={a.id}>{athleteName(a)}</option>)}
+                          </select>
+                        </label>
+                      )}
+                      {myAthletes.length === 1 && <input type="hidden" name="athlete_id" value={myAthletes[0].id} />}
+                      <textarea name="note" rows={2} maxLength={1000} placeholder="Note to the coach (optional)" className="input" />
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button className="btn">Send interest{myAthletes.length === 1 ? ` for ${athleteName(myAthletes[0])}` : ""}</button>
+                        <span className="text-xs text-ink-soft">The coach will also be able to see this player&apos;s private clips.</span>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
+              {!user && o.is_open && (
+                <div className="border-t border-line p-5"><Link href="/login" className="btn-ghost">Sign in to send interest</Link></div>
+              )}
+            </article>
+          );
+        })}
+      </section>
     </div>
   );
 }

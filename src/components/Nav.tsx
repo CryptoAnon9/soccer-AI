@@ -1,35 +1,41 @@
 import Link from "next/link";
+import { LogOut } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
+import Logo from "@/components/Logo";
+import { SidebarLinks, TabBar } from "@/components/NavLinks";
 
-export default async function Nav() {
+export async function Sidebar() {
+  const { user, profile } = await getSessionProfile();
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-8 px-4 py-7 md:flex">
+      <Link href="/" className="px-3"><Logo /></Link>
+      <SidebarLinks signedIn={!!user} isCoach={profile?.role === "coach"} isAdmin={!!profile?.is_admin} />
+      <div className="mt-auto space-y-3 px-3 text-xs text-ink-soft">
+        {user && (
+          <form action={signOut}>
+            <button className="flex items-center gap-2 font-semibold hover:text-ink"><LogOut size={15} /> Sign out</button>
+          </form>
+        )}
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          <Link href="/terms" className="hover:text-ink">Terms</Link>
+          <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+          <Link href="/support" className="hover:text-ink">Contact & safety</Link>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+export async function MobileBars() {
   const { user, profile } = await getSessionProfile();
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <Link href="/" className="text-lg font-black tracking-tight text-pitch">⚽ Pitchside</Link>
-          {user ? (
-            <form action={signOut}>
-              <button className="text-sm text-neutral-500 hover:text-neutral-900">Sign out</button>
-            </form>
-          ) : (
-            <Link href="/login" className="btn">Sign in</Link>
-          )}
-        </div>
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur md:hidden">
+        <Link href="/"><Logo size={26} /></Link>
+        {!user && <Link href="/login" className="btn px-4 py-1.5">Sign in</Link>}
       </header>
-      {/* bottom tab bar, app-style */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-neutral-200 bg-white">
-        <div className="mx-auto grid max-w-2xl grid-cols-5 text-center text-xs font-medium">
-          <Link href="/" className="py-3">🎬<br />Feed</Link>
-          <Link href="/teams" className="py-3">🔎<br />Teams</Link>
-          <Link href={profile && profile.role !== "coach" ? "/upload" : user ? "/teams/new" : "/login"} className="py-3 text-pitch">
-            ➕<br />{profile?.role === "coach" ? "Team" : "Post"}
-          </Link>
-          <Link href="/match" className="py-3">✨<br />AI Match</Link>
-          <Link href={user ? "/me" : "/login"} className="py-3">👤<br />Me</Link>
-        </div>
-      </nav>
+      <TabBar signedIn={!!user} isCoach={profile?.role === "coach"} />
     </>
   );
 }
