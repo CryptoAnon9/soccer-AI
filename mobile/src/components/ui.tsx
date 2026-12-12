@@ -91,7 +91,7 @@ export function Field({ label, hint, ...props }: TextInputProps & { label?: stri
 
 export function Chip({ label, selected, onPress, tone }: { label: string; selected?: boolean; onPress?: () => void; tone?: "yellow" | "kit" }) {
   const bg = selected ? colors.kit : tone === "yellow" ? colors.yellow : tone === "kit" ? colors.kitWash : colors.paper;
-  const fg = selected ? "#fff" : tone === "kit" ? colors.kit : colors.ink;
+  const fg = selected || tone === "yellow" ? "#fff" : tone === "kit" ? colors.kit : colors.ink;
   const bordered = !selected && !tone;
   return (
     <Pressable

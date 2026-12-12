@@ -131,7 +131,7 @@ export default function AthleteScreen() {
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             {c.id === a.featured_post_id ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.yellow, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 }}>
-                <Pin size={12} color={colors.ink} /><Text style={{ fontFamily: fonts.bold, fontSize: 12, color: colors.ink }}>Pinned</Text>
+                <Pin size={12} color="#fff" /><Text style={{ fontFamily: fonts.bold, fontSize: 12, color: "#fff" }}>Pinned</Text>
               </View>
             ) : <View />}
             {isOwner && (

@@ -85,8 +85,8 @@ export default function Activity() {
             borderTopLeftRadius: index === 0 ? 18 : 0, borderTopRightRadius: index === 0 ? 18 : 0,
             borderBottomLeftRadius: index === items.length - 1 ? 18 : 0, borderBottomRightRadius: index === items.length - 1 ? 18 : 0,
           }]}>
-            <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: n.type === "invited" ? colors.yellow : colors.field }}>
-              <Icon size={18} color={n.type === "like" ? colors.red : colors.ink} fill={n.type === "like" ? colors.red : "transparent"} />
+            <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: n.type === "invited" ? colors.ink : colors.field }}>
+              <Icon size={18} color={n.type === "invited" ? "#fff" : colors.ink} fill={n.type === "like" ? colors.ink : "transparent"} />
             </View>
             <Text style={[s.body, { flex: 1, fontSize: 15, lineHeight: 21 }]}>{text}</Text>
             <Text style={{ fontFamily: fonts.semi, fontSize: 12, color: colors.inkSoft }}>{ago(n.created_at)}</Text>

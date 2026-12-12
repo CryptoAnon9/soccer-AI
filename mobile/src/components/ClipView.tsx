@@ -104,7 +104,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
 
       <View style={styles.rail}>
         <Pressable onPress={toggleLike} style={styles.railBtn} accessibilityLabel={liked ? "Unlike" : "Like"} accessibilityState={{ selected: liked }}>
-          <Heart size={32} color={liked ? colors.red : "#fff"} fill={liked ? colors.red : "transparent"} strokeWidth={2} />
+          <Heart size={32} color="#fff" fill={liked ? "#fff" : "transparent"} strokeWidth={2} />
           <Text style={styles.count}>{likes}</Text>
         </Pressable>
         <Pressable onPress={() => router.push(`/comments/${clip.id}`)} style={styles.railBtn} accessibilityLabel="Comments">
@@ -164,9 +164,9 @@ const styles = StyleSheet.create({
   badgeText: { color: colors.ink, fontFamily: fonts.displayBlack, fontSize: 20 },
   name: { color: "#fff", fontFamily: fonts.display, fontSize: 24, lineHeight: 26, ...shadow },
   tags: { color: "rgba(255,255,255,0.88)", fontFamily: fonts.semi, fontSize: 13, ...shadow },
-  looking: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: colors.yellow, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  looking: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   lookingText: { fontFamily: fonts.bold, fontSize: 12, color: colors.ink },
-  private: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.yellow, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
+  private: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#fff", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
   privateText: { fontFamily: fonts.bold, fontSize: 11, color: colors.ink },
   caption: { color: "#fff", fontFamily: fonts.body, fontSize: 15, lineHeight: 21, ...shadow },
 });

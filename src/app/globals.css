@@ -4,8 +4,9 @@
 
 /*
   Pitchside design tokens
-  - Matchday palette: kit-ink navy text, kit blue for action, referee yellow for
-    attention (looking for a team, open spots), referee red for report/delete.
+  - Black and white: near-black ink for text and actions, neutral grays, a pure
+    black clip feed. Red is kept only for errors and report/delete.
+    (Token names kit/yellow are legacy: kit = primary black, yellow = highlight black.)
   - Condensed athletic display face for headlines and numbers; Figtree for UI.
 */
 @theme {
@@ -17,8 +18,8 @@
   --color-kit: #111111;
   --color-kit-deep: #3a3a3a;
   --color-kit-wash: #f0f0f0;
-  --color-yellow: #ffcc33;
-  --color-yellow-wash: #fff6d6;
+  --color-yellow: #0a0a0a;
+  --color-yellow-wash: #efefef;
   --color-red: #e63946;
   --color-red-wash: #fdecee;
 
@@ -30,7 +31,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   @apply bg-field font-sans text-[15px] leading-relaxed text-ink antialiased;
 }
-::selection { background: var(--color-yellow); color: var(--color-ink); }
+::selection { background: var(--color-ink); color: #fff; }
 
 :focus-visible { outline: 3px solid var(--color-kit); outline-offset: 2px; border-radius: 8px; }
 
@@ -81,7 +82,7 @@ select.input {
 .hint { @apply mt-1 text-xs text-ink-soft; }
 
 .chip { @apply inline-flex items-center gap-1 rounded-md bg-field px-2 py-0.5 text-xs font-semibold text-ink; }
-.chip-yellow { @apply inline-flex items-center gap-1 rounded-md bg-yellow px-2 py-0.5 text-xs font-bold text-ink; }
+.chip-yellow { @apply inline-flex items-center gap-1 rounded-md bg-ink px-2 py-0.5 text-xs font-bold text-white; }
 .chip-kit { @apply inline-flex items-center gap-1 rounded-md bg-kit-wash px-2 py-0.5 text-xs font-semibold text-kit; }
 
 /* toggle chips (positions etc.) driven by a hidden checkbox */

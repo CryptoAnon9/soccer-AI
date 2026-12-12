@@ -28,7 +28,7 @@ export default function FixtureRow({ o, first }: { o: FixtureOpening; first?: bo
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <Text style={[s.bold, { flex: 1, fontSize: 16 }]} numberOfLines={2}>{t.club_name} {t.team_name}</Text>
           <View style={{ backgroundColor: colors.yellow, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: colors.ink }}>{OPENING_KIND_LABEL[o.kind]}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: "#fff" }}>{OPENING_KIND_LABEL[o.kind]}</Text>
           </View>
         </View>
         <Text style={[s.muted, { fontSize: 14 }]} numberOfLines={1}>

@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
   edgeH: { position: "absolute", top: 0, bottom: 0, width: "28%" },
   labelWrap: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 16 },
   label: {
-    backgroundColor: colors.yellow, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, transform: [{ rotate: "-2deg" }],
+    backgroundColor: "#fff", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, transform: [{ rotate: "-2deg" }],
     shadowColor: colors.ink, shadowOpacity: 0.9, shadowRadius: 0, shadowOffset: { width: 0, height: 4 }, elevation: 4,
   },
 });

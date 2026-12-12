@@ -46,7 +46,7 @@ export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdm
           >
             <Icon size={20} strokeWidth={active ? 2.4 : 2} className={active ? "text-kit" : ""} />
             {label}
-            {badge ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-red px-1.5 text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span> : null}
+            {badge ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span> : null}
           </Link>
         );
       })}

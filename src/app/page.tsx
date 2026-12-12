@@ -64,8 +64,8 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
           {challenge && (
-            <Link href={`/challenges/${challenge.id}`} className="mx-auto flex max-w-[520px] items-center gap-4 rounded-2xl bg-yellow p-4 transition-transform hover:-translate-y-0.5">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink text-yellow"><Trophy size={22} /></span>
+            <Link href={`/challenges/${challenge.id}`} className="mx-auto flex max-w-[520px] items-center gap-4 rounded-2xl bg-ink p-4 text-white transition-transform hover:-translate-y-0.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-ink"><Trophy size={22} /></span>
               <span className="min-w-0"><span className="block font-display text-2xl font-extrabold leading-none">{challenge.title}</span><span className="text-sm font-semibold">This week&apos;s challenge, open until {endsLabel(challenge.ends_on)}</span></span>
             </Link>
           )}

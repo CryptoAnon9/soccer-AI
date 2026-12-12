@@ -134,7 +134,7 @@ export default function Me() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Text style={[s.bold, { flex: 1, fontSize: 16 }]}>{it.opening?.team?.club_name} {it.opening?.team?.team_name}</Text>
                     <View style={{ backgroundColor: it.status === "invited" ? colors.yellow : colors.field, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 }}>
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: colors.ink }}>{STATUS[it.status]}</Text>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: it.status === "invited" ? "#fff" : colors.ink }}>{STATUS[it.status]}</Text>
                     </View>
                   </View>
                   <Muted style={{ fontSize: 14 }}>{athleteName(it.athlete)}, {OPENING_KIND_LABEL[it.opening?.kind]?.toLowerCase()}</Muted>

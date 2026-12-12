@@ -132,9 +132,9 @@ export default function Post() {
       <Field label="Caption" value={caption} onChangeText={setCaption} maxLength={500} multiline placeholder="Weak-foot finish against Massapequa" />
       {challenge && (
         <Pressable onPress={() => setInChallenge(!inChallenge)} accessibilityRole="checkbox" accessibilityState={{ checked: inChallenge }}
-          style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: inChallenge ? colors.yellow : colors.yellowWash }}>
-          <Trophy size={20} color={colors.ink} />
-          <Text style={[s.body, { flex: 1, fontSize: 15 }]}>{inChallenge ? "Entered in " : "Enter this week's challenge: "}<Text style={s.bold}>{challenge.title}</Text></Text>
+          style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: inChallenge ? colors.ink : colors.yellowWash }}>
+          <Trophy size={20} color={inChallenge ? "#fff" : colors.ink} />
+          <Text style={[s.body, { flex: 1, fontSize: 15 }, inChallenge && { color: "#fff" }]}>{inChallenge ? "Entered in " : "Enter this week's challenge: "}<Text style={s.bold}>{challenge.title}</Text></Text>
         </Pressable>
       )}
       <View style={{ gap: 8 }}>

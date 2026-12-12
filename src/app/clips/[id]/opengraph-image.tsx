@@ -40,14 +40,14 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", marginLeft: 56, flex: 1 }}>
           {data?.label_text ? (
-            <span style={{ display: "flex", alignSelf: "flex-start", background: "#ffcc33", color: "#0a0a0a", fontSize: 64, padding: "6px 20px", borderRadius: 14, transform: "rotate(-2deg)", marginBottom: 28 }}>{data.label_text}</span>
+            <span style={{ display: "flex", alignSelf: "flex-start", background: "#0a0a0a", color: "#ffffff", fontSize: 64, padding: "6px 20px", borderRadius: 14, transform: "rotate(-2deg)", marginBottom: 28 }}>{data.label_text}</span>
           ) : null}
           <span style={{ fontSize: 76, color: "#0a0a0a", lineHeight: 0.95 }}>New highlight</span>
           <span style={{ fontSize: 36, color: "#6b6b6b", marginTop: 18 }}>{look.id !== "original" ? `${look.name} · ` : ""}Watch it on Pitchside</span>
           <div style={{ display: "flex", alignItems: "center", marginTop: 40 }}>
             <div style={{ width: 54, height: 54, borderRadius: 14, background: "#111111", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <div style={{ width: 22, height: 22, borderRadius: 11, border: "4px solid #fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <div style={{ width: 8, height: 8, borderRadius: 4, background: "#ffcc33" }} />
+                <div style={{ width: 8, height: 8, borderRadius: 4, background: "#ffffff" }} />
               </div>
             </div>
             <span style={{ fontSize: 44, color: "#0a0a0a", marginLeft: 14 }}>Pitchside</span>

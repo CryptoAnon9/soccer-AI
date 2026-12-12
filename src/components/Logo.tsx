@@ -6,7 +6,7 @@ export function Mark({ size = 28 }: { size?: number }) {
       <rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#fff" strokeWidth="1.8" />
       <line x1="6" y1="16" x2="26" y2="16" stroke="#fff" strokeWidth="1.8" />
       <circle cx="16" cy="16" r="4.2" fill="none" stroke="#fff" strokeWidth="1.8" />
-      <circle cx="16" cy="16" r="1.6" fill="var(--color-yellow)" />
+      <circle cx="16" cy="16" r="1.6" fill="#fff" />
     </svg>
   );
 }

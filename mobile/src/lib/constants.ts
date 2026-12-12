@@ -38,8 +38,8 @@ export const colors = {
   kit: "#111111",
   kitDeep: "#3a3a3a",
   kitWash: "#f0f0f0",
-  yellow: "#ffcc33",
-  yellowWash: "#fff6d6",
+  yellow: "#0a0a0a", // legacy name: highlight black
+  yellowWash: "#efefef",
   red: "#e63946",
   redWash: "#fdecee",
   // legacy aliases
@@ -48,7 +48,7 @@ export const colors = {
   chalk: "#f4f4f4",
   muted: "#6b6b6b",
   danger: "#e63946",
-  amberBg: "#fff6d6",
+  amberBg: "#efefef",
   amberInk: "#0a0a0a",
 };
 

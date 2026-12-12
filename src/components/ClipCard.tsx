@@ -282,7 +282,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
             )}
             <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/75 to-transparent" />
             <div className="absolute right-3 top-3 flex items-center gap-2">
-              {visibility === "private" && <span className="inline-flex items-center gap-1 rounded-md bg-yellow px-2 py-1 text-xs font-bold text-ink"><Lock size={12} /> Private</span>}
+              {visibility === "private" && <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-xs font-bold text-ink"><Lock size={12} /> Private</span>}
               <Menu items={isOwner ? ownerMenu : viewerMenu} onDark />
             </div>
             <div className="absolute bottom-4 left-4 right-20 text-white sm:right-4">
@@ -297,14 +297,14 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
               </Link>
               {clip.caption && <p className="mt-2 line-clamp-3 text-[15px] leading-snug">{clip.caption}</p>}
               {a.looking_for_team && (
-                <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-yellow px-3 py-1 text-xs font-bold text-ink"><Target size={14} /> Looking for a team</span>
+                <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-ink"><Target size={14} /> Looking for a team</span>
               )}
             </div>
           </div>
 
           <div className="absolute bottom-24 right-2 flex shrink-0 flex-col items-center gap-4 sm:static sm:pb-2">
             <button onClick={like} aria-pressed={liked} aria-label={liked ? "Unlike" : "Like"} className={railBtn}>
-              <span className={railIcon}><Heart key={popKey} size={24} className={liked ? "pop fill-red text-red" : ""} /></span>
+              <span className={railIcon}><Heart key={popKey} size={24} className={liked ? "pop fill-white text-white" : ""} /></span>
               <span>{compact(likes)}</span>
             </button>
             <button onClick={() => setShowComments(true)} aria-haspopup="dialog" aria-label="Comments" className={railBtn}>
@@ -356,7 +356,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
           aria-label={liked ? "Unlike" : "Like"}
           className="flex items-center gap-1.5 rounded-full px-2.5 py-2 text-sm font-semibold hover:bg-paper"
         >
-          <Heart key={popKey} size={22} className={liked ? "pop fill-red text-red" : "text-ink"} />
+          <Heart key={popKey} size={22} className={liked ? "pop fill-ink text-ink" : "text-ink"} />
           <span className="num text-base">{likes}</span>
         </button>
         <button

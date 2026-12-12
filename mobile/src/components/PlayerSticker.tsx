@@ -64,7 +64,7 @@ export default function PlayerSticker({ a, size = "md" }: { a: StickerAthlete; s
         </View>
         {a.looking_for_team && (
           <View style={{ backgroundColor: colors.yellow, paddingHorizontal: sm ? 14 : 18, paddingVertical: sm ? 6 : 8 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: sm ? 12 : 14, color: colors.ink }}>Looking for a team</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: sm ? 12 : 14, color: "#fff" }}>Looking for a team</Text>
           </View>
         )}
       </View>

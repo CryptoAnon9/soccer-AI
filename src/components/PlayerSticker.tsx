@@ -47,7 +47,7 @@ export default function PlayerSticker({ a, size = "md", className = "" }: { a: S
           </p>
         </div>
         {a.looking_for_team && (
-          <div className={`bg-yellow font-bold text-ink ${sm ? "px-4 py-1.5 text-xs" : "px-5 py-2 text-sm"}`}>Looking for a team</div>
+          <div className={`bg-ink font-bold text-white ${sm ? "px-4 py-1.5 text-xs" : "px-5 py-2 text-sm"}`}>Looking for a team</div>
         )}
       </div>
     </div>

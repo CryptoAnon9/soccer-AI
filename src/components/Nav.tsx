@@ -50,7 +50,7 @@ export async function MobileBars() {
             <>
               <Link href="/activity" className="icon-btn relative" aria-label={unread ? `Activity, ${unread} new` : "Activity"}>
                 <Bell size={20} />
-                {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red px-1 text-[10px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>}
+                {unread > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>}
               </Link>
               <form action={signOut}>
                 <button className="icon-btn" aria-label="Sign out" title="Sign out"><LogOut size={20} /></button>

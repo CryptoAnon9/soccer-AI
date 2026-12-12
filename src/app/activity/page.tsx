@@ -67,8 +67,8 @@ export default async function ActivityPage() {
             const highlight = n.type === "invited";
             return (
               <Link key={n.id} href={href} className={`row flex items-start gap-3 px-4 py-3.5 hover:bg-field/60 ${!n.read_at ? "bg-kit-wash/50" : ""}`}>
-                <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${highlight ? "bg-yellow text-ink" : "bg-field text-ink"}`}>
-                  <Icon size={18} className={n.type === "like" ? "fill-red text-red" : ""} />
+                <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${highlight ? "bg-ink text-white" : "bg-field text-ink"}`}>
+                  <Icon size={18} className={n.type === "like" ? "fill-ink text-ink" : ""} />
                 </span>
                 <span className="min-w-0 flex-1 text-[15px] leading-snug">{text}</span>
                 <span className="shrink-0 text-xs font-semibold text-ink-soft">{ago(n.created_at)}</span>

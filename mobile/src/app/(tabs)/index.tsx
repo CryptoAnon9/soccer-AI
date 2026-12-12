@@ -114,8 +114,8 @@ export default function Feed() {
             <Pressable onPress={() => router.push("/activity")} accessibilityLabel={unread ? `Activity, ${unread} new` : "Activity"} hitSlop={8} style={{ padding: 6 }}>
               <Bell size={24} color="#fff" />
               {unread > 0 && (
-                <View style={{ position: "absolute", right: 2, top: 2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.red, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
-                  <Text style={{ color: "#fff", fontFamily: fonts.bold, fontSize: 10 }}>{unread > 9 ? "9+" : unread}</Text>
+                <View style={{ position: "absolute", right: 2, top: 2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
+                  <Text style={{ color: colors.ink, fontFamily: fonts.bold, fontSize: 10 }}>{unread > 9 ? "9+" : unread}</Text>
                 </View>
               )}
             </Pressable>
