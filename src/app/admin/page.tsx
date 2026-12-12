@@ -19,7 +19,7 @@ export default async function AdminPage() {
       .from("reports")
       .select(`id, reason, created_at, post_id, comment_id,
         reporter:profiles!reports_reporter_id_fkey(display_name),
-        post:posts(id, caption, video_path, hidden, athlete:athletes(id, first_name, last_initial, owner_id)),
+        post:posts(id, caption, video_path, hidden, athlete:athletes!posts_athlete_id_fkey(id, first_name, last_initial, owner_id)),
         comment:comments(id, body, user_id, author:profiles(display_name)),
         team:teams(id, club_name, team_name, coach_id, description),
         athlete:athletes(id, first_name, last_initial, owner_id, bio)`)

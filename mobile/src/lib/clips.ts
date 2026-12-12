@@ -21,7 +21,7 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     .from("posts")
     .select(
       `id, caption, visibility, created_at, video_path, trim_start, trim_end, speed, look, label_text, label_pos,
-       athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled, looking_for_team),
+       athlete:athletes!posts_athlete_id_fkey!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled, looking_for_team),
        likes(user_id), comments(count)`,
     )
     .order("created_at", { ascending: false })

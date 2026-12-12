@@ -16,7 +16,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const { supabase } = await getSessionProfile();
   const { data } = await supabase
     .from("posts")
-    .select("caption, label_text, look, athlete:athletes(first_name, last_initial, birth_year, level, positions)")
+    .select("caption, label_text, look, athlete:athletes!posts_athlete_id_fkey(first_name, last_initial, birth_year, level, positions)")
     .eq("id", id)
     .maybeSingle();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
