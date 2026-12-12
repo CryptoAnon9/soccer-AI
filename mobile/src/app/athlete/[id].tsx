@@ -1,13 +1,13 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Dimensions, Pressable, Switch, Text, View } from "react-native";
+import { Alert, Dimensions, Pressable, Share, Switch, Text, View } from "react-native";
 import ClipView from "@/components/ClipView";
-import { Check, Flag, Play, Plus, UserPlus } from "lucide-react-native";
+import { Check, Flag, Play, Plus, Share2, UserPlus } from "lucide-react-native";
 import PlayerSticker from "@/components/PlayerSticker";
 import { Button, Muted, Panel, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchClips, type Clip } from "@/lib/clips";
-import { athleteName, colors, fonts } from "@/lib/constants";
+import { athleteName, colors, fonts, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
 
@@ -66,6 +66,11 @@ export default function AthleteScreen() {
         <View style={{ alignItems: "center" }}><Text style={{ fontFamily: fonts.displayBlack, fontSize: 30, color: colors.ink }}>{followers}</Text><Muted style={{ fontSize: 13 }}>followers</Muted></View>
       </View>
       {a.bio ? <Text style={[s.body, { textAlign: "center" }]}>{a.bio}</Text> : null}
+      <Pressable onPress={() => { const url = `${WEB_URL}/athletes/${id}`; Share.share({ message: `${athleteName(a)} on Pitchside: ${url}`, url }); }}
+        style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", padding: 6 }} accessibilityRole="button">
+        <Share2 size={18} color={colors.kit} />
+        <Text style={[s.semi, { color: colors.kit, fontSize: 15 }]}>Share profile</Text>
+      </Pressable>
       {isOwner ? (
         <View style={{ gap: 10 }}>
           <Button title="Post a clip" icon={Plus} onPress={() => router.push("/post")} />

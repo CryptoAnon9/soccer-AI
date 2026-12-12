@@ -28,7 +28,7 @@ export type Clip = {
 export async function fetchClips(
   supabase: SupabaseClient,
   userId: string | null,
-  opts: { athleteId?: string; limit?: number } = {},
+  opts: { athleteId?: string; postId?: string; followingOf?: string; limit?: number } = {},
 ): Promise<Clip[]> {
   let q = supabase
     .from("posts")
@@ -41,6 +41,13 @@ export async function fetchClips(
     .order("created_at", { ascending: false })
     .limit(opts.limit ?? 30);
   if (opts.athleteId) q = q.eq("athlete_id", opts.athleteId);
+  if (opts.postId) q = q.eq("id", opts.postId);
+  if (opts.followingOf) {
+    const { data: f } = await supabase.from("follows").select("athlete_id").eq("follower_id", opts.followingOf);
+    const ids = (f ?? []).map((r) => r.athlete_id as string);
+    if (ids.length === 0) return [];
+    q = q.in("athlete_id", ids);
+  }
 
   const { data, error } = await q;
   if (error || !data) return [];

@@ -196,6 +196,13 @@ export async function replyInterest(interestId: string, teamId: string, fd: Form
   revalidatePath(`/teams/${teamId}`);
 }
 
+// ---------- activity ----------
+export async function markActivityRead() {
+  const { supabase, user } = await requireUser();
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", user.id).is("read_at", null);
+  revalidatePath("/", "layout");
+}
+
 // ---------- blocking ----------
 export async function blockUser(userId: string) {
   const { supabase, user } = await requireUser();

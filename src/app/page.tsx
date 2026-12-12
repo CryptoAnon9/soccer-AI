@@ -37,13 +37,14 @@ function Hero() {
   );
 }
 
-export default async function FeedPage({ searchParams }: { searchParams: Promise<{ password?: string }> }) {
-  const { password } = await searchParams;
+export default async function FeedPage({ searchParams }: { searchParams: Promise<{ password?: string; feed?: string }> }) {
+  const { password, feed } = await searchParams;
+  const following = feed === "following";
   const { supabase, user, profile } = await getSessionProfile();
   if (user && !profile) redirect("/onboarding");
 
   const [clips, { data: openings }] = await Promise.all([
-    fetchClips(supabase, user?.id ?? null),
+    fetchClips(supabase, user?.id ?? null, following && user ? { followingOf: user.id } : {}),
     supabase
       .from("openings")
       .select("id, kind, positions, event_date, team:teams!inner(id, club_name, team_name, birth_year, gender, level, town, league)")
@@ -60,11 +61,24 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-label="Highlights" className="space-y-12">
           {!user && <h2 className="display-md">Latest highlights</h2>}
+          {user && (
+            <nav aria-label="Feed" className="mx-auto flex w-full max-w-[460px] gap-1 rounded-full bg-paper p-1">
+              {[
+                { href: "/", label: "Everyone", on: !following },
+                { href: "/?feed=following", label: "Following", on: following },
+              ].map((t) => (
+                <Link key={t.label} href={t.href} aria-current={t.on ? "page" : undefined}
+                  className={`flex-1 rounded-full py-2 text-center text-sm font-semibold transition-colors ${t.on ? "bg-ink text-white" : "text-ink-soft hover:text-ink"}`}>
+                  {t.label}
+                </Link>
+              ))}
+            </nav>
+          )}
           {clips.length === 0 ? (
             <div className="card mx-auto max-w-[460px] py-14 text-center">
-              <p className="display-sm">No highlights yet</p>
-              <p className="mt-2 text-ink-soft">Post the first clip and it shows up here for everyone.</p>
-              <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5">Post a clip</Link>
+              <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
+              <p className="mt-2 text-ink-soft">{following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</p>
+              {following ? <Link href="/search" className="btn mt-5">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5">Post a clip</Link>}
             </div>
           ) : (
             clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} />)

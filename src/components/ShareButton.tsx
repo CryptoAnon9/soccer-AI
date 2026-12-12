@@ -1,0 +1,37 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Share2 } from "lucide-react";
+import { shareUrl } from "@/lib/share";
+
+/** Native share sheet where available (phones), otherwise copies the link. */
+export default function ShareButton({ path, title, text, variant = "icon" }: { path: string; title: string; text?: string; variant?: "icon" | "button" }) {
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    const url = shareUrl(path);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        return;
+      } catch {
+        // cancelled or unsupported: fall back to copy
+      }
+    }
+    await navigator.clipboard.writeText(url).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+  if (variant === "button") {
+    return (
+      <button type="button" onClick={share} className="btn-ghost">
+        {copied ? <Check size={18} /> : <Share2 size={18} />} {copied ? "Link copied" : "Share"}
+      </button>
+    );
+  }
+  return (
+    <button type="button" onClick={share} aria-label={copied ? "Link copied" : "Share"} className="flex items-center gap-1.5 rounded-full px-2.5 py-2 text-sm font-semibold hover:bg-paper">
+      {copied ? <Check size={22} className="text-kit" /> : <Share2 size={22} />}
+      {copied && <span className="text-kit">Link copied</span>}
+    </button>
+  );
+}

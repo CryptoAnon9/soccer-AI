@@ -34,6 +34,7 @@ function Gate() {
       const url = r.notification.request.content.data?.url as string | undefined;
       if (url?.startsWith("/teams/")) router.push(`/team/${url.split("/")[2]}`);
       else if (url === "/me") router.push("/me");
+      else if (url === "/activity") router.push("/activity");
     });
     return () => sub.remove();
   }, []);
@@ -65,6 +66,8 @@ function Gate() {
       <Stack.Screen name="team/[id]" options={{ title: "" }} />
       <Stack.Screen name="team/new" options={{ title: "Add a team" }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
+      <Stack.Screen name="activity" options={{ title: "Activity" }} />
+      <Stack.Screen name="search" options={{ title: "Search" }} />
     </Stack>
   );
 }

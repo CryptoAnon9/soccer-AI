@@ -6,6 +6,7 @@ import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, S
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
 import ClipPlayer from "@/components/ClipPlayer";
+import ShareButton from "@/components/ShareButton";
 import { addComment, blockUser, deleteComment, deletePost, report, setPostVisibility, toggleLike } from "@/app/actions";
 
 function timeAgo(iso: string) {
@@ -159,6 +160,7 @@ export default function ClipCard({ clip, me }: { clip: Clip; me: string | null }
           <MessageCircle size={22} />
           <span className="num text-base">{comments.length}</span>
         </button>
+        {visibility === "public" && <ShareButton path={`/clips/${clip.id}`} title={`${athleteName(a)} on Pitchside`} text={clip.caption ?? undefined} />}
       </div>
 
       {clip.caption && <p className="px-1 text-[15px]"><Link href={`/athletes/${a.id}`} className="font-bold">{athleteName(a)}</Link> {clip.caption}</p>}

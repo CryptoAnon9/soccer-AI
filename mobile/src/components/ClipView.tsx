@@ -1,14 +1,14 @@
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { Heart, Lock, MessageCircle, MoreHorizontal, Play } from "lucide-react-native";
+import { Heart, Lock, MessageCircle, MoreHorizontal, Play, Share2 } from "lucide-react-native";
 import { VideoView } from "expo-video";
 import LookLayers from "@/components/LookLayers";
 import { lookById } from "@/lib/edits";
 import { useEditedPlayer } from "@/lib/useEditedPlayer";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { Clip } from "@/lib/clips";
-import { ageGroup, athleteName, colors, fonts, shortLevel } from "@/lib/constants";
+import { ageGroup, athleteName, colors, fonts, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
 
@@ -110,6 +110,18 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
           <MessageCircle size={30} color="#fff" strokeWidth={2} />
           <Text style={styles.count}>{clip.comment_count}</Text>
         </Pressable>
+        {visibility === "public" && (
+          <Pressable
+            onPress={() => {
+              const url = `${WEB_URL}/clips/${clip.id}`;
+              Share.share({ message: `${athleteName(clip.athlete)} on Pitchside: ${url}`, url });
+            }}
+            style={styles.railBtn}
+            accessibilityLabel="Share"
+          >
+            <Share2 size={28} color="#fff" strokeWidth={2} />
+          </Pressable>
+        )}
         <Pressable onPress={menu} style={styles.railBtn} accessibilityLabel={isOwner ? "Clip options" : "Report or block"}>
           <MoreHorizontal size={30} color="#fff" strokeWidth={2} />
         </Pressable>

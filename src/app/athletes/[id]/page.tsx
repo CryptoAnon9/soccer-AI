@@ -4,6 +4,8 @@ import { fetchClips } from "@/lib/clips";
 import ClipCard from "@/components/ClipCard";
 import AthleteControls from "@/components/AthleteControls";
 import PlayerSticker from "@/components/PlayerSticker";
+import ShareButton from "@/components/ShareButton";
+import { athleteName } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
             <p><span className="num block text-3xl leading-none">{followers ?? 0}</span><span className="text-sm text-ink-soft">followers</span></p>
           </div>
           {a.bio && <p className="text-center text-[15px]">{a.bio}</p>}
+          <div className="flex justify-center"><ShareButton variant="button" path={`/athletes/${id}`} title={`${athleteName(a)} on Pitchside`} /></div>
           <AthleteControls
             athleteId={id}
             ownerId={a.owner_id}

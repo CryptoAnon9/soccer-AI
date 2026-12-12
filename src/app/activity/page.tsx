@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Award, Bell, CalendarCheck, Check, Heart, Megaphone, MessageCircle, Search, Trophy, UserPlus, X } from "lucide-react";
+import { getSessionProfile } from "@/lib/supabase/server";
+import { athleteName } from "@/lib/constants";
+import MarkRead from "@/components/MarkRead";
+
+export const dynamic = "force-dynamic";
+
+const ICON = { like: Heart, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone } as const;
+
+function ago(iso: string) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`;
+  if (s < 86400) return `${Math.round(s / 3600)}h`;
+  if (s < 604800) return `${Math.round(s / 86400)}d`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function describe(n: any): { text: React.ReactNode; href: string } {
+  const who = <strong>{n.actor?.display_name ?? "Someone"}</strong>;
+  const player = n.athlete ? athleteName(n.athlete) : "your player";
+  const team = n.team ? `${n.team.club_name} ${n.team.team_name}` : "a team";
+  switch (n.type) {
+    case "like": return { text: <>{who} liked {player}&apos;s clip</>, href: `/clips/${n.post_id}` };
+    case "comment": return { text: <>{who} commented: &ldquo;{n.body}&rdquo;</>, href: `/clips/${n.post_id}` };
+    case "follow": return { text: <>{who} started following {player}</>, href: `/athletes/${n.athlete_id}` };
+    case "interest": return { text: <>{player} is interested in {team}{n.body ? <>: &ldquo;{n.body}&rdquo;</> : null}</>, href: `/teams/${n.team_id}` };
+    case "invited": return { text: <><strong>{team}</strong> invited {player}{n.body ? <>: &ldquo;{n.body}&rdquo;</> : null}</>, href: `/teams/${n.team_id}` };
+    case "declined": return { text: <><strong>{team}</strong> replied about {player}{n.body ? <>: &ldquo;{n.body}&rdquo;</> : null}</>, href: `/teams/${n.team_id}` };
+    case "endorsement": return { text: <>{who} endorsed {player}: {n.body}</>, href: `/athletes/${n.athlete_id}` };
+    case "rsvp": return { text: <>{player} is going to {team}&apos;s tryout</>, href: `/teams/${n.team_id}` };
+    case "challenge": return { text: <>{n.body}</>, href: "/challenges" };
+    default: return { text: <>{n.body}</>, href: "/" };
+  }
+}
+
+export default async function ActivityPage() {
+  const { supabase, user, profile } = await getSessionProfile();
+  if (!user) redirect("/login");
+  if (!profile) redirect("/onboarding");
+  const { data } = await supabase
+    .from("notifications")
+    .select("id, type, body, read_at, created_at, post_id, athlete_id, team_id, actor:profiles!notifications_actor_id_fkey(display_name), athlete:athletes(first_name, last_initial), team:teams(club_name, team_name)")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(80);
+  const items = data ?? [];
+  const unread = items.some((n) => !n.read_at);
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <h1 className="display-lg">Activity</h1>
+      {unread && <MarkRead />}
+      {items.length === 0 ? (
+        <div className="panel px-6 py-14 text-center">
+          <Bell size={28} className="mx-auto text-ink-soft" />
+          <p className="display-sm mt-3">Nothing yet</p>
+          <p className="mt-1 text-ink-soft">Likes, comments, new followers and replies from coaches show up here.</p>
+        </div>
+      ) : (
+        <div className="panel overflow-hidden">
+          {items.map((n) => {
+            const { text, href } = describe(n);
+            const Icon = ICON[n.type as keyof typeof ICON] ?? Bell;
+            const highlight = n.type === "invited";
+            return (
+              <Link key={n.id} href={href} className={`row flex items-start gap-3 px-4 py-3.5 hover:bg-field/60 ${!n.read_at ? "bg-kit-wash/50" : ""}`}>
+                <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${highlight ? "bg-yellow text-ink" : "bg-field text-ink"}`}>
+                  <Icon size={18} className={n.type === "like" ? "fill-red text-red" : ""} />
+                </span>
+                <span className="min-w-0 flex-1 text-[15px] leading-snug">{text}</span>
+                <span className="shrink-0 text-xs font-semibold text-ink-soft">{ago(n.created_at)}</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

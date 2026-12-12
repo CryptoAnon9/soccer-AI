@@ -16,7 +16,7 @@ export type Clip = {
 };
 
 /** Clips the user may see (RLS filters, including blocks/bans), with signed video URLs. */
-export async function fetchClips(userId: string | null, opts: { athleteId?: string; limit?: number; before?: string } = {}): Promise<Clip[]> {
+export async function fetchClips(userId: string | null, opts: { athleteId?: string; followingOf?: string; limit?: number; before?: string } = {}): Promise<Clip[]> {
   let q = supabase
     .from("posts")
     .select(
@@ -28,6 +28,12 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     .limit(opts.limit ?? 15);
   if (opts.athleteId) q = q.eq("athlete_id", opts.athleteId);
   if (opts.before) q = q.lt("created_at", opts.before);
+  if (opts.followingOf) {
+    const { data: f } = await supabase.from("follows").select("athlete_id").eq("follower_id", opts.followingOf);
+    const ids = (f ?? []).map((r) => r.athlete_id as string);
+    if (ids.length === 0) return [];
+    q = q.in("athlete_id", ids);
+  }
   const { data, error } = await q;
   if (error || !data) return [];
 
