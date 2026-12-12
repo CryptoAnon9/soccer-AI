@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { serviceClient } from "@/lib/supabase/server";
 import { moderateClip } from "@/lib/moderation";
+import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
 
 export type NewPost = {
   athleteId: string;
@@ -8,6 +9,7 @@ export type NewPost = {
   caption: string;
   visibility: "public" | "private";
   frames: string[];
+  edits?: Partial<ClipEdits>;
 };
 
 /**
@@ -28,7 +30,8 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
   if (!profile || profile.banned || !profile.terms_accepted_at) return { error: "Your account can't post right now." };
   if (!p.frames?.length) return { error: "Missing video preview frames." };
 
-  const verdict = await moderateClip({ caption: p.caption, frames: p.frames });
+  const edits = sanitizeEdits(p.edits);
+  const verdict = await moderateClip({ caption: [p.caption, edits.labelText && `On-screen label: ${edits.labelText}`].filter(Boolean).join("\n"), frames: p.frames });
   if (!verdict.allowed) {
     await discard();
     return { error: verdict.reason || "This clip doesn't meet our community guidelines." };
@@ -40,6 +43,12 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
     video_path: p.videoPath,
     caption: p.caption.slice(0, 500) || null,
     visibility: p.visibility === "private" ? "private" : "public",
+    trim_start: edits.trimStart ?? null,
+    trim_end: edits.trimEnd ?? null,
+    speed: edits.speed,
+    look: edits.look,
+    label_text: edits.labelText ?? null,
+    label_pos: edits.labelPos,
   });
   if (error) {
     await discard();

@@ -1,7 +1,10 @@
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Heart, Lock, MessageCircle, MoreHorizontal, Play } from "lucide-react-native";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { VideoView } from "expo-video";
+import LookLayers from "@/components/LookLayers";
+import { lookById } from "@/lib/edits";
+import { useEditedPlayer } from "@/lib/useEditedPlayer";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Clip } from "@/lib/clips";
@@ -13,10 +16,8 @@ import { supabase } from "@/lib/supabase";
 export default function ClipView({ clip, me, active, height, onRemoved }: {
   clip: Clip; me: string | null; active: boolean; height: number; onRemoved?: (opts: { blockedOwner?: string }) => void;
 }) {
-  const player = useVideoPlayer(clip.video_url, (p) => {
-    p.loop = true;
-    p.muted = false;
-  });
+  const player = useEditedPlayer(clip.video_url, clip.edits);
+  const look = lookById(clip.edits.look);
   const [paused, setPaused] = useState(false);
   const [liked, setLiked] = useState(clip.liked_by_me);
   const [likes, setLikes] = useState(clip.like_count);
@@ -78,7 +79,13 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
     <View style={{ height, backgroundColor: "#000" }}>
       {clip.video_url ? (
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaused((p) => !p)} accessibilityLabel={paused ? "Play video" : "Pause video"}>
-          <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
+          <VideoView
+            player={player}
+            style={[StyleSheet.absoluteFill, look.brightness !== 1 ? { filter: [{ brightness: look.brightness }] } : null]}
+            contentFit="contain"
+            nativeControls={false}
+          />
+          <LookLayers edits={clip.edits} />
         </Pressable>
       ) : (
         <Text style={{ color: "#aaa", margin: "auto", fontFamily: fonts.body }}>This video couldn&apos;t load.</Text>
@@ -90,6 +97,9 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
       )}
 
       <LinearGradient pointerEvents="none" colors={["transparent", "rgba(0,0,0,0.65)"]} style={styles.fade} />
+      {clip.edits.speed === 0.5 && (
+        <View pointerEvents="none" style={styles.slowmo}><Text style={styles.slowmoText}>Slow-mo</Text></View>
+      )}
 
       <View style={styles.rail}>
         <Pressable onPress={toggleLike} style={styles.railBtn} accessibilityLabel={liked ? "Unlike" : "Like"} accessibilityState={{ selected: liked }}>
@@ -128,6 +138,8 @@ const shadow = { textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 4, textSh
 const styles = StyleSheet.create({
   pause: { position: "absolute", alignSelf: "center", top: "44%", width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center", paddingLeft: 4 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 220 },
+  slowmo: { position: "absolute", left: 14, top: 64, backgroundColor: "rgba(13,27,46,0.7)", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  slowmoText: { color: "#fff", fontFamily: fonts.bold, fontSize: 12 },
   rail: { position: "absolute", right: 10, bottom: 120, gap: 20, alignItems: "center" },
   railBtn: { alignItems: "center", minWidth: 48, minHeight: 48, gap: 2 },
   count: { color: "#fff", fontFamily: fonts.displayBlack, fontSize: 16, ...shadow },

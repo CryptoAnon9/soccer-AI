@@ -1,0 +1,81 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { lookById, type ClipEdits } from "@/lib/edits";
+
+/** Overlays that make up a "look" plus the text label. Shared by the player and editor thumbnails. */
+export function LookLayers({ edits, labelBottomOffset = 18 }: { edits: ClipEdits; labelBottomOffset?: number }) {
+  const look = lookById(edits.look);
+  const posClass = edits.labelPos === "top" ? "top-[8%]" : edits.labelPos === "center" ? "top-1/2 -translate-y-1/2" : "";
+  return (
+    <>
+      {look.tint && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: look.tint.color, opacity: look.tint.opacity }} />}
+      {look.haze ? <div aria-hidden className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: look.haze }} /> : null}
+      {look.vignette ? (
+        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,${look.vignette}) 100%)` }} />
+      ) : null}
+      {edits.labelText && (
+        <div className={`pointer-events-none absolute inset-x-0 flex justify-center px-4 ${posClass}`} style={edits.labelPos === "bottom" ? { bottom: labelBottomOffset } : undefined}>
+          <span className="-rotate-2 rounded-lg bg-yellow px-3 py-1 font-display text-[clamp(22px,7cqw,40px)] font-extrabold leading-none text-ink shadow-[0_4px_0_rgba(13,27,46,0.9)]">
+            {edits.labelText}
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** <video> that honors trim (loops the chosen segment), slow-mo and the look. */
+export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false }: {
+  src: string; edits: ClipEdits; className?: string; controls?: boolean; autoPlay?: boolean; muted?: boolean;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const look = lookById(edits.look);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    const start = edits.trimStart ?? 0;
+    const apply = () => {
+      v.playbackRate = edits.speed;
+      if (v.currentTime < start || (edits.trimEnd != null && v.currentTime > edits.trimEnd)) v.currentTime = start;
+    };
+    const onTime = () => {
+      if (edits.trimEnd != null && v.currentTime >= edits.trimEnd) {
+        v.currentTime = start;
+        if (!v.loop && !autoPlay) v.pause();
+      }
+    };
+    const onEnded = () => { v.currentTime = start; };
+    if (v.readyState >= 1) apply();
+    v.addEventListener("loadedmetadata", apply);
+    v.addEventListener("play", apply);
+    v.addEventListener("timeupdate", onTime);
+    v.addEventListener("ended", onEnded);
+    return () => {
+      v.removeEventListener("loadedmetadata", apply);
+      v.removeEventListener("play", apply);
+      v.removeEventListener("timeupdate", onTime);
+      v.removeEventListener("ended", onEnded);
+    };
+  }, [edits.trimStart, edits.trimEnd, edits.speed, autoPlay]);
+
+  return (
+    <div className={`relative overflow-hidden bg-ink [container-type:inline-size] ${className}`}>
+      <video
+        ref={ref}
+        src={src}
+        controls={controls}
+        playsInline
+        autoPlay={autoPlay}
+        muted={muted || autoPlay}
+        loop={autoPlay}
+        preload="metadata"
+        className="h-full w-full object-contain"
+        style={look.brightness !== 1 ? { filter: `brightness(${look.brightness})` } : undefined}
+      />
+      <LookLayers edits={edits} labelBottomOffset={controls ? 64 : 18} />
+      {edits.speed === 0.5 && <span className="pointer-events-none absolute left-3 top-3 rounded-md bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">Slow-mo</span>}
+    </div>
+  );
+}

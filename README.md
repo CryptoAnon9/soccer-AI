@@ -30,7 +30,7 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 ## Setup
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`.
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`.
 3. `cp .env.example .env.local` and fill in your Supabase URL, anon key, service-role key, and Anthropic API key.
 4. In Supabase → Authentication → URL Configuration, set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` as a redirect URL.
 5. Run:
@@ -41,6 +41,12 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 6. Make yourself admin: `update profiles set is_admin = true where id = '<your user id>';`
 
 Deploy: push to GitHub, import the repo in Vercel, and add the same env vars.
+
+## Clip editor (v0.4)
+- Trim, six looks (Original, Floodlights, Golden hour, Night game, Retro, Spotlight), slow-mo, and a text label with presets
+- Non-destructive: saved as instructions on the post (`trim_start`, `trim_end`, `speed`, `look`, `label_text`, `label_pos`) and applied by the players, so the original file is untouched
+- Looks use brightness + tint + haze + vignette only, so they render the same on web, Android and iPhone (iOS views only support brightness filters). Defined once in `src/lib/edits.ts` (copied to `mobile/src/lib/edits.ts`)
+- Labels go through the banned-word filter and the AI safety check with the caption
 
 ## Accounts & email (v0.3)
 - Forgot password: `/forgot-password` sends a reset link; `/reset-password` sets the new one (app links to the website)

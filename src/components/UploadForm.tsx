@@ -1,39 +1,53 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Film, Lock, Globe } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Film, Gauge, Globe, Lock, Palette, Scissors, Type } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPost } from "@/app/actions";
+import ClipPlayer, { LookLayers } from "@/components/ClipPlayer";
+import { fmtTime, LABEL_PRESETS, LOOKS, NO_EDITS, type ClipEdits, type LabelPos } from "@/lib/edits";
 
 const MAX_MB = 50;
+const MAX_SECONDS = 60;
 
-/** Grabs up to 4 evenly spaced JPEG frames (base64, no prefix) for the AI safety check. */
-async function extractFrames(file: File, count = 4): Promise<string[]> {
-  const url = URL.createObjectURL(file);
+function loadVideo(url: string) {
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
   video.src = url;
-  await new Promise<void>((res, rej) => {
-    video.onloadedmetadata = () => res();
+  return new Promise<HTMLVideoElement>((res, rej) => {
+    video.onloadedmetadata = () => res(video);
     video.onerror = () => rej(new Error("Can't read this video"));
   });
+}
+
+async function grab(video: HTMLVideoElement, t: number, maxSide = 512) {
   const canvas = document.createElement("canvas");
-  const scale = Math.min(1, 512 / Math.max(video.videoWidth, video.videoHeight));
+  const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
   canvas.width = Math.round(video.videoWidth * scale);
   canvas.height = Math.round(video.videoHeight * scale);
-  const ctx = canvas.getContext("2d")!;
-  const frames: string[] = [];
-  for (let i = 0; i < count; i++) {
-    video.currentTime = (video.duration * (i + 0.5)) / count;
-    await new Promise((res) => (video.onseeked = res));
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    frames.push(canvas.toDataURL("image/jpeg", 0.7).split(",")[1]);
-  }
-  URL.revokeObjectURL(url);
-  return frames;
+  video.currentTime = Math.min(Math.max(0, t), Math.max(0, video.duration - 0.05));
+  await new Promise((res) => (video.onseeked = res));
+  canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.7);
 }
+
+/** Up to 4 evenly spaced frames from the WHOLE file (base64, no prefix) for the AI safety check. */
+async function extractFrames(url: string, count = 4): Promise<string[]> {
+  const video = await loadVideo(url);
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) out.push((await grab(video, (video.duration * (i + 0.5)) / count)).split(",")[1]);
+  return out;
+}
+
+type Tab = "trim" | "look" | "speed" | "label";
+const TABS: { id: Tab; label: string; icon: typeof Scissors }[] = [
+  { id: "trim", label: "Trim", icon: Scissors },
+  { id: "look", label: "Look", icon: Palette },
+  { id: "speed", label: "Speed", icon: Gauge },
+  { id: "label", label: "Label", icon: Type },
+];
 
 export default function UploadForm(props: { userId: string; athletes: { id: string; name: string }[]; defaultAthlete?: string }) {
   const router = useRouter();
@@ -43,16 +57,43 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
   const [isPrivate, setIsPrivate] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [thumb, setThumb] = useState<string | null>(null);
+  const [edits, setEdits] = useState<ClipEdits>(NO_EDITS);
+  const [tab, setTab] = useState<Tab>("trim");
+
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  const start = edits.trimStart ?? 0;
+  const end = edits.trimEnd ?? duration;
+  const length = Math.max(0, end - start);
+  const tooLong = length > MAX_SECONDS + 0.05;
+  const set = (patch: Partial<ClipEdits>) => setEdits((e) => ({ ...e, ...patch }));
+
+  // read duration + a thumbnail for the look tiles whenever a new file is chosen
+  useEffect(() => {
+    if (!preview) return;
+    let cancelled = false;
+    loadVideo(preview)
+      .then(async (v) => {
+        if (cancelled) return;
+        setDuration(v.duration);
+        setEdits({ ...NO_EDITS, trimEnd: v.duration > MAX_SECONDS ? MAX_SECONDS : null });
+        setThumb(await grab(v, Math.min(1, v.duration / 2), 240));
+      })
+      .catch(() => setStatus("We couldn't read that video. Try an MP4 or MOV file."));
+    return () => { cancelled = true; };
+  }, [preview]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return;
+    if (!file || !preview) return;
     if (file.size > MAX_MB * 1024 * 1024) return setStatus(`Clips must be under ${MAX_MB} MB.`);
+    if (tooLong) return setStatus(`Trim your clip to ${MAX_SECONDS} seconds or less.`);
     setBusy(true);
     setStatus("Preparing…");
     let frames: string[];
     try {
-      frames = await extractFrames(file);
+      frames = await extractFrames(preview);
     } catch {
       setBusy(false);
       return setStatus("We couldn't read that video. Try an MP4 or MOV file.");
@@ -66,7 +107,7 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
       return setStatus(error.message);
     }
     setStatus("Running safety check…");
-    const res = await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames });
+    const res = await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames, edits });
     if (res.error) {
       setBusy(false);
       return setStatus(res.error);
@@ -74,8 +115,6 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
     router.push(`/athletes/${athleteId}`);
     router.refresh();
   }
-
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
   return (
     <form onSubmit={submit} className="space-y-5">
@@ -89,16 +128,112 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
       )}
 
       {preview ? (
-        <div className="space-y-2">
-          <video src={preview} controls playsInline className="aspect-[9/16] max-h-[60vh] w-full rounded-2xl bg-ink object-contain" />
-          <button type="button" className="text-sm font-semibold text-kit" onClick={() => setFile(null)} disabled={busy}>Choose a different video</button>
+        <div className="space-y-4">
+          <ClipPlayer key={preview} src={preview} edits={edits} controls={false} autoPlay className="mx-auto aspect-[9/16] max-h-[56vh] rounded-2xl" />
+
+          {/* editor */}
+          <div className="panel overflow-hidden">
+            <div role="tablist" aria-label="Edit clip" className="grid grid-cols-4 border-b border-line">
+              {TABS.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`flex flex-col items-center gap-1 py-3 text-xs font-semibold transition-colors ${tab === id ? "bg-kit-wash text-kit" : "text-ink-soft hover:text-ink"}`}
+                >
+                  <Icon size={20} /> {label}
+                </button>
+              ))}
+            </div>
+
+            <div role="tabpanel" className="space-y-4 p-4">
+              {tab === "trim" && (
+                <>
+                  <div className="flex items-baseline justify-between">
+                    <p className="font-bold">Clip length <span className="num text-xl">{fmtTime(length)}</span></p>
+                    <p className="text-sm text-ink-soft">{fmtTime(start)} to {fmtTime(end)}</p>
+                  </div>
+                  <label className="block">
+                    <span className="label">Start</span>
+                    <input type="range" min={0} max={Math.max(0, duration - 1)} step={0.1} value={start}
+                      onChange={(e) => { const v = Number(e.target.value); set({ trimStart: v, trimEnd: Math.max(end, v + 1) }); }}
+                      className="w-full accent-[var(--color-kit)]" />
+                  </label>
+                  <label className="block">
+                    <span className="label">End</span>
+                    <input type="range" min={1} max={duration || 1} step={0.1} value={end}
+                      onChange={(e) => { const v = Number(e.target.value); set({ trimEnd: v, trimStart: Math.min(start, v - 1) }); }}
+                      className="w-full accent-[var(--color-kit)]" />
+                  </label>
+                  {tooLong && <p className="notice">Trim it to {MAX_SECONDS} seconds or less to post.</p>}
+                </>
+              )}
+
+              {tab === "look" && (
+                <div className="grid grid-cols-3 gap-3">
+                  {LOOKS.map((l) => (
+                    <button key={l.id} type="button" onClick={() => set({ look: l.id })} aria-pressed={edits.look === l.id} className="space-y-1.5 text-center">
+                      <span className={`relative block aspect-[3/4] overflow-hidden rounded-xl bg-ink ring-offset-2 ${edits.look === l.id ? "ring-3 ring-kit" : ""}`}>
+                        {thumb && <img src={thumb} alt="" className="h-full w-full object-cover" style={l.brightness !== 1 ? { filter: `brightness(${l.brightness})` } : undefined} />}
+                        <LookLayers edits={{ ...NO_EDITS, look: l.id }} />
+                      </span>
+                      <span className={`block text-xs font-semibold ${edits.look === l.id ? "text-kit" : "text-ink"}`}>{l.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {tab === "speed" && (
+                <div className="grid grid-cols-2 gap-3">
+                  {([
+                    { v: 1, title: "Normal", text: "Real-time" },
+                    { v: 0.5, title: "Slow-mo", text: "Half speed, great for a finish or a save" },
+                  ] as const).map((o) => (
+                    <button key={o.v} type="button" onClick={() => set({ speed: o.v })} aria-pressed={edits.speed === o.v}
+                      className={`rounded-2xl border-2 p-4 text-left transition-colors ${edits.speed === o.v ? "border-kit bg-kit-wash" : "border-line bg-paper"}`}>
+                      <span className="block font-bold">{o.title}</span>
+                      <span className="text-sm text-ink-soft">{o.text}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {tab === "label" && (
+                <>
+                  <label className="block">
+                    <span className="label">Text on the clip</span>
+                    <input className="input" maxLength={40} value={edits.labelText ?? ""} onChange={(e) => set({ labelText: e.target.value })} placeholder="Type your own" />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {LABEL_PRESETS.map((t) => (
+                      <button key={t} type="button" onClick={() => set({ labelText: t })} className={`pick ${edits.labelText === t ? "border-kit bg-kit text-white" : ""}`}>{t}</button>
+                    ))}
+                    {edits.labelText && <button type="button" onClick={() => set({ labelText: null })} className="pick text-ink-soft">No label</button>}
+                  </div>
+                  <fieldset className="flex items-center gap-2">
+                    <legend className="label">Position</legend>
+                    {(["top", "center", "bottom"] as LabelPos[]).map((p) => (
+                      <button key={p} type="button" onClick={() => set({ labelPos: p })} aria-pressed={edits.labelPos === p}
+                        className={`pick capitalize ${edits.labelPos === p ? "border-kit bg-kit text-white" : ""}`}>{p === "center" ? "Middle" : p}</button>
+                    ))}
+                  </fieldset>
+                </>
+              )}
+            </div>
+          </div>
+
+          <button type="button" className="text-sm font-semibold text-kit" onClick={() => { setFile(null); setThumb(null); setEdits(NO_EDITS); }} disabled={busy}>
+            Choose a different video
+          </button>
         </div>
       ) : (
         <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line bg-paper px-6 py-14 text-center transition-colors hover:border-kit has-[:focus-visible]:border-kit">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-kit-wash text-kit"><Film size={28} /></span>
           <span className="font-bold">Choose a video</span>
-          <span className="text-sm text-ink-soft">MP4 or MOV, up to {MAX_MB} MB</span>
-          <input type="file" accept="video/mp4,video/quicktime,video/webm" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
+          <span className="text-sm text-ink-soft">MP4 or MOV, up to {MAX_MB} MB. You can trim, add a look, slow-mo and a label next.</span>
+          <input type="file" accept="video/mp4,video/quicktime,video/webm" required onChange={(e) => { setStatus(null); setFile(e.target.files?.[0] ?? null); }} className="sr-only" />
         </label>
       )}
 
@@ -122,7 +257,7 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
       </fieldset>
 
       <p className="text-sm text-ink-soft">Avoid clips that show school names, home addresses or other kids&apos; faces up close.</p>
-      <button className="btn w-full py-3 text-base" disabled={busy || !file}>{busy ? status ?? "Posting…" : "Post clip"}</button>
+      <button className="btn w-full py-3 text-base" disabled={busy || !file || tooLong}>{busy ? status ?? "Posting…" : "Post clip"}</button>
       {status && !busy && <p role="alert" className="notice-red">{status}</p>}
     </form>
   );

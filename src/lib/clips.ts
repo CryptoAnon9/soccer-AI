@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { signClipUrls } from "@/lib/supabase/server";
+import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
 
 export type Clip = {
   id: string;
@@ -7,6 +8,7 @@ export type Clip = {
   visibility: "public" | "private";
   created_at: string;
   video_url: string | null;
+  edits: ClipEdits;
   athlete: {
     id: string;
     first_name: string;
@@ -31,7 +33,7 @@ export async function fetchClips(
   let q = supabase
     .from("posts")
     .select(
-      `id, caption, visibility, created_at, video_path,
+      `id, caption, visibility, created_at, video_path, trim_start, trim_end, speed, look, label_text, label_pos,
        athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled),
        likes(user_id),
        comments(id, body, user_id, created_at, author:profiles(display_name))`,
@@ -52,6 +54,7 @@ export async function fetchClips(
     visibility: p.visibility,
     created_at: p.created_at,
     video_url: urls[p.video_path] ?? null,
+    edits: sanitizeEdits({ trimStart: p.trim_start, trimEnd: p.trim_end, speed: p.speed, look: p.look, labelText: p.label_text, labelPos: p.label_pos }),
     athlete: p.athlete,
     like_count: p.likes?.length ?? 0,
     liked_by_me: !!userId && p.likes?.some((l: { user_id: string }) => l.user_id === userId),

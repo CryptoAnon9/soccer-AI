@@ -1,6 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
-import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { ChevronRight, Globe, Image as ImageIcon, Lock, Video } from "lucide-react-native";
@@ -8,14 +7,11 @@ import { Button, Choice, Field, Muted, Panel, Screen, Title, s } from "@/compone
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
-import { MAX_MB, MAX_SECONDS, uploadClip } from "@/lib/upload";
+import ClipEditor, { MAX_CLIP_SECONDS } from "@/components/ClipEditor";
+import { NO_EDITS, type ClipEdits } from "@/lib/edits";
+import { MAX_MB, uploadClip } from "@/lib/upload";
 
 type Picked = { uri: string; mimeType?: string | null; durationMs: number };
-
-function Preview({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, (p) => { p.loop = true; p.muted = true; p.play(); });
-  return <VideoView player={player} style={{ width: "100%", height: 380, borderRadius: 20, backgroundColor: "#000" }} contentFit="contain" />;
-}
 
 export default function Post() {
   const { session, profile } = useAuth();
@@ -26,6 +22,7 @@ export default function Post() {
   const [caption, setCaption] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [edits, setEdits] = useState<ClipEdits>(NO_EDITS);
 
   useFocusEffect(useCallback(() => {
     if (!session) return;
@@ -82,24 +79,29 @@ export default function Post() {
   async function pick(fromCamera: boolean) {
     const perm = fromCamera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return Alert.alert("Permission needed", `Allow ${fromCamera ? "camera" : "photo library"} access in Settings to post a clip.`);
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: "videos", videoMaxDuration: MAX_SECONDS, allowsEditing: true, quality: 1 };
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: "videos", videoMaxDuration: fromCamera ? MAX_CLIP_SECONDS : 0, quality: 1 };
     const res = fromCamera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (res.canceled || !res.assets[0]) return;
     const a = res.assets[0];
-    if (a.duration && a.duration > MAX_SECONDS * 1000 + 500) return Alert.alert("Too long", `Trim your clip to ${MAX_SECONDS} seconds or less.`);
     if (a.fileSize && a.fileSize > MAX_MB * 1024 * 1024) return Alert.alert("Too big", `Clips must be under ${MAX_MB} MB. Try a shorter clip.`);
-    setVideo({ uri: a.uri, mimeType: a.mimeType, durationMs: a.duration ?? 0 });
+    const durationMs = a.duration ?? 0;
+    setVideo({ uri: a.uri, mimeType: a.mimeType, durationMs });
+    setEdits({ ...NO_EDITS, trimEnd: durationMs > MAX_CLIP_SECONDS * 1000 ? MAX_CLIP_SECONDS : null });
   }
 
   async function submit() {
     if (!video || !session) return;
+    const len = (edits.trimEnd ?? video.durationMs / 1000) - (edits.trimStart ?? 0);
+    if (len > MAX_CLIP_SECONDS + 0.05) return Alert.alert("Too long", `Trim your clip to ${MAX_CLIP_SECONDS} seconds or less in the Trim tab.`);
     const res = await uploadClip({
+      edits,
       userId: session.user.id, athleteId, uri: video.uri, mimeType: video.mimeType, durationMs: video.durationMs, caption: caption.trim(), isPrivate, onStatus: setStatus,
     });
     setStatus(null);
     if (res.error) return Alert.alert("Couldn't post", res.error);
     setVideo(null);
     setCaption("");
+    setEdits(NO_EDITS);
     router.push(`/athlete/${athleteId}`);
   }
 
@@ -111,8 +113,8 @@ export default function Post() {
       )}
       {video ? (
         <>
-          <Preview uri={video.uri} />
-          <Button title="Choose a different clip" variant="ghost" onPress={() => setVideo(null)} />
+          <ClipEditor uri={video.uri} durationMs={video.durationMs} edits={edits} onChange={setEdits} />
+          <Button title="Choose a different clip" variant="ghost" onPress={() => { setVideo(null); setEdits(NO_EDITS); }} />
         </>
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -120,7 +122,7 @@ export default function Post() {
           <Button title="From library" icon={ImageIcon} variant="ghost" onPress={() => pick(false)} style={{ flex: 1 }} />
         </View>
       )}
-      <Muted style={{ fontSize: 14 }}>Up to {MAX_SECONDS} seconds. Avoid showing school names, home addresses or other kids up close.</Muted>
+      <Muted style={{ fontSize: 14 }}>Up to {MAX_CLIP_SECONDS} seconds after trimming. Avoid showing school names, home addresses or other kids up close.</Muted>
       <Field label="Caption" value={caption} onChangeText={setCaption} maxLength={500} multiline placeholder="Weak-foot finish against Massapequa" />
       <View style={{ gap: 8 }}>
         <Text style={s.label}>Who can see it</Text>

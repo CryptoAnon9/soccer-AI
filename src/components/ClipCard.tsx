@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send } from "lucide-react";
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
+import ClipPlayer from "@/components/ClipPlayer";
 import { addComment, blockUser, deleteComment, deletePost, report, setPostVisibility, toggleLike } from "@/app/actions";
 
 function timeAgo(iso: string) {
@@ -127,7 +128,7 @@ export default function ClipCard({ clip, me }: { clip: Clip; me: string | null }
 
       <div className="overflow-hidden rounded-2xl bg-ink">
         {clip.video_url ? (
-          <video src={clip.video_url} controls playsInline preload="metadata" className="aspect-[9/16] max-h-[78vh] w-full object-contain" />
+          <ClipPlayer src={clip.video_url} edits={clip.edits} className="aspect-[9/16] max-h-[78vh] w-full" />
         ) : (
           <div className="grid aspect-[9/16] max-h-[78vh] place-items-center text-sm text-white/60">This video couldn&apos;t load. Refresh to try again.</div>
         )}

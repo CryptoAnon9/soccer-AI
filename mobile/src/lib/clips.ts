@@ -1,3 +1,4 @@
+import { sanitizeEdits, type ClipEdits } from "./edits";
 import { supabase } from "./supabase";
 
 export type Clip = {
@@ -7,6 +8,7 @@ export type Clip = {
   created_at: string;
   video_path: string;
   video_url: string | null;
+  edits: ClipEdits;
   athlete: { id: string; first_name: string; last_initial: string; birth_year: number; positions: string[]; level: string; owner_id: string; comments_enabled: boolean };
   like_count: number;
   liked_by_me: boolean;
@@ -18,7 +20,7 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
   let q = supabase
     .from("posts")
     .select(
-      `id, caption, visibility, created_at, video_path,
+      `id, caption, visibility, created_at, video_path, trim_start, trim_end, speed, look, label_text, label_pos,
        athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled),
        likes(user_id), comments(count)`,
     )
@@ -40,6 +42,7 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     created_at: p.created_at,
     video_path: p.video_path,
     video_url: urls.get(p.video_path) ?? null,
+    edits: sanitizeEdits({ trimStart: p.trim_start, trimEnd: p.trim_end, speed: p.speed, look: p.look, labelText: p.label_text, labelPos: p.label_pos }),
     athlete: p.athlete,
     like_count: p.likes?.length ?? 0,
     liked_by_me: !!userId && p.likes?.some((l: { user_id: string }) => l.user_id === userId),

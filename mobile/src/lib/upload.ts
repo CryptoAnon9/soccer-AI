@@ -1,6 +1,7 @@
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { getThumbnailAsync } from "expo-video-thumbnails";
+import type { ClipEdits } from "./edits";
 import { api, supabase } from "./supabase";
 
 export const MAX_MB = 50;
@@ -24,7 +25,7 @@ async function extractFrames(uri: string, durationMs: number): Promise<string[]>
 }
 
 export async function uploadClip(opts: {
-  userId: string; athleteId: string; uri: string; mimeType?: string | null; durationMs: number; caption: string; isPrivate: boolean;
+  userId: string; athleteId: string; uri: string; mimeType?: string | null; durationMs: number; caption: string; isPrivate: boolean; edits: ClipEdits;
   onStatus: (s: string) => void;
 }): Promise<{ error?: string }> {
   opts.onStatus("Preparing…");
@@ -41,7 +42,7 @@ export async function uploadClip(opts: {
 
   opts.onStatus("Running safety check…");
   const res = await api<{ error?: string }>("/api/posts", {
-    athleteId: opts.athleteId, videoPath: path, caption: opts.caption, visibility: opts.isPrivate ? "private" : "public", frames,
+    athleteId: opts.athleteId, videoPath: path, caption: opts.caption, visibility: opts.isPrivate ? "private" : "public", frames, edits: opts.edits,
   });
   return res.error ? { error: res.error } : {};
 }
