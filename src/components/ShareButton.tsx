@@ -5,7 +5,7 @@ import { Check, Share2 } from "lucide-react";
 import { shareUrl } from "@/lib/share";
 
 /** Native share sheet where available (phones), otherwise copies the link. */
-export default function ShareButton({ path, title, text, variant = "icon" }: { path: string; title: string; text?: string; variant?: "icon" | "button" }) {
+export default function ShareButton({ path, title, text, variant = "icon" }: { path: string; title: string; text?: string; variant?: "icon" | "button" | "rail" }) {
   const [copied, setCopied] = useState(false);
   async function share() {
     const url = shareUrl(path);
@@ -25,6 +25,16 @@ export default function ShareButton({ path, title, text, variant = "icon" }: { p
     return (
       <button type="button" onClick={share} className="btn-ghost">
         {copied ? <Check size={18} /> : <Share2 size={18} />} {copied ? "Link copied" : "Share"}
+      </button>
+    );
+  }
+  if (variant === "rail") {
+    return (
+      <button type="button" onClick={share} aria-label={copied ? "Link copied" : "Share"} className="group flex flex-col items-center gap-1 text-xs font-bold text-white">
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20">
+          {copied ? <Check size={22} /> : <Share2 size={22} />}
+        </span>
+        {copied ? "Copied" : "Share"}
       </button>
     );
   }

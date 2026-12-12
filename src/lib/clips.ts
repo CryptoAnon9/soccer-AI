@@ -18,6 +18,7 @@ export type Clip = {
     level: string;
     owner_id: string;
     comments_enabled: boolean;
+    looking_for_team?: boolean;
   };
   like_count: number;
   liked_by_me: boolean;
@@ -34,7 +35,7 @@ export async function fetchClips(
     .from("posts")
     .select(
       `id, caption, visibility, created_at, video_path, trim_start, trim_end, speed, look, label_text, label_pos,
-       athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled),
+       athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled, looking_for_team),
        likes(user_id),
        comments(id, body, user_id, created_at, author:profiles(display_name))`,
     )

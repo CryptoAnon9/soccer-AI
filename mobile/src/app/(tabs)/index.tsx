@@ -65,7 +65,7 @@ export default function Feed() {
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000" }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+    <View style={{ flex: 1, backgroundColor: "#05070d" }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       {loading && clips.length === 0 ? (
         <ActivityIndicator color="#fff" style={{ marginTop: 200 }} />
       ) : clips.length === 0 ? (
@@ -132,7 +132,7 @@ export default function Feed() {
             {(["everyone", "following"] as const).map((m) => (
               <Pressable key={m} onPress={() => setMode(m)} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
                 style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, backgroundColor: mode === m ? "#fff" : "transparent" }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: mode === m ? colors.ink : "#fff" }}>{m === "everyone" ? "Everyone" : "Following"}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: mode === m ? colors.ink : "#fff" }}>{m === "everyone" ? "Latest" : "Following"}</Text>
               </Pressable>
             ))}
           </View>

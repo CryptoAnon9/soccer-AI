@@ -56,19 +56,21 @@ export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdm
 
 export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
   const path = usePathname();
+  // The clip feed is the one dark screen; the tab bar goes dark with it.
+  const dark = path === "/";
   const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/challenges", "/shortlist"].includes(i.href));
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav className={`fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden ${dark ? "border-[#05070d] bg-[#05070d]/95" : "border-line bg-paper/95"}`}>
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {items.map(({ href, label, icon: Icon, match }, i) => {
           const active = match(path);
           const center = i === 2;
           return (
             <Link key={label} href={href} aria-current={active ? "page" : undefined} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold">
-              <span className={`grid h-8 w-12 place-items-center rounded-xl ${center ? "bg-kit text-white" : active ? "text-kit" : "text-ink-soft"}`}>
+              <span className={`grid h-8 w-12 place-items-center rounded-xl ${center ? "bg-kit text-white" : active ? (dark ? "text-white" : "text-kit") : dark ? "text-white/55" : "text-ink-soft"}`}>
                 <Icon size={center ? 20 : 22} strokeWidth={active || center ? 2.4 : 1.9} />
               </span>
-              <span className={active ? "text-ink" : "text-ink-soft"}>{label.replace("Find a team", "Teams").replace("Post a clip", "Post")}</span>
+              <span className={active ? (dark ? "text-white" : "text-ink") : dark ? "text-white/55" : "text-ink-soft"}>{label.replace("Find a team", "Teams").replace("Post a clip", "Post")}</span>
             </Link>
           );
         })}

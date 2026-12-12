@@ -9,7 +9,7 @@ export type Clip = {
   video_path: string;
   video_url: string | null;
   edits: ClipEdits;
-  athlete: { id: string; first_name: string; last_initial: string; birth_year: number; positions: string[]; level: string; owner_id: string; comments_enabled: boolean };
+  athlete: { id: string; first_name: string; last_initial: string; birth_year: number; positions: string[]; level: string; owner_id: string; comments_enabled: boolean; looking_for_team?: boolean };
   like_count: number;
   liked_by_me: boolean;
   comment_count: number;
@@ -21,7 +21,7 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     .from("posts")
     .select(
       `id, caption, visibility, created_at, video_path, trim_start, trim_end, speed, look, label_text, label_pos,
-       athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled),
+       athlete:athletes!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled, looking_for_team),
        likes(user_id), comments(count)`,
     )
     .order("created_at", { ascending: false })

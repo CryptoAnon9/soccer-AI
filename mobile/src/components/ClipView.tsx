@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { Heart, Lock, MessageCircle, MoreHorizontal, Play, Share2 } from "lucide-react-native";
+import { Heart, Lock, MessageCircle, MoreHorizontal, Play, Share2, Target } from "lucide-react-native";
 import { VideoView } from "expo-video";
 import LookLayers from "@/components/LookLayers";
 import { lookById } from "@/lib/edits";
@@ -77,7 +77,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   }
 
   return (
-    <View style={{ height, backgroundColor: "#000" }}>
+    <View style={{ height, backgroundColor: "#05070d" }}>
       {clip.video_url ? (
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaused((p) => !p)} accessibilityLabel={paused ? "Play video" : "Pause video"}>
           <VideoView
@@ -142,6 +142,9 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
           )}
         </Pressable>
         {clip.caption ? <Text style={styles.caption} numberOfLines={3}>{clip.caption}</Text> : null}
+        {clip.athlete.looking_for_team ? (
+          <View style={styles.looking}><Target size={14} color={colors.ink} /><Text style={styles.lookingText}>Looking for a team</Text></View>
+        ) : null}
       </View>
     </View>
   );
@@ -161,6 +164,8 @@ const styles = StyleSheet.create({
   badgeText: { color: "#fff", fontFamily: fonts.displayBlack, fontSize: 20 },
   name: { color: "#fff", fontFamily: fonts.display, fontSize: 24, lineHeight: 26, ...shadow },
   tags: { color: "rgba(255,255,255,0.88)", fontFamily: fonts.semi, fontSize: 13, ...shadow },
+  looking: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: colors.yellow, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  lookingText: { fontFamily: fonts.bold, fontSize: 12, color: colors.ink },
   private: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.yellow, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
   privateText: { fontFamily: fonts.bold, fontSize: 11, color: colors.ink },
   caption: { color: "#fff", fontFamily: fonts.body, fontSize: 15, lineHeight: 21, ...shadow },

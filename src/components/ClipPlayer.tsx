@@ -26,8 +26,10 @@ export function LookLayers({ edits, labelBottomOffset = 18 }: { edits: ClipEdits
 }
 
 /** <video> that honors trim (loops the chosen segment), slow-mo and the look. */
-export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false }: {
+export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false, active }: {
   src: string; edits: ClipEdits; className?: string; controls?: boolean; autoPlay?: boolean; muted?: boolean;
+  /** Feed mode: when set, the parent decides play/pause (no native controls, loops). */
+  active?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const look = lookById(edits.look);
@@ -60,22 +62,31 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
     };
   }, [edits.trimStart, edits.trimEnd, edits.speed, autoPlay]);
 
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || active === undefined) return;
+    if (active) v.play().catch(() => {});
+    else v.pause();
+  }, [active]);
+
+  const feed = active !== undefined;
+
   return (
-    <div className={`relative overflow-hidden bg-ink [container-type:inline-size] ${className}`}>
+    <div className={`relative overflow-hidden ${feed ? "bg-black" : "bg-ink"} [container-type:inline-size] ${className}`}>
       <video
         ref={ref}
         src={src}
-        controls={controls}
+        controls={controls && !feed}
         playsInline
         autoPlay={autoPlay}
-        muted={muted || autoPlay}
-        loop={autoPlay}
+        muted={feed ? muted : muted || autoPlay}
+        loop={autoPlay || feed}
         preload="metadata"
         className="h-full w-full object-contain"
         style={look.brightness !== 1 ? { filter: `brightness(${look.brightness})` } : undefined}
       />
-      <LookLayers edits={edits} labelBottomOffset={controls ? 64 : 18} />
-      {edits.speed === 0.5 && <span className="pointer-events-none absolute left-3 top-3 rounded-md bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">Slow-mo</span>}
+      <LookLayers edits={edits} labelBottomOffset={feed ? 150 : controls ? 64 : 18} />
+      {edits.speed === 0.5 && <span className="pointer-events-none absolute left-3 top-3 z-[1] rounded-md bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">Slow-mo</span>}
     </div>
   );
 }

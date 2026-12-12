@@ -62,37 +62,40 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       {password === "updated" && <p className="notice mx-auto mb-6 max-w-[460px]">Your password is updated.</p>}
       {!user && <Hero />}
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-label="Highlights" className="space-y-12">
+        <div className="min-w-0 space-y-5">
           {challenge && (
-            <Link href={`/challenges/${challenge.id}`} className="mx-auto flex max-w-[460px] items-center gap-4 rounded-2xl bg-yellow p-4 transition-transform hover:-translate-y-0.5">
+            <Link href={`/challenges/${challenge.id}`} className="mx-auto flex max-w-[520px] items-center gap-4 rounded-2xl bg-yellow p-4 transition-transform hover:-translate-y-0.5">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink text-yellow"><Trophy size={22} /></span>
               <span className="min-w-0"><span className="block font-display text-2xl font-extrabold leading-none">{challenge.title}</span><span className="text-sm font-semibold">This week&apos;s challenge, open until {endsLabel(challenge.ends_on)}</span></span>
             </Link>
           )}
-          {!user && <h2 className="display-md">Latest highlights</h2>}
-          {user && (
-            <nav aria-label="Feed" className="mx-auto flex w-full max-w-[460px] gap-1 rounded-full bg-paper p-1">
-              {[
-                { href: "/", label: "Everyone", on: !following },
-                { href: "/?feed=following", label: "Following", on: following },
-              ].map((t) => (
-                <Link key={t.label} href={t.href} aria-current={t.on ? "page" : undefined}
-                  className={`flex-1 rounded-full py-2 text-center text-sm font-semibold transition-colors ${t.on ? "bg-ink text-white" : "text-ink-soft hover:text-ink"}`}>
-                  {t.label}
-                </Link>
-              ))}
-            </nav>
-          )}
-          {clips.length === 0 ? (
-            <div className="card mx-auto max-w-[460px] py-14 text-center">
-              <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
-              <p className="mt-2 text-ink-soft">{following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</p>
-              {following ? <Link href="/search" className="btn mt-5">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5">Post a clip</Link>}
-            </div>
-          ) : (
-            clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} />)
-          )}
-        </section>
+          <section aria-label="Highlights" className="feed-stage -mx-4 space-y-10 bg-[#05070d] px-3 py-5 sm:mx-0 sm:rounded-3xl sm:px-6 sm:py-6">
+            {user ? (
+              <nav aria-label="Feed" className="mx-auto flex w-fit gap-6 text-[15px] font-bold">
+                {[
+                  { href: "/", label: "Latest", on: !following },
+                  { href: "/?feed=following", label: "Following", on: following },
+                ].map((t) => (
+                  <Link key={t.label} href={t.href} aria-current={t.on ? "page" : undefined}
+                    className={`border-b-2 pb-1.5 transition-colors ${t.on ? "border-white text-white" : "border-transparent text-white/55 hover:text-white"}`}>
+                    {t.label}
+                  </Link>
+                ))}
+              </nav>
+            ) : (
+              <h2 className="display-md text-center text-white">Latest highlights</h2>
+            )}
+            {clips.length === 0 ? (
+              <div className="mx-auto max-w-[460px] py-16 text-center text-white">
+                <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
+                <p className="mt-2 text-white/65">{following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</p>
+                {following ? <Link href="/search" className="btn mt-5">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5">Post a clip</Link>}
+              </div>
+            ) : (
+              clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} variant="feed" />)
+            )}
+          </section>
+        </div>
 
         <aside className="hidden xl:block">
           <div className="sticky top-8 space-y-3">
