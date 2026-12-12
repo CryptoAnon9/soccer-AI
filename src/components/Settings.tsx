@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ChevronRight, FileText, LifeBuoy, Lock, Mail, ShieldCheck } from "lucide-react";
+import { ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { deleteMyAccount, setEmailNotifications, unblockUser } from "@/app/actions";
+import { deleteMyAccount, setEmailNotifications, signOut, unblockUser } from "@/app/actions";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
 export default async function Settings({ userId, isAdmin, askConfirm }: { userId: string; isAdmin: boolean; askConfirm?: boolean }) {
@@ -54,6 +54,10 @@ export default async function Settings({ userId, isAdmin, askConfirm }: { userId
           </ul>
         )}
       </div>
+
+      <form action={signOut}>
+        <button className="btn-ghost w-full"><LogOut size={18} /> Sign out</button>
+      </form>
 
       <form action={deleteMyAccount} className="space-y-3 rounded-2xl border border-red/30 bg-paper p-4">
         <h3 className="font-bold text-red">Delete account</h3>

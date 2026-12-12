@@ -33,7 +33,13 @@ export async function MobileBars() {
     <>
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur md:hidden">
         <Link href="/"><Logo size={26} /></Link>
-        {!user && <Link href="/login" className="btn px-4 py-1.5">Sign in</Link>}
+        {!user ? (
+          <Link href="/login" className="btn px-4 py-1.5">Sign in</Link>
+        ) : (
+          <form action={signOut}>
+            <button className="icon-btn" aria-label="Sign out" title="Sign out"><LogOut size={20} /></button>
+          </form>
+        )}
       </header>
       <TabBar signedIn={!!user} isCoach={profile?.role === "coach"} />
     </>
