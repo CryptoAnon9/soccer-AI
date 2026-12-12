@@ -29,6 +29,7 @@ async function grab(video: HTMLVideoElement, t: number, maxSide = 512) {
   canvas.height = Math.round(video.videoHeight * scale);
   video.currentTime = Math.min(Math.max(0, t), Math.max(0, video.duration - 0.05));
   await new Promise((res) => (video.onseeked = res));
+  if (!canvas.width || !canvas.height) return "";
   canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", 0.7);
 }
@@ -37,7 +38,10 @@ async function grab(video: HTMLVideoElement, t: number, maxSide = 512) {
 async function extractFrames(url: string, count = 4): Promise<string[]> {
   const video = await loadVideo(url);
   const out: string[] = [];
-  for (let i = 0; i < count; i++) out.push((await grab(video, (video.duration * (i + 0.5)) / count)).split(",")[1]);
+  for (let i = 0; i < count; i++) {
+    const data = (await grab(video, (video.duration * (i + 0.5)) / count)).split(",")[1] ?? "";
+    if (data.length > 200) out.push(data);
+  }
   return out;
 }
 
@@ -101,6 +105,10 @@ export default function UploadForm(props: {
     } catch {
       setBusy(false);
       return setStatus("We couldn't read that video. Try an MP4 or MOV file.");
+    }
+    if (frames.length === 0) {
+      setBusy(false);
+      return setStatus("This browser couldn't read frames from that video. Try a regular (non-HDR) export, or post it from the Pitchside app.");
     }
     setStatus("Uploading…");
     const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";

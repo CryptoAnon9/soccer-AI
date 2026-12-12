@@ -12,8 +12,15 @@ export async function moderateClip(input: { caption: string; frames: string[] })
     console.warn("ANTHROPIC_API_KEY missing: AI clip moderation skipped");
     return { allowed: true };
   }
-  const frames = input.frames.slice(0, 4).filter((f) => f.length < 1_500_000);
-  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() });
+  // Drop blank or broken frames (some phone videos, like iPhone HDR/HEVC, decode as empty in the browser).
+  const frames = input.frames
+    .slice(0, 4)
+    .filter((f) => typeof f === "string" && f.length > 200 && f.length < 1_500_000 && /^[A-Za-z0-9+/=]+$/.test(f.slice(0, 200)));
+  if (frames.length === 0) {
+    return { allowed: false, reason: "We couldn't read this video to check it. Try exporting it as a regular (non-HDR) video, or record it again, then upload." };
+  }
+  // The SDK retries overloaded/rate-limited calls on its own; give it a few tries.
+  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim(), maxRetries: 3, timeout: 45_000 });
   try {
     const msg = await anthropic.messages.create({
       model: (process.env.ANTHROPIC_MODERATION_MODEL || process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5").trim(),
@@ -44,6 +51,30 @@ export async function moderateClip(input: { caption: string; frames: string[] })
     return { allowed: parsed.allowed === true, reason: parsed.reason };
   } catch (e) {
     console.error("moderation error", e);
-    return { allowed: false, reason: "We couldn't check this clip right now. Please try again in a minute." };
+    return { allowed: false, reason: explain(e) };
   }
+}
+
+/** Turns an Anthropic error into a message that says what to fix. Clips stay blocked until the check runs. */
+function explain(e: unknown): string {
+  const err = e as { status?: number; message?: string; error?: { error?: { message?: string } } };
+  const detail = (err.error?.error?.message || err.message || "").slice(0, 200);
+  const d = detail.toLowerCase();
+  if (err.status === 401 || d.includes("api key") || d.includes("x-api-key")) {
+    return "The safety check can't connect: the Anthropic API key is missing or wrong. Check ANTHROPIC_API_KEY in Vercel, then redeploy.";
+  }
+  if (d.includes("credit") || d.includes("billing") || d.includes("balance")) {
+    return "The safety check can't run: the Anthropic account is out of credit. Add credit at console.anthropic.com under Billing.";
+  }
+  if (d.includes("image")) {
+    return "We couldn't read this video to check it. Try exporting it as a regular (non-HDR) video, or record it again, then upload.";
+  }
+  if (err.status === 404 || d.includes("model")) {
+    return `The safety check can't run: the model name isn't available (${detail}). Check ANTHROPIC_MODEL in Vercel.`;
+  }
+  if (err.status === 429 || err.status === 529 || err.status === 503 || d.includes("overloaded")) {
+    return "The safety check is busy right now. Wait a minute and post again.";
+  }
+  if (e instanceof SyntaxError) return "The safety check gave an unclear answer. Post again.";
+  return `We couldn't check this clip (${err.status ?? "error"}: ${detail || "unknown"}). Try again in a minute.`;
 }
