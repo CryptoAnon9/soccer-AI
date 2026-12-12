@@ -100,7 +100,7 @@ export async function deletePost(postId: string) {
   const { supabase } = await requireUser();
   const { data } = await supabase.from("posts").select("video_path").eq("id", postId).maybeSingle();
   await supabase.from("posts").delete().eq("id", postId);
-  if (data?.video_path) await supabase.storage.from("clips").remove([data.video_path]);
+  if (data?.video_path) await supabase.storage.from("clips").remove([data.video_path, `${data.video_path}.poster.jpg`]);
   revalidatePath("/");
 }
 
@@ -264,7 +264,7 @@ export async function adminDeletePost(postId: string) {
   await supabase.from("posts").delete().eq("id", postId);
   if (data?.video_path) {
     const { serviceClient } = await import("@/lib/supabase/server");
-    await serviceClient().storage.from("clips").remove([data.video_path]);
+    await serviceClient().storage.from("clips").remove([data.video_path, `${data.video_path}.poster.jpg`]);
   }
   revalidatePath("/admin");
 }

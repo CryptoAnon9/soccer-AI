@@ -61,27 +61,54 @@ function Menu({ items, onDark = false }: { items: { label: string; icon: typeof 
   );
 }
 
-/** Plays only while most of the element is on screen. */
+/** `visible`: most of the clip is on screen (it plays). `near`: within about a screen (start buffering). */
 function useOnScreen<T extends Element>(enabled: boolean) {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(false);
+  const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
     const io = new IntersectionObserver(([e]) => setVisible(e.intersectionRatio >= 0.6), { threshold: [0, 0.6, 1] });
+    const ahead = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: "120% 0px" });
     io.observe(el);
-    return () => io.disconnect();
+    ahead.observe(el);
+    return () => { io.disconnect(); ahead.disconnect(); };
   }, [enabled]);
-  return [ref, visible] as const;
+  return [ref, visible, near] as const;
 }
+
+/** Re-signs a clip's links once if they stop working (links expire after a few hours). */
+function useFreshUrls(clip: Clip) {
+  const [urls, setUrls] = useState({ video: clip.video_url, poster: clip.poster_url });
+  const tried = useRef(false);
+  const refresh = () => {
+    if (tried.current) return;
+    tried.current = true;
+    fetch(`/api/clips/${clip.id}/url`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { video_url: string | null; poster_url: string | null } | null) => {
+        if (d?.video_url) setUrls({ video: d.video_url, poster: d.poster_url });
+      })
+      .catch(() => {});
+  };
+  return [urls, refresh] as const;
+}
+
+type Burst = { id: number; x: number; y: number };
 
 // Sound choice carries across clips in the feed, like other video apps.
 let feedMuted = true;
 
 export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; me: string | null; variant?: "card" | "feed" }) {
   const feed = variant === "feed";
-  const [stageRef, onScreen] = useOnScreen<HTMLDivElement>(feed);
+  const [stageRef, onScreen, near] = useOnScreen<HTMLDivElement>(feed);
+  const [urls, refreshUrls] = useFreshUrls(clip);
   const [paused, setPaused] = useState(false);
+  const [bursts, setBursts] = useState<Burst[]>([]);
+  const lastTap = useRef(0);
+  const tapTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(tapTimer.current), []);
   const [muted, setMuted] = useState(feedMuted);
   const [liked, setLiked] = useState(clip.liked_by_me);
   const [likes, setLikes] = useState(clip.like_count);
@@ -262,19 +289,38 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
   );
 
   if (feed) {
+    // One tap pauses or plays; a quick second tap likes instead (never un-likes), with a heart where you tapped.
+    const tapVideo = (e: React.MouseEvent<HTMLButtonElement>) => {
+      const now = Date.now();
+      if (now - lastTap.current < 280) {
+        window.clearTimeout(tapTimer.current);
+        lastTap.current = 0;
+        const box = e.currentTarget.getBoundingClientRect();
+        const id = now;
+        setBursts((b) => [...b, { id, x: e.clientX - box.left, y: e.clientY - box.top }]);
+        window.setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 800);
+        if (!liked) like();
+        return;
+      }
+      lastTap.current = now;
+      tapTimer.current = window.setTimeout(() => setPaused((p) => !p), 280);
+    };
     const railBtn = "group flex flex-col items-center gap-1 text-xs font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.5)]";
     const railIcon = "grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20";
     return (
       <article className="mx-auto w-full max-w-[520px] snap-center">
         <div className="relative flex items-end justify-center gap-3">
           <div ref={stageRef} className="relative aspect-[9/16] h-[min(78vh,720px)] max-w-full overflow-hidden rounded-2xl bg-black">
-            {clip.video_url ? (
-              <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play video" : "Pause video"} className="absolute inset-0 block cursor-pointer">
-                <ClipPlayer src={clip.video_url} edits={clip.edits} active={onScreen && !paused} muted={muted} className="h-full w-full" />
+            {urls.video ? (
+              <button type="button" onClick={tapVideo} aria-label={paused ? "Play video. Double-tap to like" : "Pause video. Double-tap to like"} className="absolute inset-0 block cursor-pointer touch-manipulation select-none">
+                <ClipPlayer src={urls.video} poster={urls.poster} preload={near ? "auto" : "metadata"} onError={refreshUrls} edits={clip.edits} active={onScreen && !paused} muted={muted} className="h-full w-full" />
               </button>
             ) : (
               <div className="grid h-full place-items-center text-sm text-white/60">This video couldn&apos;t load. Refresh to try again.</div>
             )}
+            {bursts.map((b) => (
+              <Heart key={b.id} aria-hidden size={96} className="heart-burst pointer-events-none absolute fill-white text-white" style={{ left: b.x - 48, top: b.y - 48 }} />
+            ))}
             {paused && (
               <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 grid h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/40 pl-1 text-white">
                 <Play size={34} fill="currentColor" />
@@ -342,8 +388,8 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
       </header>
 
       <div className="overflow-hidden rounded-2xl bg-ink">
-        {clip.video_url ? (
-          <ClipPlayer src={clip.video_url} edits={clip.edits} className="aspect-[9/16] max-h-[78vh] w-full" />
+        {urls.video ? (
+          <ClipPlayer src={urls.video} poster={urls.poster} onError={refreshUrls} edits={clip.edits} className="aspect-[9/16] max-h-[78vh] w-full" />
         ) : (
           <div className="grid aspect-[9/16] max-h-[78vh] place-items-center text-sm text-white/60">This video couldn&apos;t load. Refresh to try again.</div>
         )}

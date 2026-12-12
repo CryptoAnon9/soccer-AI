@@ -30,7 +30,7 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 ## Setup
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`, `0007_activity_and_quiet_hours.sql`, `0008_profiles_clubs_events.sql`.
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`, `0007_activity_and_quiet_hours.sql`, `0008_profiles_clubs_events.sql`, `0009_clip_previews.sql`.
 3. `cp .env.example .env.local` and fill in your Supabase URL, anon key, service-role key, and Anthropic API key.
 4. In Supabase → Authentication → URL Configuration, set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` as a redirect URL.
 5. Run:

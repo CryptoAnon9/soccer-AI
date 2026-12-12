@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { fetchClips } from "@/lib/clips";
-import ClipCard from "@/components/ClipCard";
+import FeedList from "@/components/FeedList";
+import { FEED_PAGE } from "@/lib/constants";
 import FixtureRow, { type FixtureOpening } from "@/components/FixtureRow";
 import PlayerSticker from "@/components/PlayerSticker";
 import { Trophy } from "lucide-react";
@@ -46,7 +47,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   if (user && !profile) redirect("/onboarding");
 
   const [clips, { data: openings }, challenge] = await Promise.all([
-    fetchClips(supabase, user?.id ?? null, following && user ? { followingOf: user.id } : {}),
+    fetchClips(supabase, user?.id ?? null, { limit: FEED_PAGE, ...(following && user ? { followingOf: user.id } : {}) }),
     supabase
       .from("openings")
       .select("id, kind, positions, event_date, team:teams!inner(id, club_name, team_name, birth_year, gender, level, town, league)")
@@ -92,7 +93,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                 {following ? <Link href="/search" className="btn mt-5 bg-white text-ink hover:bg-white/85">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5 bg-white text-ink hover:bg-white/85">Post a clip</Link>}
               </div>
             ) : (
-              clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} variant="feed" />)
+              <FeedList initial={clips} me={user?.id ?? null} following={following} />
             )}
           </section>
         </div>

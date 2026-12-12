@@ -2,12 +2,14 @@ import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Heart, Lock, MessageCircle, MoreHorizontal, Play, Share2, Target } from "lucide-react-native";
 import { VideoView } from "expo-video";
+import { useEvent } from "expo";
+import * as Haptics from "expo-haptics";
 import LookLayers from "@/components/LookLayers";
 import { lookById } from "@/lib/edits";
 import { useEditedPlayer } from "@/lib/useEditedPlayer";
-import { useEffect, useState } from "react";
-import { Alert, Pressable, Share, StyleSheet, Text, View } from "react-native";
-import type { Clip } from "@/lib/clips";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Animated, Image, Pressable, Share, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import { posterPathFor, resignVideo, type Clip } from "@/lib/clips";
 import { ageGroup, athleteName, colors, fonts, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
@@ -16,7 +18,17 @@ import { supabase } from "@/lib/supabase";
 export default function ClipView({ clip, me, active, height, onRemoved }: {
   clip: Clip; me: string | null; active: boolean; height: number; onRemoved?: (opts: { blockedOwner?: string }) => void;
 }) {
-  const player = useEditedPlayer(clip.video_url, clip.edits);
+  const refresh = useCallback(() => resignVideo(clip.video_path), [clip.video_path]);
+  const player = useEditedPlayer(clip.video_url, clip.edits, undefined, refresh);
+  // Show the preview image until the video is ready the first time (not during later buffering).
+  const { status } = useEvent(player, "statusChange", { status: player.status });
+  const [shown, setShown] = useState(false);
+  if (status === "readyToPlay" && !shown) setShown(true);
+  const [burst, setBurst] = useState<{ key: number; x: number; y: number } | null>(null);
+  const clearBurst = useCallback(() => setBurst(null), []);
+  const lastTap = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(tapTimer.current), []);
   const look = lookById(clip.edits.look);
   const [paused, setPaused] = useState(false);
   const [liked, setLiked] = useState(clip.liked_by_me);
@@ -37,10 +49,27 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   async function toggleLike() {
     if (needLogin()) return;
     const next = !liked;
+    if (next) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setLiked(next);
     setLikes((n) => n + (next ? 1 : -1));
     if (next) await supabase.from("likes").insert({ post_id: clip.id, user_id: me });
     else await supabase.from("likes").delete().eq("post_id", clip.id).eq("user_id", me!);
+  }
+
+  // One tap pauses or plays; a quick second tap likes (never un-likes) with a heart where you tapped.
+  function onTap(e: GestureResponderEvent) {
+    const now = Date.now();
+    const { locationX, locationY } = e.nativeEvent;
+    if (now - lastTap.current < 280) {
+      clearTimeout(tapTimer.current);
+      lastTap.current = 0;
+      setBurst({ key: now, x: locationX, y: locationY });
+      if (!liked) toggleLike();
+      else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      return;
+    }
+    lastTap.current = now;
+    tapTimer.current = setTimeout(() => setPaused((p) => !p), 280);
   }
 
   function menu() {
@@ -61,7 +90,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
           style: "destructive",
           onPress: async () => {
             await supabase.from("posts").delete().eq("id", clip.id);
-            await supabase.storage.from("clips").remove([clip.video_path]);
+            await supabase.storage.from("clips").remove([clip.video_path, posterPathFor(clip.video_path)]);
             onRemoved?.({});
           },
         },
@@ -79,14 +108,16 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   return (
     <View style={{ height, backgroundColor: "#000000" }}>
       {clip.video_url ? (
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaused((p) => !p)} accessibilityLabel={paused ? "Play video" : "Pause video"}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onTap} accessibilityLabel={paused ? "Play video" : "Pause video"} accessibilityHint="Double-tap to like">
           <VideoView
             player={player}
             style={[StyleSheet.absoluteFill, look.brightness !== 1 ? { filter: [{ brightness: look.brightness }] } : null]}
             contentFit="contain"
             nativeControls={false}
           />
+          {clip.poster_url && !shown ? <Image source={{ uri: clip.poster_url }} style={StyleSheet.absoluteFill} resizeMode="contain" /> : null}
           <LookLayers edits={clip.edits} />
+          {burst ? <HeartBurst key={burst.key} x={burst.x} y={burst.y} onDone={clearBurst} /> : null}
         </Pressable>
       ) : (
         <Text style={{ color: "#aaa", margin: "auto", fontFamily: fonts.body }}>This video couldn&apos;t load.</Text>
@@ -147,6 +178,22 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
         ) : null}
       </View>
     </View>
+  );
+}
+
+/** Heart that pops where you double-tapped, then floats up and fades. */
+function HeartBurst({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
+  const [t] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(t, { toValue: 1, duration: 800, useNativeDriver: true }).start(() => onDone());
+  }, [t, onDone]);
+  const scale = t.interpolate({ inputRange: [0, 0.15, 0.3, 1], outputRange: [0.3, 1.15, 0.95, 1.05] });
+  const opacity = t.interpolate({ inputRange: [0, 0.15, 0.6, 1], outputRange: [0, 1, 1, 0] });
+  const translateY = t.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0, -60] });
+  return (
+    <Animated.View pointerEvents="none" style={{ position: "absolute", left: x - 48, top: y - 48, opacity, transform: [{ translateY }, { scale }, { rotate: "-12deg" }] }}>
+      <Heart size={96} color="#fff" fill="#fff" />
+    </Animated.View>
   );
 }
 

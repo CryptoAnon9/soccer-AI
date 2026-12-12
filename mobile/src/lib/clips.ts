@@ -8,12 +8,30 @@ export type Clip = {
   created_at: string;
   video_path: string;
   video_url: string | null;
+  poster_url: string | null;
   edits: ClipEdits;
   athlete: { id: string; first_name: string; last_initial: string; birth_year: number; positions: string[]; level: string; owner_id: string; comments_enabled: boolean; looking_for_team?: boolean };
   like_count: number;
   liked_by_me: boolean;
   comment_count: number;
 };
+
+/** How long a signed clip link works; the player re-signs on its own if one expires. */
+const URL_TTL = 6 * 60 * 60;
+/** The preview image saved next to each video (needs migration 0009). */
+export const posterPathFor = (videoPath: string) => `${videoPath}.poster.jpg`;
+
+/** Fresh signed link for one video, for when the old one expired. */
+export async function resignVideo(videoPath: string): Promise<string | null> {
+  const { data } = await supabase.storage.from("clips").createSignedUrl(videoPath, URL_TTL);
+  return data?.signedUrl ?? null;
+}
+
+async function signMany(paths: string[]): Promise<Map<string, string>> {
+  if (paths.length === 0) return new Map();
+  const { data } = await supabase.storage.from("clips").createSignedUrls(paths, URL_TTL);
+  return new Map((data ?? []).filter((s) => s.signedUrl && !s.error).map((s) => [s.path as string, s.signedUrl as string]));
+}
 
 /** Clips the user may see (RLS filters, including blocks/bans), with signed video URLs. */
 export async function fetchClips(userId: string | null, opts: { athleteId?: string; followingOf?: string; limit?: number; before?: string } = {}): Promise<Clip[]> {
@@ -37,8 +55,9 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
   const { data, error } = await q;
   if (error || !data) return [];
 
-  const { data: signed } = await supabase.storage.from("clips").createSignedUrls(data.map((p) => p.video_path as string), 3600);
-  const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const paths = data.map((p) => p.video_path as string);
+  // Previews are signed separately so a missing preview can never affect the video.
+  const [urls, posters] = await Promise.all([signMany(paths), signMany(paths.map(posterPathFor))]);
 
    
   return data.map((p: any) => ({
@@ -48,6 +67,7 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     created_at: p.created_at,
     video_path: p.video_path,
     video_url: urls.get(p.video_path) ?? null,
+    poster_url: posters.get(posterPathFor(p.video_path)) ?? null,
     edits: sanitizeEdits({ trimStart: p.trim_start, trimEnd: p.trim_end, speed: p.speed, look: p.look, labelText: p.label_text, labelPos: p.label_pos }),
     athlete: p.athlete,
     like_count: p.likes?.length ?? 0,

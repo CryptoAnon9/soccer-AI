@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { serviceClient } from "@/lib/supabase/server";
+import { posterPathFor, serviceClient } from "@/lib/supabase/server";
 import { moderateClip } from "@/lib/moderation";
 import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
 
@@ -61,5 +61,21 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
     }
     return { error: `Couldn't save your clip (${error.code ?? "error"}: ${error.message.slice(0, 120)}).` };
   }
+  await savePoster(admin, p.videoPath, p.frames);
   return {};
+}
+
+/**
+ * Saves the first moderated frame as the clip's preview image. Best effort: before migration 0009
+ * the bucket rejects images, and the clip simply has no preview.
+ */
+async function savePoster(admin: SupabaseClient, videoPath: string, frames: string[]) {
+  const frame = frames.find((f) => typeof f === "string" && f.length > 200 && f.length < 1_500_000);
+  if (!frame) return;
+  try {
+    const { error } = await admin.storage.from("clips").upload(posterPathFor(videoPath), Buffer.from(frame, "base64"), { contentType: "image/jpeg", upsert: true });
+    if (error) console.warn("poster not saved (run migration 0009?)", error.message);
+  } catch (e) {
+    console.warn("poster not saved", e);
+  }
 }

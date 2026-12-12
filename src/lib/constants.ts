@@ -32,3 +32,6 @@ export const SKILLS: Record<string, string> = {
   defending: "Defending", speed: "Speed", dribbling: "Dribbling", passing: "Passing", shot_stopping: "Shot stopping",
   coachable: "Coachable", teammate: "Great teammate",
 };
+
+/** Clips per page in the highlights feed (first load and each "load more"). */
+export const FEED_PAGE = 8;

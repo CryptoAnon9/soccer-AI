@@ -9,9 +9,15 @@ function setRate(p: VideoPlayer, rate: number) {
 function seek(p: VideoPlayer, t: number) {
   p.currentTime = t;
 }
+function swapSource(p: VideoPlayer, url: string) {
+  p.replaceAsync(url).catch(() => {});
+}
 
-/** expo-video player that loops only the trimmed segment and plays at the chosen speed. */
-export function useEditedPlayer(src: string | null, edits: ClipEdits, setup?: (p: VideoPlayer) => void): VideoPlayer {
+/**
+ * expo-video player that loops only the trimmed segment and plays at the chosen speed.
+ * `refresh` (optional) gets a fresh link if the video fails to load, for example after it expired.
+ */
+export function useEditedPlayer(src: string | null, edits: ClipEdits, setup?: (p: VideoPlayer) => void, refresh?: () => Promise<string | null>): VideoPlayer {
   const player = useVideoPlayer(src, (p) => {
     p.loop = true;
     p.timeUpdateEventInterval = 0.2;
@@ -36,5 +42,15 @@ export function useEditedPlayer(src: string | null, edits: ClipEdits, setup?: (p
       status.remove();
     };
   }, [player, edits.trimStart, edits.trimEnd, edits.speed]);
+  useEffect(() => {
+    if (!refresh) return;
+    let tried = false;
+    const sub = player.addListener("statusChange", ({ status }) => {
+      if (status !== "error" || tried) return;
+      tried = true;
+      refresh().then((url) => url && swapSource(player, url));
+    });
+    return () => sub.remove();
+  }, [player, refresh]);
   return player;
 }

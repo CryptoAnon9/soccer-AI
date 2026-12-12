@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { signClipUrls } from "@/lib/supabase/server";
+import { signClipUrls, signPosterUrls } from "@/lib/supabase/server";
 import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
 
 export type Clip = {
@@ -8,6 +8,7 @@ export type Clip = {
   visibility: "public" | "private";
   created_at: string;
   video_url: string | null;
+  poster_url: string | null;
   edits: ClipEdits;
   athlete: {
     id: string;
@@ -29,7 +30,7 @@ export type Clip = {
 export async function fetchClips(
   supabase: SupabaseClient,
   userId: string | null,
-  opts: { athleteId?: string; postId?: string; followingOf?: string; limit?: number } = {},
+  opts: { athleteId?: string; postId?: string; followingOf?: string; limit?: number; before?: string } = {},
 ): Promise<Clip[]> {
   let q = supabase
     .from("posts")
@@ -43,6 +44,7 @@ export async function fetchClips(
     .limit(opts.limit ?? 30);
   if (opts.athleteId) q = q.eq("athlete_id", opts.athleteId);
   if (opts.postId) q = q.eq("id", opts.postId);
+  if (opts.before) q = q.lt("created_at", opts.before);
   if (opts.followingOf) {
     const { data: f } = await supabase.from("follows").select("athlete_id").eq("follower_id", opts.followingOf);
     const ids = (f ?? []).map((r) => r.athlete_id as string);
@@ -53,7 +55,8 @@ export async function fetchClips(
   const { data, error } = await q;
   if (error || !data) return [];
 
-  const urls = await signClipUrls(data.map((p) => p.video_path as string));
+  const paths = data.map((p) => p.video_path as string);
+  const [urls, posters] = await Promise.all([signClipUrls(paths), signPosterUrls(paths)]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return data.map((p: any) => ({
@@ -62,6 +65,7 @@ export async function fetchClips(
     visibility: p.visibility,
     created_at: p.created_at,
     video_url: urls[p.video_path] ?? null,
+    poster_url: posters[p.video_path] ?? null,
     edits: sanitizeEdits({ trimStart: p.trim_start, trimEnd: p.trim_end, speed: p.speed, look: p.look, labelText: p.label_text, labelPos: p.label_pos }),
     athlete: p.athlete,
     like_count: p.likes?.length ?? 0,

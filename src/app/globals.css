@@ -143,3 +143,13 @@ select.input {
 
 /* The highlights feed settles each clip in view as you scroll. */
 html:has(.feed-stage) { scroll-snap-type: y proximity; }
+
+/* Double-tap to like: heart pops where you tapped, then floats up and fades. */
+@keyframes heart-burst {
+  0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+  15% { transform: scale(1.15) rotate(-12deg); opacity: 1; }
+  30% { transform: scale(0.95) rotate(-12deg); opacity: 1; }
+  100% { transform: translateY(-60px) scale(1.05) rotate(-12deg); opacity: 0; }
+}
+.heart-burst { animation: heart-burst 800ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.35)); }
+@media (prefers-reduced-motion: reduce) { .heart-burst { animation: sheet-fade 400ms ease-out reverse forwards; } }

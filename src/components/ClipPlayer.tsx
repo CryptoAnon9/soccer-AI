@@ -26,8 +26,13 @@ export function LookLayers({ edits, labelBottomOffset = 18 }: { edits: ClipEdits
 }
 
 /** <video> that honors trim (loops the chosen segment), slow-mo and the look. */
-export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false, active }: {
+export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false, active, poster, preload = "metadata", onError }: {
   src: string; edits: ClipEdits; className?: string; controls?: boolean; autoPlay?: boolean; muted?: boolean;
+  /** Still frame shown before the video loads. */
+  poster?: string | null;
+  preload?: "auto" | "metadata" | "none";
+  /** Called when the video can't load (for example, an expired link). */
+  onError?: () => void;
   /** Feed mode: when set, the parent decides play/pause (no native controls, loops). */
   active?: boolean;
 }) {
@@ -81,7 +86,9 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
         autoPlay={autoPlay}
         muted={feed ? muted : muted || autoPlay}
         loop={autoPlay || feed}
-        preload="metadata"
+        preload={preload}
+        poster={poster ?? undefined}
+        onError={onError}
         className="h-full w-full object-contain"
         style={look.brightness !== 1 ? { filter: `brightness(${look.brightness})` } : undefined}
       />

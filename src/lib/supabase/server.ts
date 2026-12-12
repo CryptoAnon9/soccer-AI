@@ -55,13 +55,30 @@ export function serviceClient() {
   });
 }
 
+/** How long a signed clip link works. Players also refresh an expired link on their own. */
+export const CLIP_URL_TTL = 6 * 60 * 60;
+
+/** The preview image saved next to each video (see migration 0009). */
+export const posterPathFor = (videoPath: string) => `${videoPath}.poster.jpg`;
+
 export async function signClipUrls(paths: string[]): Promise<Record<string, string>> {
   if (paths.length === 0) return {};
-  const { data } = await serviceClient().storage.from("clips").createSignedUrls(paths, 60 * 60);
+  const { data } = await serviceClient().storage.from("clips").createSignedUrls(paths, CLIP_URL_TTL);
   const out: Record<string, string> = {};
   data?.forEach((d) => {
-    if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+    if (d.path && d.signedUrl && !d.error) out[d.path] = d.signedUrl;
   });
+  return out;
+}
+
+/** Signed preview-image links keyed by VIDEO path. Clips posted before previews existed have none. */
+export async function signPosterUrls(videoPaths: string[]): Promise<Record<string, string>> {
+  const byPoster = await signClipUrls(videoPaths.map(posterPathFor));
+  const out: Record<string, string> = {};
+  for (const v of videoPaths) {
+    const u = byPoster[posterPathFor(v)];
+    if (u) out[v] = u;
+  }
   return out;
 }
 
