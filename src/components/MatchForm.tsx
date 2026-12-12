@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, ArrowUpRight, Check, Globe } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Check, Globe, Megaphone } from "lucide-react";
 import type { MatchResult } from "@/app/api/match/route";
 
 const EXAMPLE =
@@ -13,6 +13,7 @@ export default function MatchForm({ athletes, defaultTown }: { athletes: { id: s
   const [town, setTown] = useState(athletes[0]?.town || defaultTown);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requested, setRequested] = useState<Record<string, "sending" | "done">>({});
   const [result, setResult] = useState<{ matches?: MatchResult[]; advice?: string | null; note?: string; error?: string; town?: string } | null>(null);
 
   async function run(e: React.FormEvent) {
@@ -26,6 +27,16 @@ export default function MatchForm({ athletes, defaultTown }: { athletes: { id: s
     });
     setResult(await res.json().catch(() => ({ error: "Something went wrong. Try again." })));
     setBusy(false);
+  }
+
+  async function requestClub(m: MatchResult) {
+    setRequested((r) => ({ ...r, [m.key]: "sending" }));
+    await fetch("/api/club-requests", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ club: m.club, url: m.url, town: result?.town }),
+    }).catch(() => null);
+    setRequested((r) => ({ ...r, [m.key]: "done" }));
   }
 
   const webCount = result?.matches?.filter((m) => m.source === "web").length ?? 0;
@@ -92,14 +103,25 @@ export default function MatchForm({ athletes, defaultTown }: { athletes: { id: s
                     </ul>
                     {m.next_step && <p className="text-sm font-semibold">{m.next_step}</p>}
                     {m.watch_out && <p className="flex gap-2 rounded-lg bg-yellow-wash px-2.5 py-1.5 text-sm"><AlertTriangle size={16} className="mt-0.5 shrink-0" /> {m.watch_out}</p>}
-                    {m.source === "web" && <p className="flex items-center gap-1 text-sm font-semibold text-kit">Visit club site <ArrowUpRight size={15} /></p>}
+                    {m.source === "web" && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+                        <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm font-semibold text-kit hover:underline">Visit club site <ArrowUpRight size={15} /></a>
+                        {requested[m.key] === "done" ? (
+                          <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-soft"><Check size={15} /> We&apos;ll invite them to Pitchside</span>
+                        ) : (
+                          <button type="button" onClick={() => requestClub(m)} disabled={requested[m.key] === "sending"} className="flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-kit">
+                            <Megaphone size={15} /> Bring this club to Pitchside
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </>
               );
               return (
                 <li key={m.key} className="row">
                   {m.source === "web" ? (
-                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex gap-4 p-4 transition-colors hover:bg-field/60 sm:p-5">{inner}</a>
+                    <div className="flex gap-4 p-4 sm:p-5">{inner}</div>
                   ) : (
                     <Link href={`/teams/${m.team_id}`} className="flex gap-4 p-4 transition-colors hover:bg-field/60 sm:p-5">{inner}</Link>
                   )}

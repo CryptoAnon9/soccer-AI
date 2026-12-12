@@ -14,7 +14,7 @@ export default async function AdminPage() {
   const { supabase, profile } = await getSessionProfile();
   if (!profile?.is_admin) redirect("/");
 
-  const [{ data: reports }, { data: coaches }] = await Promise.all([
+  const [{ data: reports }, { data: coaches }, { data: wanted }] = await Promise.all([
     supabase
       .from("reports")
       .select(`id, reason, created_at, post_id, comment_id,
@@ -27,6 +27,7 @@ export default async function AdminPage() {
       .order("created_at", { ascending: true })
       .limit(100),
     supabase.from("profiles").select("id, display_name, town, coach_verified, banned, created_at").eq("role", "coach").eq("coach_verified", false).order("created_at"),
+    supabase.rpc("admin_top_club_requests"),
   ]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -80,6 +81,25 @@ export default async function AdminPage() {
           </div>
         );
       })}
+
+      <h2 className="display-md pt-4">Clubs families want on Pitchside</h2>
+      <p className="text-sm text-ink-soft">From the &ldquo;Bring this club to Pitchside&rdquo; button in AI Match. Pitch the top ones first.</p>
+      {!wanted?.length ? (
+        <p className="text-sm text-ink-soft">No requests yet.</p>
+      ) : (
+        <div className="panel overflow-hidden">
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {wanted.map((w: any) => (
+            <div key={w.domain} className="row flex items-center gap-4 px-4 py-3 text-sm">
+              <span className="num w-10 text-center text-2xl">{w.requests}</span>
+              <span className="min-w-0 flex-1">
+                <a href={w.url} target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">{w.club_name}</a>
+                <span className="block truncate text-ink-soft">{w.domain}{w.towns ? ` · ${w.towns}` : ""}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <h2 className="display-md pt-4">Coaches waiting for verification</h2>
       <p className="text-sm text-ink-soft">Verify only after confirming club affiliation and a current SafeSport certificate.</p>

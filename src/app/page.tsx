@@ -37,7 +37,8 @@ function Hero() {
   );
 }
 
-export default async function FeedPage() {
+export default async function FeedPage({ searchParams }: { searchParams: Promise<{ password?: string }> }) {
+  const { password } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   if (user && !profile) redirect("/onboarding");
 
@@ -54,6 +55,7 @@ export default async function FeedPage() {
 
   return (
     <>
+      {password === "updated" && <p className="notice mx-auto mb-6 max-w-[460px]">Your password is updated.</p>}
       {!user && <Hero />}
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-label="Highlights" className="space-y-12">

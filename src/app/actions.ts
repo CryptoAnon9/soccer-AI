@@ -214,6 +214,12 @@ export async function unblockUser(userId: string) {
 }
 
 // ---------- account ----------
+export async function setEmailNotifications(on: boolean) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("profiles").update({ email_notifications: on }).eq("id", user.id);
+  revalidatePath("/me");
+}
+
 export async function deleteMyAccount(fd: FormData) {
   const { supabase, user } = await requireUser();
   if (str(fd, "confirm").toUpperCase() !== "DELETE") redirect("/me?confirm=1");

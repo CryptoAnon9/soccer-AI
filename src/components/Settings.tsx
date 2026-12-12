@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ChevronRight, FileText, LifeBuoy, Lock, Mail, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { deleteMyAccount, unblockUser } from "@/app/actions";
+import { deleteMyAccount, setEmailNotifications, unblockUser } from "@/app/actions";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
 export default async function Settings({ userId, isAdmin, askConfirm }: { userId: string; isAdmin: boolean; askConfirm?: boolean }) {
   const supabase = await createClient();
+  const { data: me } = await supabase.from("profiles").select("email_notifications").eq("id", userId).maybeSingle();
+  const emailOn = me?.email_notifications ?? true;
   const { data: blocks } = await supabase.from("blocks").select("blocked_id, blocked:profiles!blocks_blocked_id_fkey(display_name)").eq("blocker_id", userId);
 
   const links = [
@@ -27,6 +29,14 @@ export default async function Settings({ userId, isAdmin, askConfirm }: { userId
           </Link>
         ))}
       </div>
+
+      <form action={setEmailNotifications.bind(null, !emailOn)} className="panel flex items-center justify-between gap-4 p-4">
+        <span>
+          <span className="block font-bold">Email alerts</span>
+          <span className="text-sm text-ink-soft">{emailOn ? "On: we email you when a coach replies or a family sends interest." : "Off: you won't get emails about interest and replies."}</span>
+        </span>
+        <button className={emailOn ? "btn-ghost shrink-0" : "btn shrink-0"}>{emailOn ? "Turn off" : "Turn on"}</button>
+      </form>
 
       <div className="panel p-4">
         <h3 className="font-bold">Blocked accounts</h3>

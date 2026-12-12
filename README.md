@@ -30,7 +30,7 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 ## Setup
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`.
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`.
 3. `cp .env.example .env.local` and fill in your Supabase URL, anon key, service-role key, and Anthropic API key.
 4. In Supabase → Authentication → URL Configuration, set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` as a redirect URL.
 5. Run:
@@ -41,6 +41,11 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 6. Make yourself admin: `update profiles set is_admin = true where id = '<your user id>';`
 
 Deploy: push to GitHub, import the repo in Vercel, and add the same env vars.
+
+## Accounts & email (v0.3)
+- Forgot password: `/forgot-password` sends a reset link; `/reset-password` sets the new one (app links to the website)
+- Email alerts through Resend: coaches get an email when a family sends interest; families get one when a coach invites or declines. Sent by the database (`interests_email_hook` → `/api/hooks/interest`), so it works from the website and the app. Each person can turn alerts off in Settings
+- "Bring this club to Pitchside" on AI Match web results; `/admin` lists the most-requested clubs
 
 ## Safety & moderation (v0.2)
 - Every clip is AI-screened (caption + 4 frames) before it's saved; only the server can create clips

@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, ShieldCheck, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Linking, Pressable, Switch, Text, View } from "react-native";
 import { Button, Field, Heading, Muted, Panel, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, SUPPORT_EMAIL, WEB_URL } from "@/lib/constants";
@@ -22,6 +22,7 @@ export default function Settings() {
   const { session, profile } = useAuth();
   const [blocked, setBlocked] = useState<{ blocked_id: string; name: string }[]>([]);
   const [confirm, setConfirm] = useState("");
+  const [emailOn, setEmailOn] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
   const loadBlocks = useCallback(async () => {
@@ -30,7 +31,15 @@ export default function Settings() {
      
     setBlocked((data ?? []).map((b: any) => ({ blocked_id: b.blocked_id, name: b.blocked?.display_name ?? "Account" })));
   }, [session]);
-  useFocusEffect(useCallback(() => { loadBlocks(); }, [loadBlocks]));
+  useFocusEffect(useCallback(() => {
+    loadBlocks();
+    if (session) supabase.from("profiles").select("email_notifications").eq("id", session.user.id).maybeSingle().then(({ data }) => setEmailOn(data?.email_notifications ?? true));
+  }, [loadBlocks, session]));
+
+  async function toggleEmail(on: boolean) {
+    setEmailOn(on);
+    await supabase.from("profiles").update({ email_notifications: on }).eq("id", session!.user.id);
+  }
 
   async function unblock(id: string) {
     await supabase.from("blocks").delete().eq("blocker_id", session!.user.id).eq("blocked_id", id);
@@ -71,6 +80,15 @@ export default function Settings() {
 
       {session && (
         <>
+          <Panel>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={[s.semi, { fontSize: 16 }]}>Email alerts</Text>
+                <Muted style={{ fontSize: 13 }}>When a coach replies or a family sends interest</Muted>
+              </View>
+              <Switch value={emailOn} onValueChange={toggleEmail} trackColor={{ true: colors.kit }} />
+            </View>
+          </Panel>
           <Heading style={{ marginTop: 10 }}>Blocked accounts</Heading>
           {blocked.length === 0 ? <Muted>You haven&apos;t blocked anyone.</Muted> : (
             <Panel>

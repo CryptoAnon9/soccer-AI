@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { AlertTriangle, ArrowUpRight, Check, Globe, Sparkles } from "lucide-react-native";
+import { AlertTriangle, ArrowUpRight, Check, Globe, Megaphone, Sparkles } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Button, Choice, Field, Heading, Muted, Notice, Panel, Screen, Title, s } from "@/components/ui";
@@ -32,6 +32,7 @@ export default function MatchTab() {
   const [athleteId, setAthleteId] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requested, setRequested] = useState<Record<string, boolean>>({});
   const [result, setResult] = useState<{ matches?: Match[]; advice?: string | null; note?: string; error?: string; town?: string } | null>(null);
 
   useFocusEffect(useCallback(() => {
@@ -108,9 +109,29 @@ export default function MatchTab() {
                   ) : null}
                   {m.next_step ? <Text style={[s.semi, { fontSize: 14 }]}>{m.next_step}</Text> : null}
                   {m.source === "web" ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                      <Text style={[s.semi, { color: colors.kit, fontSize: 14 }]}>Visit club site</Text>
-                      <ArrowUpRight size={15} color={colors.kit} />
+                    <View style={{ gap: 8, marginTop: 2 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                        <Text style={[s.semi, { color: colors.kit, fontSize: 14 }]}>Visit club site</Text>
+                        <ArrowUpRight size={15} color={colors.kit} />
+                      </View>
+                      {requested[m.key] ? (
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                          <Check size={15} color={colors.inkSoft} />
+                          <Text style={[s.semi, { color: colors.inkSoft, fontSize: 14 }]}>We&apos;ll invite them to Pitchside</Text>
+                        </View>
+                      ) : (
+                        <Pressable
+                          hitSlop={6}
+                          onPress={() => {
+                            setRequested((r) => ({ ...r, [m.key]: true }));
+                            api("/api/club-requests", { club: m.club, url: m.url, town: result?.town });
+                          }}
+                          style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                        >
+                          <Megaphone size={15} color={colors.ink} />
+                          <Text style={[s.semi, { fontSize: 14 }]}>Bring this club to Pitchside</Text>
+                        </Pressable>
+                      )}
                     </View>
                   ) : null}
                 </View>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -57,6 +58,9 @@ function LoginForm() {
           <input className="input" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
           {mode === "signup" && <span className="hint block">At least 8 characters.</span>}
         </label>
+        {mode === "signin" && (
+          <Link href="/forgot-password" className="-mt-1 block text-right text-sm font-semibold text-kit hover:underline">Forgot password?</Link>
+        )}
         <button className="btn w-full py-3" disabled={busy}>{busy ? "One moment…" : mode === "signup" ? "Create account" : "Sign in"}</button>
         {msg && <p role="status" className="notice">{msg}</p>}
       </form>

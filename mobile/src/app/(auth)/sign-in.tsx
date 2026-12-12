@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import { Mark } from "@/components/Logo";
 import { Button, Field, Muted, Screen, Title, s } from "@/components/ui";
-import { colors } from "@/lib/constants";
+import { colors, WEB_URL } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 
 export default function SignIn() {
@@ -34,6 +35,11 @@ export default function SignIn() {
         {mode === "signup" && <Muted style={{ textAlign: "center" }}>Parents, sign up with your own email. Players under 13 are added to a parent&apos;s account.</Muted>}
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === "signup" ? "new-password" : "current-password"} textContentType={mode === "signup" ? "newPassword" : "password"} hint={mode === "signup" ? "At least 8 characters." : undefined} />
+        {mode === "signin" && (
+          <Pressable onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/forgot-password`)} style={{ alignSelf: "flex-end" }} hitSlop={8}>
+            <Text style={[s.semi, { color: colors.kit, fontSize: 14 }]}>Forgot password?</Text>
+          </Pressable>
+        )}
         <Button title={mode === "signup" ? "Create account" : "Sign in"} onPress={submit} loading={busy} disabled={!email || password.length < 8} />
         <Pressable onPress={() => setMode(mode === "signup" ? "signin" : "signup")}>
           <Text style={[s.semi, { color: colors.kit, textAlign: "center", fontSize: 15, marginTop: 4 }]}>
