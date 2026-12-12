@@ -1,28 +1,31 @@
-import { Tabs } from "expo-router";
+import { Tabs, useSegments } from "expo-router";
 import { Clapperboard, Plus, Search, Sparkles, UserRound, type LucideIcon } from "lucide-react-native";
 import { View, type ColorValue } from "react-native";
 import { useAuth } from "@/lib/auth";
 import { colors, fonts } from "@/lib/constants";
 
-function TabIcon({ Icon, focused, color, center }: { Icon: LucideIcon; focused: boolean; color: string; center?: boolean }) {
+function TabIcon({ Icon, focused, color, center, dark }: { Icon: LucideIcon; focused: boolean; color: string; center?: boolean; dark?: boolean }) {
   if (center) {
     return (
-      <View style={{ width: 44, height: 30, borderRadius: 10, backgroundColor: colors.kit, alignItems: "center", justifyContent: "center" }}>
-        <Icon size={20} color="#fff" strokeWidth={2.6} />
+      <View style={{ width: 44, height: 30, borderRadius: 10, backgroundColor: dark ? "#fff" : colors.kit, alignItems: "center", justifyContent: "center" }}>
+        <Icon size={20} color={dark ? colors.ink : "#fff"} strokeWidth={2.6} />
       </View>
     );
   }
   return <Icon size={24} color={color} strokeWidth={focused ? 2.4 : 1.9} />;
 }
 
-const icon = (Icon: LucideIcon, center = false) => {
-  const Comp = ({ focused, color }: { focused: boolean; color: ColorValue }) => <TabIcon Icon={Icon} focused={focused} color={String(color)} center={center} />;
+const icon = (Icon: LucideIcon, center = false, dark = false) => {
+  const Comp = ({ focused, color }: { focused: boolean; color: ColorValue }) => <TabIcon Icon={Icon} focused={focused} color={String(color)} center={center} dark={dark} />;
   Comp.displayName = `TabIcon`;
   return Comp;
 };
 
 export default function TabsLayout() {
   const { profile } = useAuth();
+  const segments = useSegments() as string[];
+  // On the clip feed the tab bar is black, so the center button flips to white.
+  const onFeed = segments[0] === "(tabs)" && (segments.length === 1 || segments[1] === "index");
   return (
     <Tabs
       screenOptions={{
@@ -41,11 +44,11 @@ export default function TabsLayout() {
           tabBarIcon: icon(Clapperboard),
           tabBarActiveTintColor: "#fff",
           tabBarInactiveTintColor: "rgba(255,255,255,0.55)",
-          tabBarStyle: { backgroundColor: "#05070d", borderTopColor: "#05070d" },
+          tabBarStyle: { backgroundColor: "#000000", borderTopColor: "#000000" },
         }}
       />
       <Tabs.Screen name="teams" options={{ title: "Teams", tabBarIcon: icon(Search) }} />
-      <Tabs.Screen name="post" options={{ title: profile?.role === "coach" ? "Team" : "Post", tabBarIcon: icon(Plus, true) }} />
+      <Tabs.Screen name="post" options={{ title: profile?.role === "coach" ? "Team" : "Post", tabBarIcon: icon(Plus, true, onFeed) }} />
       <Tabs.Screen name="match" options={{ title: "AI Match", tabBarIcon: icon(Sparkles) }} />
       <Tabs.Screen name="me" options={{ title: "You", tabBarIcon: icon(UserRound) }} />
     </Tabs>

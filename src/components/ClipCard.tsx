@@ -44,7 +44,7 @@ function Menu({ items, onDark = false }: { items: { label: string; icon: typeof 
         <MoreHorizontal size={20} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-11 z-10 w-52 overflow-hidden rounded-xl border border-line bg-paper py-1 shadow-[0_16px_40px_-16px_rgba(13,27,46,0.35)]">
+        <div role="menu" className="absolute right-0 top-11 z-10 w-52 overflow-hidden rounded-xl border border-line bg-paper py-1 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.35)]">
           {items.map(({ label, icon: Icon, danger, onClick }) => (
             <button
               key={label}
@@ -287,7 +287,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
             </div>
             <div className="absolute bottom-4 left-4 right-20 text-white sm:right-4">
               <Link href={`/athletes/${a.id}`} className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-kit font-display text-lg font-extrabold">{ageGroup(a.birth_year)}</span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white font-display text-lg font-extrabold text-ink">{ageGroup(a.birth_year)}</span>
                 <span className="min-w-0 leading-tight">
                   <span className="block font-display text-2xl font-extrabold hover:underline">{athleteName(a)}</span>
                   <span className="block truncate text-sm text-white/85">

@@ -35,7 +35,7 @@ export default function Search() {
     <ScrollView style={{ backgroundColor: colors.field }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.paper, borderRadius: 999, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: 16 }}>
         <SearchIcon size={18} color={colors.inkSoft} />
-        <TextInput autoFocus value={q} onChangeText={setQ} placeholder="Players, teams, clubs or towns" placeholderTextColor="#8b94a5" returnKeyType="search"
+        <TextInput autoFocus value={q} onChangeText={setQ} placeholder="Players, teams, clubs or towns" placeholderTextColor="#8a8a8a" returnKeyType="search"
           style={{ flex: 1, paddingVertical: 13, fontFamily: fonts.body, fontSize: 16, color: colors.ink }} />
       </View>
       {!short && teams.length === 0 && players.length === 0 && <Muted>No players or teams match “{q.trim()}”. Try a town or club name.</Muted>}

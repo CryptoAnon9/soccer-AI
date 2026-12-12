@@ -65,7 +65,7 @@ export default function Feed() {
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#05070d" }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+    <View style={{ flex: 1, backgroundColor: "#000000" }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       {loading && clips.length === 0 ? (
         <ActivityIndicator color="#fff" style={{ marginTop: 200 }} />
       ) : clips.length === 0 ? (
@@ -121,8 +121,8 @@ export default function Feed() {
             </Pressable>
           )}
           {!session && (
-            <Pressable onPress={() => router.push("/sign-in")} style={{ backgroundColor: colors.kit, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 }}>
-              <Text style={{ color: "#fff", fontFamily: fonts.bold }}>Sign in</Text>
+            <Pressable onPress={() => router.push("/sign-in")} style={{ backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 }}>
+              <Text style={{ color: colors.ink, fontFamily: fonts.bold }}>Sign in</Text>
             </Pressable>
           )}
           </View>

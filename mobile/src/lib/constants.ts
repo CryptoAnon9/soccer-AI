@@ -31,25 +31,25 @@ export const WEB_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/$/, ""
 /** Matchday palette, shared with the website. */
 export const colors = {
   paper: "#ffffff",
-  field: "#f2f4f7",
-  ink: "#0d1b2e",
-  inkSoft: "#5b6577",
-  line: "#dde2ea",
-  kit: "#2b44ff",
-  kitDeep: "#1a2fd6",
-  kitWash: "#eef0ff",
+  field: "#f4f4f4",
+  ink: "#0a0a0a",
+  inkSoft: "#6b6b6b",
+  line: "#e4e4e4",
+  kit: "#111111",
+  kitDeep: "#3a3a3a",
+  kitWash: "#f0f0f0",
   yellow: "#ffcc33",
   yellowWash: "#fff6d6",
   red: "#e63946",
   redWash: "#fdecee",
   // legacy aliases
-  pitch: "#2b44ff",
-  pitchDark: "#1a2fd6",
-  chalk: "#f2f4f7",
-  muted: "#5b6577",
+  pitch: "#111111",
+  pitchDark: "#3a3a3a",
+  chalk: "#f4f4f4",
+  muted: "#6b6b6b",
   danger: "#e63946",
   amberBg: "#fff6d6",
-  amberInk: "#0d1b2e",
+  amberInk: "#0a0a0a",
 };
 
 export const fonts = {

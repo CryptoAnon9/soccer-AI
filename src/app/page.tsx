@@ -69,7 +69,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
               <span className="min-w-0"><span className="block font-display text-2xl font-extrabold leading-none">{challenge.title}</span><span className="text-sm font-semibold">This week&apos;s challenge, open until {endsLabel(challenge.ends_on)}</span></span>
             </Link>
           )}
-          <section aria-label="Highlights" className="feed-stage -mx-4 space-y-10 bg-[#05070d] px-3 py-5 sm:mx-0 sm:rounded-3xl sm:px-6 sm:py-6">
+          <section aria-label="Highlights" className="feed-stage -mx-4 space-y-10 bg-[#000000] px-3 py-5 sm:mx-0 sm:rounded-3xl sm:px-6 sm:py-6">
             {user ? (
               <nav aria-label="Feed" className="mx-auto flex w-fit gap-6 text-[15px] font-bold">
                 {[
@@ -89,7 +89,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
               <div className="mx-auto max-w-[460px] py-16 text-center text-white">
                 <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
                 <p className="mt-2 text-white/65">{following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</p>
-                {following ? <Link href="/search" className="btn mt-5">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5">Post a clip</Link>}
+                {following ? <Link href="/search" className="btn mt-5 bg-white text-ink hover:bg-white/85">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5 bg-white text-ink hover:bg-white/85">Post a clip</Link>}
               </div>
             ) : (
               clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} variant="feed" />)

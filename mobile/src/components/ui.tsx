@@ -80,7 +80,7 @@ export function Field({ label, hint, ...props }: TextInputProps & { label?: stri
     <View style={{ gap: 6 }}>
       {label && <Text style={s.label}>{label}</Text>}
       <TextInput
-        placeholderTextColor="#8b94a5"
+        placeholderTextColor="#8a8a8a"
         {...props}
         style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: "top", paddingTop: 12 }, props.style]}
       />

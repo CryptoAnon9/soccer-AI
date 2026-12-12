@@ -77,7 +77,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   }
 
   return (
-    <View style={{ height, backgroundColor: "#05070d" }}>
+    <View style={{ height, backgroundColor: "#000000" }}>
       {clip.video_url ? (
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setPaused((p) => !p)} accessibilityLabel={paused ? "Play video" : "Pause video"}>
           <VideoView
@@ -154,14 +154,14 @@ const shadow = { textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 4, textSh
 const styles = StyleSheet.create({
   pause: { position: "absolute", alignSelf: "center", top: "44%", width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center", paddingLeft: 4 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 220 },
-  slowmo: { position: "absolute", left: 14, top: 64, backgroundColor: "rgba(13,27,46,0.7)", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  slowmo: { position: "absolute", left: 14, top: 64, backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   slowmoText: { color: "#fff", fontFamily: fonts.bold, fontSize: 12 },
   rail: { position: "absolute", right: 10, bottom: 120, gap: 20, alignItems: "center" },
   railBtn: { alignItems: "center", minWidth: 48, minHeight: 48, gap: 2 },
   count: { color: "#fff", fontFamily: fonts.displayBlack, fontSize: 16, ...shadow },
   meta: { position: "absolute", left: 16, right: 84, bottom: 26, gap: 10 },
-  badge: { width: 46, height: 46, borderRadius: 12, backgroundColor: colors.kit, alignItems: "center", justifyContent: "center" },
-  badgeText: { color: "#fff", fontFamily: fonts.displayBlack, fontSize: 20 },
+  badge: { width: 46, height: 46, borderRadius: 12, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  badgeText: { color: colors.ink, fontFamily: fonts.displayBlack, fontSize: 20 },
   name: { color: "#fff", fontFamily: fonts.display, fontSize: 24, lineHeight: 26, ...shadow },
   tags: { color: "rgba(255,255,255,0.88)", fontFamily: fonts.semi, fontSize: 13, ...shadow },
   looking: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: colors.yellow, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },

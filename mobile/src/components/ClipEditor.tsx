@@ -46,7 +46,7 @@ export default function ClipEditor({ uri, durationMs, edits, onChange }: { uri: 
         />
         <LookLayers edits={edits} labelBottom={28} labelSize={30} />
         {edits.speed === 0.5 && (
-          <View style={{ position: "absolute", left: 12, top: 12, backgroundColor: "rgba(13,27,46,0.7)", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
+          <View style={{ position: "absolute", left: 12, top: 12, backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
             <Text style={{ color: "#fff", fontFamily: fonts.bold, fontSize: 12 }}>Slow-mo</Text>
           </View>
         )}

@@ -17,7 +17,7 @@ export default function PlayerSticker({ a, size = "md" }: { a: StickerAthlete; s
   const ageSize = sm ? 66 : 100;
   return (
     <LinearGradient
-      colors={["#c9d1ff", "#fff3c4", "#c6f1ff", "#e7d2ff"]}
+      colors={["#cfcfcf", "#f7f7f7", "#b8b8b8", "#ececec"]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{ borderRadius: 22, padding: 3, shadowColor: colors.ink, shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}

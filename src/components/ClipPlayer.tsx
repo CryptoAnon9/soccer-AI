@@ -16,7 +16,7 @@ export function LookLayers({ edits, labelBottomOffset = 18 }: { edits: ClipEdits
       ) : null}
       {edits.labelText && (
         <div className={`pointer-events-none absolute inset-x-0 flex justify-center px-4 ${posClass}`} style={edits.labelPos === "bottom" ? { bottom: labelBottomOffset } : undefined}>
-          <span className="-rotate-2 rounded-lg bg-yellow px-3 py-1 font-display text-[clamp(22px,7cqw,40px)] font-extrabold leading-none text-ink shadow-[0_4px_0_rgba(13,27,46,0.9)]">
+          <span className="-rotate-2 rounded-lg bg-yellow px-3 py-1 font-display text-[clamp(22px,7cqw,40px)] font-extrabold leading-none text-ink shadow-[0_4px_0_rgba(0,0,0,0.9)]">
             {edits.labelText}
           </span>
         </div>
