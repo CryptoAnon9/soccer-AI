@@ -130,3 +130,15 @@ select.input {
 
 @keyframes pop { 50% { transform: scale(1.25); } }
 .pop { animation: pop 240ms ease-out; }
+
+/* Comment sheet: slides up on phones, in from the right on desktop. */
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes sheet-left { from { transform: translateX(100%); } }
+@keyframes sheet-fade { from { opacity: 0; } }
+.sheet { animation: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.sheet-fade { animation: sheet-fade 200ms ease-out both; }
+@media (min-width: 1024px) { .sheet { animation-name: sheet-left; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet-fade { animation: none; } }
+
+/* The highlights feed settles each clip in view as you scroll. */
+html:has(.feed-stage) { scroll-snap-type: y proximity; }

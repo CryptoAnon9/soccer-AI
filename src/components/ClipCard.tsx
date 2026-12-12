@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil, Play, Volume2, VolumeX, Target } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil, Play, Volume2, VolumeX, Target, X } from "lucide-react";
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
 import ClipPlayer from "@/components/ClipPlayer";
@@ -87,6 +88,19 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
   const [popKey, setPopKey] = useState(0);
   const [comments, setComments] = useState(clip.comments);
   const [showComments, setShowComments] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  // Feed comments open as a sheet: lock page scroll, close on Escape, focus the close button.
+  useEffect(() => {
+    if (!feed || !showComments) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setShowComments(false);
+    document.addEventListener("keydown", esc);
+    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", esc); };
+  }, [feed, showComments]);
   const [draft, setDraft] = useState("");
   const [visibility, setVisibility] = useState(clip.visibility);
   const [gone, setGone] = useState(false);
@@ -148,67 +162,110 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
     start(() => toggleLike(clip.id, next));
   };
 
-  const commentsPanel = showComments && (
-    <section className={feed ? "mt-3 space-y-3 rounded-2xl bg-white/[0.06] p-4 text-white" : "mt-3 space-y-3 border-t border-line pt-3"}>
-      {comments.length === 0 && <p className={`text-sm ${feed ? "text-white/60" : "text-ink-soft"}`}>No comments yet.</p>}
+  const removeComment = (id: string) => { setComments((cs) => cs.filter((x) => x.id !== id)); start(() => deleteComment(id)); };
+  const reportComment = (id: string) => {
+    const reason = prompt("What's wrong with this comment?");
+    if (reason === null) return;
+    start(() => report({ commentId: id }, reason));
+    alert("Reported. Our team reviews every report within 24 hours.");
+  };
+  const blockCommenter = (userId: string, author: string) => {
+    if (!confirm(`Block ${author}? You won't see each other's players, clips or comments.`)) return;
+    setComments((cs) => cs.filter((x) => x.user_id !== userId));
+    start(() => blockUser(userId));
+  };
+  const sendComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    const body = draft.trim();
+    if (!body || !me) return;
+    start(async () => {
+      const res = await addComment(clip.id, body);
+      if (res.error) return alert(res.error);
+      setDraft("");
+      setComments((cs) => [...cs, { id: crypto.randomUUID(), body, user_id: me, author: "You", created_at: new Date().toISOString() }]);
+      requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }));
+    });
+  };
+
+  const commentList = comments.length === 0 ? (
+    <div className="grid flex-1 place-items-center py-12 text-center">
+      <div>
+        <MessageCircle size={32} className="mx-auto text-line" />
+        <p className="mt-3 font-bold">No comments yet</p>
+        <p className="text-sm text-ink-soft">{a.comments_enabled ? "Say something nice about the play." : "Comments are off for this player."}</p>
+      </div>
+    </div>
+  ) : (
+    <ul className="divide-y divide-line/70">
       {comments.map((c) => (
-        <div key={c.id} className="group flex items-start gap-2 text-sm">
-          <p className="flex-1"><span className="font-bold">{c.author}</span> {c.body}</p>
-          <span className={`flex shrink-0 gap-2 text-xs font-semibold opacity-70 group-hover:opacity-100 ${feed ? "text-white/60" : "text-ink-soft"}`}>
-            {(me === c.user_id || isOwner) && (
-              <button className="hover:text-red" onClick={() => { setComments((cs) => cs.filter((x) => x.id !== c.id)); start(() => deleteComment(c.id)); }}>Remove</button>
-            )}
-            {me && me !== c.user_id && (
-              <>
-                <button className={feed ? "hover:text-white" : "hover:text-ink"} onClick={() => {
-                  const reason = prompt("What's wrong with this comment?");
-                  if (reason === null) return;
-                  start(() => report({ commentId: c.id }, reason));
-                  alert("Reported. Our team reviews every report within 24 hours.");
-                }}>Report</button>
-                <button className="hover:text-red" onClick={() => {
-                  if (!confirm(`Block ${c.author}?`)) return;
-                  setComments((cs) => cs.filter((x) => x.user_id !== c.user_id));
-                  start(() => blockUser(c.user_id));
-                }}>Block</button>
-              </>
-            )}
+        <li key={c.id} className="flex gap-3 py-3.5">
+          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-kit-wash text-sm font-bold text-kit-deep">
+            {c.author.trim().charAt(0).toUpperCase() || "?"}
           </span>
-        </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] leading-tight"><span className="font-bold">{c.author}</span> <span className="text-ink-soft">{timeAgo(c.created_at)}</span></p>
+            <p className="mt-1 whitespace-pre-line break-words text-[15px] leading-snug">{c.body}</p>
+            {(me === c.user_id || isOwner || (me && me !== c.user_id)) && (
+              <p className="mt-1.5 flex gap-4 text-xs font-semibold text-ink-soft">
+                {(me === c.user_id || isOwner) && <button type="button" className="hover:text-red" onClick={() => removeComment(c.id)}>Remove</button>}
+                {me && me !== c.user_id && (
+                  <>
+                    <button type="button" className="hover:text-ink" onClick={() => reportComment(c.id)}>Report</button>
+                    <button type="button" className="hover:text-red" onClick={() => blockCommenter(c.user_id, c.author)}>Block</button>
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+        </li>
       ))}
-      {a.comments_enabled ? (
-        me ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const body = draft.trim();
-              if (!body) return;
-              start(async () => {
-                const res = await addComment(clip.id, body);
-                if (res.error) return alert(res.error);
-                setDraft("");
-                setComments((cs) => [...cs, { id: crypto.randomUUID(), body, user_id: me, author: "You", created_at: new Date().toISOString() }]);
-              });
-            }}
-            className="flex items-center gap-2"
-          >
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Add a comment" aria-label="Add a comment" className="input rounded-full" />
-            <button className="btn h-11 w-11 shrink-0 p-0" disabled={pending || !draft.trim()} aria-label="Post comment"><Send size={18} /></button>
-          </form>
-        ) : (
-          <Link href="/login" className={`text-sm font-semibold ${feed ? "text-white underline" : "text-kit"}`}>Sign in to comment</Link>
-        )
-      ) : (
-        <p className={`text-xs ${feed ? "text-white/60" : "text-ink-soft"}`}>Comments are turned off for this player.</p>
-      )}
+    </ul>
+  );
+
+  const composer = !a.comments_enabled ? (
+    comments.length > 0 ? <p className="text-center text-sm text-ink-soft">Comments are off for this player.</p> : null
+  ) : me ? (
+    <form onSubmit={sendComment} className="flex items-center gap-2">
+      <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Add a comment" aria-label="Add a comment"
+        className="h-11 w-full rounded-full border border-transparent bg-field px-4 text-[15px] placeholder:text-ink-soft/80 focus:border-kit focus:bg-paper focus:outline-none focus:ring-4 focus:ring-kit/15" />
+      <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-kit text-white transition-colors hover:bg-kit-deep disabled:bg-line disabled:text-ink-soft" disabled={pending || !draft.trim()} aria-label="Post comment">
+        <Send size={18} />
+      </button>
+    </form>
+  ) : (
+    <Link href="/login" className="btn w-full">Sign in to comment</Link>
+  );
+
+  const commentsPanel = showComments && !feed && (
+    <section className="mt-3 border-t border-line pt-1">
+      {commentList}
+      <div className="pt-2">{composer}</div>
     </section>
   );
 
+  const commentsSheet = showComments && feed && typeof document !== "undefined" && createPortal(
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Comments on ${athleteName(a)}'s clip`}>
+      <button type="button" aria-label="Close comments" tabIndex={-1} onClick={() => setShowComments(false)} className="sheet-fade absolute inset-0 cursor-default bg-black/55" />
+      <div className="sheet absolute inset-x-0 bottom-0 flex h-[78dvh] flex-col overflow-hidden rounded-t-3xl bg-paper text-ink lg:inset-y-0 lg:left-auto lg:h-full lg:w-[420px] lg:rounded-none lg:rounded-l-3xl">
+        <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line lg:hidden" />
+        <header className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-3 lg:py-4">
+          <h2 className="flex-1 font-display text-2xl font-extrabold leading-none">
+            {comments.length === 1 ? "1 comment" : `${compact(comments.length)} comments`}
+          </h2>
+          <button ref={closeRef} type="button" className="icon-btn" onClick={() => setShowComments(false)} aria-label="Close comments"><X size={20} /></button>
+        </header>
+        <div ref={listRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5">{commentList}</div>
+        {composer && <footer className="shrink-0 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{composer}</footer>}
+      </div>
+    </div>,
+    document.body,
+  );
+
   if (feed) {
-    const railBtn = "group flex flex-col items-center gap-1 text-xs font-bold text-white";
+    const railBtn = "group flex flex-col items-center gap-1 text-xs font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.5)]";
     const railIcon = "grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20";
     return (
-      <article className="mx-auto w-full max-w-[520px]">
+      <article className="mx-auto w-full max-w-[520px] snap-center">
         <div className="relative flex items-end justify-center gap-3">
           <div ref={stageRef} className="relative aspect-[9/16] h-[min(78vh,720px)] max-w-full overflow-hidden rounded-2xl bg-black">
             {clip.video_url ? (
@@ -248,11 +305,11 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
           <div className="absolute bottom-24 right-2 flex shrink-0 flex-col items-center gap-4 sm:static sm:pb-2">
             <button onClick={like} aria-pressed={liked} aria-label={liked ? "Unlike" : "Like"} className={railBtn}>
               <span className={railIcon}><Heart key={popKey} size={24} className={liked ? "pop fill-red text-red" : ""} /></span>
-              <span className="num text-sm">{compact(likes)}</span>
+              <span>{compact(likes)}</span>
             </button>
-            <button onClick={() => setShowComments((v) => !v)} aria-expanded={showComments} aria-label="Comments" className={railBtn}>
+            <button onClick={() => setShowComments(true)} aria-haspopup="dialog" aria-label="Comments" className={railBtn}>
               <span className={railIcon}><MessageCircle size={24} /></span>
-              <span className="num text-sm">{compact(comments.length)}</span>
+              <span>{compact(comments.length)}</span>
             </button>
             {visibility === "public" && (
               <ShareButton variant="rail" path={`/clips/${clip.id}`} title={`${athleteName(a)} on Pitchside`} text={clip.caption ?? undefined} />
@@ -263,7 +320,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
             </button>
           </div>
         </div>
-        {commentsPanel}
+        {commentsSheet}
       </article>
     );
   }

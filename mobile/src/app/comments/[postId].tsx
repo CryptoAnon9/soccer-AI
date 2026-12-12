@@ -1,15 +1,23 @@
-import { useLocalSearchParams, router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
+import { useLocalSearchParams, router, Stack } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MoreHorizontal, Send } from "lucide-react-native";
-import { Button, Field, Muted, s } from "@/components/ui";
+import { MessageCircle, Send } from "lucide-react-native";
+import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { colors } from "@/lib/constants";
+import { colors, fonts } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { friendlyError, supabase } from "@/lib/supabase";
 
-type C = { id: string; body: string; user_id: string; author: string };
+type C = { id: string; body: string; user_id: string; author: string; created_at: string };
+
+function timeAgo(iso: string) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`;
+  if (s < 86400) return `${Math.round(s / 3600)}h`;
+  if (s < 604800) return `${Math.round(s / 86400)}d`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
 
 export default function Comments() {
   const { postId } = useLocalSearchParams<{ postId: string }>();
@@ -18,27 +26,29 @@ export default function Comments() {
   const [comments, setComments] = useState<C[]>([]);
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const list = useRef<FlatList<C>>(null);
 
   const fetchAll = useCallback(async () => {
     const [{ data: post }, { data }] = await Promise.all([
-      supabase.from("posts").select("athlete:athletes(owner_id, comments_enabled)").eq("id", postId).maybeSingle(),
-      supabase.from("comments").select("id, body, user_id, author:profiles(display_name)").eq("post_id", postId).order("created_at"),
+      // Named link: athletes.featured_post_id is a second posts<->athletes relationship.
+      supabase.from("posts").select("athlete:athletes!posts_athlete_id_fkey(owner_id, comments_enabled)").eq("id", postId).maybeSingle(),
+      supabase.from("comments").select("id, body, user_id, created_at, author:profiles(display_name)").eq("post_id", postId).order("created_at"),
     ]);
-     
     const a = (post as any)?.athlete;
     return {
       ownerId: (a?.owner_id as string) ?? null,
       enabled: (a?.comments_enabled as boolean) ?? false,
-       
-      comments: (data ?? []).map((c: any) => ({ id: c.id, body: c.body, user_id: c.user_id, author: c.author?.display_name ?? "Someone" })) as C[],
+      comments: (data ?? []).map((c: any) => ({ id: c.id, body: c.body, user_id: c.user_id, created_at: c.created_at, author: c.author?.display_name ?? "Someone" })) as C[],
     };
   }, [postId]);
   const apply = useCallback((r: Awaited<ReturnType<typeof fetchAll>>) => {
     setOwnerId(r.ownerId);
     setEnabled(r.enabled);
     setComments(r.comments);
+    setLoaded(true);
   }, []);
   const load = useCallback(() => fetchAll().then(apply), [fetchAll, apply]);
   useEffect(() => {
@@ -49,58 +59,103 @@ export default function Comments() {
 
   async function send() {
     if (!me) return router.push("/sign-in");
+    const body = draft.trim().slice(0, 300);
+    if (!body) return;
     setBusy(true);
-    const { error } = await supabase.from("comments").insert({ post_id: postId, user_id: me, body: draft.trim().slice(0, 300) });
+    const { error } = await supabase.from("comments").insert({ post_id: postId, user_id: me, body });
     setBusy(false);
     if (error) return Alert.alert("Couldn't comment", friendlyError(error, "You can't comment on this clip."));
     setDraft("");
-    load();
+    await load();
+    setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
   }
 
-  function menu(c: C) {
-    if (!me) return;
-    const canRemove = c.user_id === me || ownerId === me;
-    Alert.alert(c.author, undefined, [
-      ...(canRemove ? [{ text: "Delete comment", style: "destructive" as const, onPress: async () => { await supabase.from("comments").delete().eq("id", c.id); load(); } }] : []),
-      ...(c.user_id !== me ? [
-        { text: "Report comment", onPress: () => reportContent({ commentId: c.id }, me) },
-        { text: `Block ${c.author}`, style: "destructive" as const, onPress: () => blockUser(c.user_id, me, c.author, load) },
-      ] : []),
-      { text: "Cancel", style: "cancel" as const },
+  function remove(c: C) {
+    Alert.alert("Delete comment?", undefined, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: async () => { await supabase.from("comments").delete().eq("id", c.id); load(); } },
     ]);
   }
 
+  const title = comments.length === 1 ? "1 comment" : `${comments.length} comments`;
+  const canSend = !busy && !!draft.trim();
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.field }} edges={["bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["bottom"]}>
+      <Stack.Screen options={{ title: loaded ? title : "Comments" }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
         <FlatList
+          ref={list}
           data={comments}
           keyExtractor={(c) => c.id}
-          contentContainerStyle={{ padding: 16, gap: 12 }}
-          ListEmptyComponent={<Muted>No comments yet.</Muted>}
-          renderItem={({ item }) => (
-            <Pressable onLongPress={() => menu(item)} style={{ flexDirection: "row", gap: 8 }}>
-              <Text style={[s.body, { flex: 1 }]}><Text style={s.bold}>{item.author}</Text> {item.body}</Text>
-              {me && <Pressable onPress={() => menu(item)} hitSlop={12} accessibilityLabel="Comment options"><MoreHorizontal size={20} color={colors.inkSoft} /></Pressable>}
-            </Pressable>
-          )}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 4, flexGrow: 1 }}
+          ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.line, marginLeft: 48 }} />}
+          ListEmptyComponent={
+            loaded ? (
+              <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 60, gap: 6 }}>
+                <MessageCircle size={32} color={colors.line} />
+                <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginTop: 6 }}>No comments yet</Text>
+                <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft }}>{enabled ? "Say something nice about the play." : "Comments are off for this player."}</Text>
+              </View>
+            ) : undefined
+          }
+          renderItem={({ item }) => {
+            const canRemove = me && (item.user_id === me || ownerId === me);
+            const canFlag = me && item.user_id !== me;
+            return (
+              <View style={{ flexDirection: "row", gap: 12, paddingVertical: 14 }}>
+                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.kitWash, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.kitDeep }}>{item.author.trim().charAt(0).toUpperCase() || "?"}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 13, color: colors.inkSoft, fontFamily: fonts.body }}>
+                    <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>{item.author}</Text>  {timeAgo(item.created_at)}
+                  </Text>
+                  <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 3 }}>{item.body}</Text>
+                  {(canRemove || canFlag) && (
+                    <View style={{ flexDirection: "row", gap: 18, marginTop: 6 }}>
+                      {canRemove && <Pressable onPress={() => remove(item)} hitSlop={8}><Text style={actionText}>Remove</Text></Pressable>}
+                      {canFlag && (
+                        <>
+                          <Pressable onPress={() => reportContent({ commentId: item.id }, me!)} hitSlop={8}><Text style={actionText}>Report</Text></Pressable>
+                          <Pressable onPress={() => blockUser(item.user_id, me!, item.author, load)} hitSlop={8}><Text style={actionText}>Block</Text></Pressable>
+                        </>
+                      )}
+                    </View>
+                  )}
+                </View>
+              </View>
+            );
+          }}
         />
-        <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: colors.line, backgroundColor: "#fff" }}>
+        <View style={{ paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.paper }}>
           {enabled ? (
             me ? (
-              <>
-                <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-                  <View style={{ flex: 1 }}><Field value={draft} onChangeText={setDraft} placeholder="Add a comment" maxLength={300} style={{ borderRadius: 999 }} /></View>
-                  <Pressable onPress={send} disabled={busy || !draft.trim()} accessibilityLabel="Post comment"
-                    style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.kit, opacity: busy || !draft.trim() ? 0.45 : 1, alignItems: "center", justifyContent: "center" }}>
-                    <Send size={20} color="#fff" />
-                  </Pressable>
-                </View>
-              </>
+              <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder="Add a comment"
+                  placeholderTextColor={colors.inkSoft}
+                  maxLength={300}
+                  returnKeyType="send"
+                  onSubmitEditing={send}
+                  accessibilityLabel="Add a comment"
+                  style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: colors.field, paddingHorizontal: 16, fontFamily: fonts.body, fontSize: 15, color: colors.ink }}
+                />
+                <Pressable onPress={send} disabled={!canSend} accessibilityLabel="Post comment"
+                  style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: canSend ? colors.kit : colors.line, alignItems: "center", justifyContent: "center" }}>
+                  <Send size={19} color={canSend ? "#fff" : colors.inkSoft} />
+                </Pressable>
+              </View>
             ) : <Button title="Sign in to comment" onPress={() => router.push("/sign-in")} />
-          ) : <Muted>Comments are turned off for this player.</Muted>}
+          ) : comments.length > 0 ? (
+            <Text style={{ textAlign: "center", fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft }}>Comments are off for this player.</Text>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const actionText = { fontFamily: fonts.semi, fontSize: 12, color: colors.inkSoft } as const;
