@@ -54,7 +54,12 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
   });
   if (error) {
     await discard();
-    return { error: error.code === "P0001" ? error.message : "Couldn't save your clip." };
+    console.error("post insert error", error);
+    if (error.code === "P0001") return { error: error.message };
+    if (error.code === "42703" || error.code === "42P01" || error.code === "PGRST204") {
+      return { error: "Couldn't save your clip: the database needs an update. Run the newest migrations in Supabase (see APP_STORE.md)." };
+    }
+    return { error: `Couldn't save your clip (${error.code ?? "error"}: ${error.message.slice(0, 120)}).` };
   }
   return {};
 }
