@@ -60,37 +60,56 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      {password === "updated" && <p className="notice mx-auto mb-6 max-w-[460px]">Your password is updated.</p>}
+      {password === "updated" && <p className="notice mx-auto mb-6 max-w-[460px] max-md:hidden">Your password is updated.</p>}
       {!user && <Hero />}
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
           {challenge && (
-            <Link href={`/challenges/${challenge.id}`} className="mx-auto flex max-w-[520px] items-center gap-4 rounded-2xl bg-ink p-4 text-white transition-transform hover:-translate-y-0.5">
+            <Link href={`/challenges/${challenge.id}`} className={`mx-auto flex max-w-[520px] items-center gap-4 rounded-2xl bg-ink p-4 text-white transition-transform hover:-translate-y-0.5 ${user ? "max-md:hidden" : ""}`}>
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-ink"><Trophy size={22} /></span>
               <span className="min-w-0"><span className="block font-display text-2xl font-extrabold leading-none">{challenge.title}</span><span className="text-sm font-semibold">This week&apos;s challenge, open until {endsLabel(challenge.ends_on)}</span></span>
             </Link>
           )}
-          <section aria-label="Highlights" className="feed-stage -mx-4 space-y-10 bg-[#000000] px-3 py-5 sm:mx-0 sm:rounded-3xl sm:px-6 sm:py-6">
-            {user ? (
-              <nav aria-label="Feed" className="mx-auto flex w-fit gap-6 text-[15px] font-bold">
-                {[
-                  { href: "/", label: "Latest", on: !following },
-                  { href: "/?feed=following", label: "Following", on: following },
-                ].map((t) => (
-                  <Link key={t.label} href={t.href} aria-current={t.on ? "page" : undefined}
-                    className={`border-b-2 pb-1.5 transition-colors ${t.on ? "border-white text-white" : "border-transparent text-white/55 hover:text-white"}`}>
-                    {t.label}
-                  </Link>
-                ))}
-              </nav>
-            ) : (
-              <h2 className="display-md text-center text-white">Latest highlights</h2>
-            )}
+          {/* Phone, signed in: the feed fills the screen between the header and tab bar, like TikTok.
+              Phone, signed out: a full-height feed below the intro. Computer: a tall black stage. */}
+          <section
+            aria-label="Highlights"
+            className={`feed-stage relative overflow-hidden bg-black md:h-[calc(100dvh-4rem)] md:rounded-3xl ${
+              user
+                ? "max-md:fixed max-md:inset-x-0 max-md:top-[var(--m-head)] max-md:bottom-[var(--m-tab)] max-md:z-10"
+                : "-mx-4 h-[calc(100dvh-var(--m-head)-var(--m-tab))] md:mx-0"
+            }`}
+          >
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-center bg-gradient-to-b from-black/55 to-transparent px-4 pb-8 pt-3 md:bg-none md:pt-4">
+              {user ? (
+                <nav aria-label="Feed" className="pointer-events-auto flex gap-6 text-[15px] font-bold [text-shadow:0_1px_3px_rgba(0,0,0,0.5)]">
+                  {[
+                    { href: "/", label: "Latest", on: !following },
+                    { href: "/?feed=following", label: "Following", on: following },
+                  ].map((t) => (
+                    <Link key={t.label} href={t.href} aria-current={t.on ? "page" : undefined}
+                      className={`border-b-2 pb-1 transition-colors ${t.on ? "border-white text-white" : "border-transparent text-white/60 hover:text-white"}`}>
+                      {t.label}
+                    </Link>
+                  ))}
+                </nav>
+              ) : (
+                <h2 className="font-display text-2xl font-extrabold text-white">Latest highlights</h2>
+              )}
+              {user && challenge && (
+                <Link href={`/challenges/${challenge.id}`} aria-label={`This week's challenge: ${challenge.title}`}
+                  className="pointer-events-auto absolute left-3 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur md:hidden">
+                  <Trophy size={18} />
+                </Link>
+              )}
+            </div>
             {clips.length === 0 ? (
-              <div className="mx-auto max-w-[460px] py-16 text-center text-white">
-                <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
-                <p className="mt-2 text-white/65">{following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</p>
-                {following ? <Link href="/search" className="btn mt-5 bg-white text-ink hover:bg-white/85">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5 bg-white text-ink hover:bg-white/85">Post a clip</Link>}
+              <div className="grid h-full place-items-center px-6 text-center text-white">
+                <div className="max-w-[460px]">
+                  <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
+                  <p className="mt-2 text-white/65">{following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</p>
+                  {following ? <Link href="/search" className="btn mt-5 bg-white text-ink hover:bg-white/85">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5 bg-white text-ink hover:bg-white/85">Post a clip</Link>}
+                </div>
               </div>
             ) : (
               <FeedList initial={clips} me={user?.id ?? null} following={following} />

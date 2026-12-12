@@ -141,8 +141,15 @@ select.input {
 @media (min-width: 1024px) { .sheet { animation-name: sheet-left; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-fade { animation: none; } }
 
-/* The highlights feed settles each clip in view as you scroll. */
-html:has(.feed-stage) { scroll-snap-type: y proximity; }
+/* Phone header and tab bar heights; the full-screen clip feed fits between them. */
+:root { --m-head: 60px; --m-tab: calc(68px + env(safe-area-inset-bottom)); }
+
+/* Phone header goes black on the clip feed. */
+.mobile-head[data-dark="true"] { background: rgba(0, 0, 0, 0.96); border-color: #000; }
+.mobile-head[data-dark="true"] .text-ink { color: #fff; }
+.mobile-head[data-dark="true"] .icon-btn { color: rgba(255, 255, 255, 0.8); }
+.mobile-head[data-dark="true"] .icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.mobile-head[data-dark="true"] .btn { background: #fff; color: #0a0a0a; }
 
 /* Double-tap to like: heart pops where you tapped, then floats up and fades. */
 @keyframes heart-burst {

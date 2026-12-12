@@ -4,6 +4,7 @@ import { getSessionProfile } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import Logo from "@/components/Logo";
 import { SidebarLinks, TabBar } from "@/components/NavLinks";
+import MobileHeader from "@/components/MobileHeader";
 
 async function unreadCount() {
   const { supabase, user } = await getSessionProfile();
@@ -40,7 +41,7 @@ export async function MobileBars() {
   const unread = await unreadCount();
   return (
     <>
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur md:hidden">
+      <MobileHeader>
         <Link href="/"><Logo size={26} /></Link>
         <div className="flex items-center">
           <Link href="/search" className="icon-btn" aria-label="Search"><Search size={20} /></Link>
@@ -58,7 +59,7 @@ export async function MobileBars() {
             </>
           )}
         </div>
-      </header>
+      </MobileHeader>
       <TabBar signedIn={!!user} isCoach={profile?.role === "coach"} />
     </>
   );

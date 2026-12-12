@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useContext, useEffect, useRef, useState, useTransition } from "react";
+import { FeedRoot } from "@/components/feedRoot";
 import { createPortal } from "react-dom";
 import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil, Play, Volume2, VolumeX, Target, X } from "lucide-react";
 import type { Clip } from "@/lib/clips";
@@ -64,17 +65,20 @@ function Menu({ items, onDark = false }: { items: { label: string; icon: typeof 
 /** `visible`: most of the clip is on screen (it plays). `near`: within about a screen (start buffering). */
 function useOnScreen<T extends Element>(enabled: boolean) {
   const ref = useRef<T>(null);
+  const feedRoot = useContext(FeedRoot);
   const [visible, setVisible] = useState(false);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
-    const io = new IntersectionObserver(([e]) => setVisible(e.intersectionRatio >= 0.6), { threshold: [0, 0.6, 1] });
-    const ahead = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: "120% 0px" });
+    // Measure against the feed's own scroll box so "about a screen ahead" means the next clip.
+    const root = feedRoot?.current ?? null;
+    const io = new IntersectionObserver(([e]) => setVisible(e.intersectionRatio >= 0.6), { root, threshold: [0, 0.6, 1] });
+    const ahead = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { root, rootMargin: "120% 0px" });
     io.observe(el);
     ahead.observe(el);
     return () => { io.disconnect(); ahead.disconnect(); };
-  }, [enabled]);
+  }, [enabled, feedRoot]);
   return [ref, visible, near] as const;
 }
 
@@ -308,9 +312,9 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
     const railBtn = "group flex flex-col items-center gap-1 text-xs font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.5)]";
     const railIcon = "grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20";
     return (
-      <article className="mx-auto w-full max-w-[520px] snap-center">
-        <div className="relative flex items-end justify-center gap-3">
-          <div ref={stageRef} className="relative aspect-[9/16] h-[min(78vh,720px)] max-w-full overflow-hidden rounded-2xl bg-black">
+      <article className="mx-auto h-full w-full max-w-[560px] snap-start snap-always">
+        <div className="relative flex h-full items-center justify-center gap-3 md:pb-5 md:pt-14">
+          <div ref={stageRef} className="relative h-full w-full overflow-hidden bg-black md:aspect-[9/16] md:w-auto md:max-w-full md:rounded-2xl">
             {urls.video ? (
               <button type="button" onClick={tapVideo} aria-label={paused ? "Play video. Double-tap to like" : "Pause video. Double-tap to like"} className="absolute inset-0 block cursor-pointer touch-manipulation select-none">
                 <ClipPlayer src={urls.video} poster={urls.poster} preload={near ? "auto" : "metadata"} onError={refreshUrls} edits={clip.edits} active={onScreen && !paused} muted={muted} className="h-full w-full" />
@@ -331,7 +335,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
               {visibility === "private" && <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-xs font-bold text-ink"><Lock size={12} /> Private</span>}
               <Menu items={isOwner ? ownerMenu : viewerMenu} onDark />
             </div>
-            <div className="absolute bottom-4 left-4 right-20 text-white sm:right-4">
+            <div className="absolute bottom-4 left-4 right-20 text-white md:right-4">
               <Link href={`/athletes/${a.id}`} className="flex items-center gap-3">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white font-display text-lg font-extrabold text-ink">{ageGroup(a.birth_year)}</span>
                 <span className="min-w-0 leading-tight">
@@ -348,7 +352,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
             </div>
           </div>
 
-          <div className="absolute bottom-24 right-2 flex shrink-0 flex-col items-center gap-4 sm:static sm:pb-2">
+          <div className="absolute bottom-24 right-2 flex shrink-0 flex-col items-center gap-4 md:static md:self-end md:pb-6">
             <button onClick={like} aria-pressed={liked} aria-label={liked ? "Unlike" : "Like"} className={railBtn}>
               <span className={railIcon}><Heart key={popKey} size={24} className={liked ? "pop fill-white text-white" : ""} /></span>
               <span>{compact(likes)}</span>

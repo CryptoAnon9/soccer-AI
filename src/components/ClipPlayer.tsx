@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lookById, type ClipEdits } from "@/lib/edits";
 
 /** Overlays that make up a "look" plus the text label. Shared by the player and editor thumbnails. */
@@ -37,6 +37,8 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
   active?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // In the feed, upright videos fill the screen like TikTok; sideways ones stay letterboxed.
+  const [upright, setUpright] = useState(false);
   const look = lookById(edits.look);
 
   useEffect(() => {
@@ -54,13 +56,17 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
       }
     };
     const onEnded = () => { v.currentTime = start; };
-    if (v.readyState >= 1) apply();
+    // The video may know its size before this page finished loading, so check now as well as on the event.
+    const measure = () => setUpright(v.videoHeight > v.videoWidth);
+    if (v.readyState >= 1) { apply(); measure(); }
     v.addEventListener("loadedmetadata", apply);
+    v.addEventListener("loadedmetadata", measure);
     v.addEventListener("play", apply);
     v.addEventListener("timeupdate", onTime);
     v.addEventListener("ended", onEnded);
     return () => {
       v.removeEventListener("loadedmetadata", apply);
+      v.removeEventListener("loadedmetadata", measure);
       v.removeEventListener("play", apply);
       v.removeEventListener("timeupdate", onTime);
       v.removeEventListener("ended", onEnded);
@@ -89,7 +95,7 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
         preload={preload}
         poster={poster ?? undefined}
         onError={onError}
-        className="h-full w-full object-contain"
+        className={`h-full w-full ${feed && upright ? "object-cover" : "object-contain"}`}
         style={look.brightness !== 1 ? { filter: `brightness(${look.brightness})` } : undefined}
       />
       <LookLayers edits={edits} labelBottomOffset={feed ? 150 : controls ? 64 : 18} />
