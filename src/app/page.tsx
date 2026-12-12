@@ -5,6 +5,8 @@ import { fetchClips } from "@/lib/clips";
 import ClipCard from "@/components/ClipCard";
 import FixtureRow, { type FixtureOpening } from "@/components/FixtureRow";
 import PlayerSticker from "@/components/PlayerSticker";
+import { Trophy } from "lucide-react";
+import { activeChallenge, endsLabel } from "@/lib/challenges";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const { supabase, user, profile } = await getSessionProfile();
   if (user && !profile) redirect("/onboarding");
 
-  const [clips, { data: openings }] = await Promise.all([
+  const [clips, { data: openings }, challenge] = await Promise.all([
     fetchClips(supabase, user?.id ?? null, following && user ? { followingOf: user.id } : {}),
     supabase
       .from("openings")
@@ -51,6 +53,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       .eq("is_open", true)
       .order("created_at", { ascending: false })
       .limit(5),
+    activeChallenge(supabase),
   ]);
   const spots = (openings ?? []) as unknown as FixtureOpening[];
 
@@ -60,6 +63,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       {!user && <Hero />}
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-label="Highlights" className="space-y-12">
+          {challenge && (
+            <Link href={`/challenges/${challenge.id}`} className="mx-auto flex max-w-[460px] items-center gap-4 rounded-2xl bg-yellow p-4 transition-transform hover:-translate-y-0.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink text-yellow"><Trophy size={22} /></span>
+              <span className="min-w-0"><span className="block font-display text-2xl font-extrabold leading-none">{challenge.title}</span><span className="text-sm font-semibold">This week&apos;s challenge, open until {endsLabel(challenge.ends_on)}</span></span>
+            </Link>
+          )}
           {!user && <h2 className="display-md">Latest highlights</h2>}
           {user && (
             <nav aria-label="Feed" className="mx-auto flex w-full max-w-[460px] gap-1 rounded-full bg-paper p-1">

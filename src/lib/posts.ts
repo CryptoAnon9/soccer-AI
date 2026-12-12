@@ -10,6 +10,7 @@ export type NewPost = {
   visibility: "public" | "private";
   frames: string[];
   edits?: Partial<ClipEdits>;
+  challengeId?: string | null;
 };
 
 /**
@@ -49,6 +50,7 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
     look: edits.look,
     label_text: edits.labelText ?? null,
     label_pos: edits.labelPos,
+    challenge_id: p.challengeId || null,
   });
   if (error) {
     await discard();

@@ -47,6 +47,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
     if (needLogin()) return;
     if (isOwner) {
       Alert.alert("Your clip", undefined, [
+        { text: "Edit clip", onPress: () => router.push(`/clip-edit/${clip.id}`) },
         {
           text: visibility === "public" ? "Make private" : "Make public",
           onPress: async () => {

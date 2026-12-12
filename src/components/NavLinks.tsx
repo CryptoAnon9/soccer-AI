@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Clapperboard, Search, PlusCircle, Sparkles, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
+import { Bell, Bookmark, Clapperboard, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
 
 type Item = { href: string; label: string; icon: typeof Search; match: (p: string) => boolean; badge?: number };
 
 export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, unread = 0): Item[] {
-  const items: Item[] = [
-    { href: "/", label: "Highlights", icon: Clapperboard, match: (p) => p === "/" || p.startsWith("/athletes") },
+  const items: (Item | false)[] = [
+    { href: "/", label: "Highlights", icon: Clapperboard, match: (p) => p === "/" || p.startsWith("/athletes") || p.startsWith("/clips") },
+    { href: "/search", label: "Search", icon: Search, match: (p) => p.startsWith("/search") },
     { href: "/teams", label: "Find a team", icon: Users, match: (p) => p.startsWith("/teams") && p !== "/teams/new" },
+    { href: "/clubs", label: "Clubs", icon: Shield, match: (p) => p.startsWith("/clubs") },
     {
       href: !signedIn ? "/login" : isCoach ? "/teams/new" : "/upload",
       label: isCoach ? "Add team" : "Post a clip",
@@ -17,12 +19,13 @@ export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, 
       match: (p) => p === "/upload" || p === "/teams/new",
     },
     { href: "/match", label: "AI Match", icon: Sparkles, match: (p) => p.startsWith("/match") },
+    { href: "/challenges", label: "Challenges", icon: Trophy, match: (p) => p.startsWith("/challenges") },
+    isCoach && { href: "/shortlist", label: "Shortlist", icon: Bookmark, match: (p) => p.startsWith("/shortlist") },
+    signedIn && { href: "/activity", label: "Activity", icon: Bell, match: (p) => p.startsWith("/activity"), badge: unread },
     { href: signedIn ? "/me" : "/login", label: signedIn ? "You" : "Sign in", icon: signedIn ? UserRound : LogIn, match: (p) => p.startsWith("/me") || p === "/login" },
+    isAdmin && { href: "/admin", label: "Moderation", icon: ShieldCheck, match: (p) => p.startsWith("/admin") },
   ];
-  if (signedIn) items.splice(4, 0, { href: "/activity", label: "Activity", icon: Bell, match: (p) => p.startsWith("/activity"), badge: unread });
-  items.splice(1, 0, { href: "/search", label: "Search", icon: Search, match: (p) => p.startsWith("/search") });
-  if (isAdmin) items.push({ href: "/admin", label: "Moderation", icon: ShieldCheck, match: (p) => p.startsWith("/admin") });
-  return items;
+  return items.filter(Boolean) as Item[];
 }
 
 export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdmin: boolean; unread: number }) {
@@ -53,7 +56,7 @@ export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdm
 
 export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
   const path = usePathname();
-  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => i.href !== "/search" && i.href !== "/activity");
+  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/challenges", "/shortlist"].includes(i.href));
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5">

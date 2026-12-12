@@ -26,3 +26,9 @@ export function athleteName(a: { first_name: string; last_initial: string }) {
 
 export const APP_NAME = "Pitchside";
 export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@pitchside.app";
+
+export const SKILLS: Record<string, string> = {
+  first_touch: "First touch", vision: "Vision", work_rate: "Work rate", leadership: "Leader", finishing: "Finishing",
+  defending: "Defending", speed: "Speed", dribbling: "Dribbling", passing: "Passing", shot_stopping: "Shot stopping",
+  coachable: "Coachable", teammate: "Great teammate",
+};

@@ -1,17 +1,20 @@
 import Link from "next/link";
-import { ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, ShieldCheck } from "lucide-react";
+import { Bookmark, ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, Shield, ShieldCheck, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { deleteMyAccount, setEmailNotifications, signOut, unblockUser } from "@/app/actions";
+import { deleteMyAccount, setEmailNotifications, signOut, unblockUser, updateProfile } from "@/app/actions";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
-export default async function Settings({ userId, isAdmin, askConfirm }: { userId: string; isAdmin: boolean; askConfirm?: boolean }) {
+export default async function Settings({ userId, isAdmin, isCoach = false, askConfirm }: { userId: string; isAdmin: boolean; isCoach?: boolean; askConfirm?: boolean }) {
   const supabase = await createClient();
-  const { data: me } = await supabase.from("profiles").select("email_notifications").eq("id", userId).maybeSingle();
+  const { data: me } = await supabase.from("profiles").select("email_notifications, display_name, town").eq("id", userId).maybeSingle();
   const emailOn = me?.email_notifications ?? true;
   const { data: blocks } = await supabase.from("blocks").select("blocked_id, blocked:profiles!blocks_blocked_id_fkey(display_name)").eq("blocker_id", userId);
 
   const links = [
     ...(isAdmin ? [{ href: "/admin", label: "Moderation queue", icon: ShieldCheck }] : []),
+    ...(isCoach ? [{ href: "/shortlist", label: "Your shortlist", icon: Bookmark }] : []),
+    { href: "/clubs", label: "Clubs", icon: Shield },
+    { href: "/challenges", label: "Weekly challenges", icon: Trophy },
     { href: "/support", label: "Contact and safety", icon: LifeBuoy },
     { href: `mailto:${SUPPORT_EMAIL}`, label: SUPPORT_EMAIL, icon: Mail },
     { href: "/terms", label: "Terms of Use", icon: FileText },
@@ -29,6 +32,12 @@ export default async function Settings({ userId, isAdmin, askConfirm }: { userId
           </Link>
         ))}
       </div>
+
+      <form action={updateProfile} className="panel grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label className="block"><span className="label">Your name</span><input name="display_name" defaultValue={me?.display_name ?? ""} required maxLength={60} className="input" /></label>
+        <label className="block"><span className="label">Town</span><input name="town" defaultValue={me?.town ?? ""} maxLength={80} className="input" /></label>
+        <button className="btn-ghost">Save</button>
+      </form>
 
       <form action={setEmailNotifications.bind(null, !emailOn)} className="panel flex items-center justify-between gap-4 p-4">
         <span>

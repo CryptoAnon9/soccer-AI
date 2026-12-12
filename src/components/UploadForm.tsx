@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Film, Gauge, Globe, Lock, Palette, Scissors, Type } from "lucide-react";
+import { Film, Gauge, Globe, Lock, Palette, Scissors, Trophy, Type } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPost } from "@/app/actions";
@@ -49,7 +49,10 @@ const TABS: { id: Tab; label: string; icon: typeof Scissors }[] = [
   { id: "label", label: "Label", icon: Type },
 ];
 
-export default function UploadForm(props: { userId: string; athletes: { id: string; name: string }[]; defaultAthlete?: string }) {
+export default function UploadForm(props: {
+  userId: string; athletes: { id: string; name: string }[]; defaultAthlete?: string;
+  challenge?: { id: string; title: string } | null; enterChallenge?: boolean;
+}) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [athleteId, setAthleteId] = useState(props.defaultAthlete ?? props.athletes[0].id);
@@ -61,6 +64,7 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
   const [thumb, setThumb] = useState<string | null>(null);
   const [edits, setEdits] = useState<ClipEdits>(NO_EDITS);
   const [tab, setTab] = useState<Tab>("trim");
+  const [inChallenge, setInChallenge] = useState(!!props.enterChallenge);
 
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   const start = edits.trimStart ?? 0;
@@ -107,7 +111,7 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
       return setStatus(error.message);
     }
     setStatus("Running safety check…");
-    const res = await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames, edits });
+    const res = await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames, edits, challengeId: inChallenge && props.challenge ? props.challenge.id : null });
     if (res.error) {
       setBusy(false);
       return setStatus(res.error);
@@ -241,6 +245,13 @@ export default function UploadForm(props: { userId: string; athletes: { id: stri
         <span className="label">Caption</span>
         <textarea className="input" rows={2} maxLength={500} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Weak-foot finish against Massapequa" />
       </label>
+
+      {props.challenge && (
+        <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-yellow-wash p-4 text-[15px]">
+          <input type="checkbox" checked={inChallenge} onChange={(e) => setInChallenge(e.target.checked)} className="h-5 w-5 accent-[var(--color-kit)]" />
+          <Trophy size={18} /> <span>Enter this week&apos;s challenge: <strong>{props.challenge.title}</strong></span>
+        </label>
+      )}
 
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="label">Who can see it</legend>

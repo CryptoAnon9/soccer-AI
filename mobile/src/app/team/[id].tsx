@@ -1,10 +1,10 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
-import { BadgeCheck, CalendarDays, Clock, MapPin, MoreHorizontal, Trophy, Wallet } from "lucide-react-native";
+import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MoreHorizontal, Pencil, Trophy, Users, Wallet } from "lucide-react-native";
 import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Panel, PositionBox, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS, shortLevel } from "@/lib/constants";
+import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { friendlyError, supabase } from "@/lib/supabase";
 
@@ -62,11 +62,15 @@ function NewOpening({ teamId, onDone }: { teamId: string; onDone: () => void }) 
   const [positions, setPositions] = useState<string[]>([]);
   const [details, setDetails] = useState("");
   const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [where, setWhere] = useState("");
   async function save() {
     const event_date = /^\d{4}-\d{2}-\d{2}$/.test(date.trim()) ? date.trim() : null;
-    const { error } = await supabase.from("openings").insert({ team_id: teamId, kind, positions, details: details.trim() || null, event_date });
+    const { error } = await supabase.from("openings").insert({
+      team_id: teamId, kind, positions, details: details.trim() || null, event_date, event_time: time.trim() || null, location: where.trim() || null,
+    });
     if (error) return Alert.alert("Couldn't post", friendlyError(error));
-    setDetails(""); setPositions([]); setDate("");
+    setDetails(""); setPositions([]); setDate(""); setTime(""); setWhere("");
     onDone();
   }
   return (
@@ -75,6 +79,8 @@ function NewOpening({ teamId, onDone }: { teamId: string; onDone: () => void }) 
       <Choice value={kind} onChange={setKind} options={Object.entries(OPENING_KIND_LABEL).map(([value, label]) => ({ value, label }))} />
       <ChipRow>{POSITIONS.map((p) => <Chip key={p} label={p} selected={positions.includes(p)} onPress={() => setPositions((ps) => (ps.includes(p) ? ps.filter((x) => x !== p) : [...ps, p]))} />)}</ChipRow>
       <Field label="Date (optional)" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
+      <Field label="Time (optional)" value={time} onChangeText={setTime} placeholder="6:00 PM" maxLength={20} />
+      <Field label="Location (optional)" value={where} onChangeText={setWhere} placeholder="Gateway Park, Field 2" maxLength={160} />
       <Field value={details} onChangeText={setDetails} placeholder="What you're looking for, tryout location…" multiline maxLength={2000} />
       <Button title="Post opening" onPress={save} />
     </Card>
@@ -89,9 +95,11 @@ export default function TeamScreen() {
   const [openings, setOpenings] = useState<Any[]>([]);
   const [interests, setInterests] = useState<Any[]>([]);
   const [myAthletes, setMyAthletes] = useState<Any[]>([]);
+  const [rsvps, setRsvps] = useState<Any[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
-    const { data: t } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified)").eq("id", id).maybeSingle();
+    const { data: t } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified), club:clubs(id, name)").eq("id", id).maybeSingle();
     setTeam(t);
     if (!t) return;
     const { data: os } = await supabase.from("openings").select("*").eq("team_id", id).order("created_at", { ascending: false });
@@ -107,6 +115,15 @@ export default function TeamScreen() {
     if (me && profile?.role !== "coach") {
       const { data: as } = await supabase.from("athletes").select("id, first_name, last_initial").eq("owner_id", me);
       setMyAthletes(as ?? []);
+    }
+    const tryouts = (os ?? []).filter((o) => o.kind === "tryout").map((o) => o.id);
+    if (tryouts.length) {
+      const [{ data: rs }, cs] = await Promise.all([
+        me ? supabase.from("rsvps").select("opening_id, athlete_id, athlete:athletes(first_name, last_initial)").in("opening_id", tryouts) : Promise.resolve({ data: [] }),
+        Promise.all(tryouts.map(async (oid) => [oid, ((await supabase.rpc("rsvp_count", { o: oid })).data as number) ?? 0] as const)),
+      ]);
+      setRsvps(rs ?? []);
+      setCounts(Object.fromEntries(cs));
     }
   }, [id, me, profile]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -134,7 +151,9 @@ export default function TeamScreen() {
             <Text style={{ fontFamily: fonts.semi, fontSize: 11, color: "rgba(255,255,255,0.7)" }}>{GENDER_LABEL[team.gender]} {team.birth_year}</Text>
           </View>
           <View style={{ flex: 1, justifyContent: "center", gap: 2 }}>
-            <Muted style={{ fontSize: 14 }}>{team.club_name}</Muted>
+            {team.club ? (
+              <Pressable onPress={() => router.push(`/club/${team.club.id}`)}><Text style={[s.semi, { fontSize: 14, color: colors.kit }]}>{team.club.name}</Text></Pressable>
+            ) : <Muted style={{ fontSize: 14 }}>{team.club_name}</Muted>}
             <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 31, color: colors.ink }}>{team.team_name}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
               <Chip label={LEVEL_LABEL[team.level]} tone="kit" />
@@ -156,6 +175,11 @@ export default function TeamScreen() {
           </View>
         </View>
         {team.description ? <Text style={[s.body, { padding: 16 }, s.row]}>{team.description}</Text> : null}
+        {isCoach && (
+          <Pressable onPress={() => router.push(`/team-edit/${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
+            <Pencil size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>Edit team</Text>
+          </Pressable>
+        )}
       </Panel>
 
       {isCoach && <NewOpening teamId={id} onDone={load} />}
@@ -171,12 +195,37 @@ export default function TeamScreen() {
               {o.event_date ? (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                   <CalendarDays size={15} color={colors.inkSoft} />
-                  <Muted style={{ fontSize: 14 }}>{new Date(`${o.event_date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</Muted>
+                  <Muted style={{ fontSize: 14 }}>{new Date(`${o.event_date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}{o.event_time ? `, ${o.event_time}` : ""}</Muted>
                 </View>
               ) : null}
             </View>
             {o.positions.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{o.positions.map((p: string) => <PositionBox key={p} p={p} size="sm" />)}</View>}
             {o.details ? <Text style={s.body}>{o.details}</Text> : null}
+            {o.location ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><MapPin size={15} color={colors.inkSoft} /><Muted style={{ fontSize: 14 }}>{o.location}</Muted></View> : null}
+            {o.kind === "tryout" && (counts[o.id] ?? 0) > 0 ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Users size={15} color={colors.inkSoft} /><Muted style={{ fontSize: 14 }}>{counts[o.id]} going</Muted></View> : null}
+            {o.kind === "tryout" && o.is_open && o.event_date ? (
+              <Pressable onPress={() => Linking.openURL(`${WEB_URL}/api/ics/${o.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <CalendarPlus size={15} color={colors.kit} /><Text style={[s.semi, { color: colors.kit, fontSize: 14 }]}>Add to calendar</Text>
+              </Pressable>
+            ) : null}
+            {o.kind === "tryout" && o.is_open && !isCoach && me && myAthletes.length > 0 ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {myAthletes.map((a) => {
+                  const going = rsvps.some((r) => r.opening_id === o.id && r.athlete_id === a.id);
+                  return (
+                    <Button key={a.id} title={going ? `${athleteName(a)} is going ✓` : `${athleteName(a)} is going`} variant={going ? "primary" : "ghost"}
+                      onPress={async () => {
+                        if (going) await supabase.from("rsvps").delete().eq("opening_id", o.id).eq("athlete_id", a.id);
+                        else await supabase.from("rsvps").insert({ opening_id: o.id, athlete_id: a.id, sender_id: me });
+                        load();
+                      }} />
+                  );
+                })}
+              </View>
+            ) : null}
+            {isCoach && o.kind === "tryout" && rsvps.some((r) => r.opening_id === o.id) ? (
+              <Muted style={{ fontSize: 14 }}>Going: {rsvps.filter((r) => r.opening_id === o.id).map((r) => athleteName(r.athlete)).join(", ")}</Muted>
+            ) : null}
 
             {isCoach && o.is_open && (
               <Pressable onPress={async () => { await supabase.from("openings").update({ is_open: false }).eq("id", o.id); load(); }}>

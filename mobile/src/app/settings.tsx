@@ -6,7 +6,7 @@ import { Alert, Linking, Pressable, Switch, Text, View } from "react-native";
 import { Button, Field, Heading, Muted, Panel, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, SUPPORT_EMAIL, WEB_URL } from "@/lib/constants";
-import { api, supabase } from "@/lib/supabase";
+import { api, friendlyError, supabase } from "@/lib/supabase";
 
 function Row({ icon: Icon, label, onPress, first }: { icon: LucideIcon; label: string; onPress: () => void; first?: boolean }) {
   return (
@@ -19,10 +19,13 @@ function Row({ icon: Icon, label, onPress, first }: { icon: LucideIcon; label: s
 }
 
 export default function Settings() {
-  const { session, profile } = useAuth();
+  const { session, profile, refreshProfile } = useAuth();
   const [blocked, setBlocked] = useState<{ blocked_id: string; name: string }[]>([]);
   const [confirm, setConfirm] = useState("");
   const [emailOn, setEmailOn] = useState(true);
+  const [name, setName] = useState(profile?.display_name ?? "");
+  const [town, setTown] = useState(profile?.town ?? "");
+  const [savingName, setSavingName] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const loadBlocks = useCallback(async () => {
@@ -80,6 +83,17 @@ export default function Settings() {
 
       {session && (
         <>
+          <Panel style={{ padding: 14, gap: 10 }}>
+            <Field label="Your name" value={name} onChangeText={setName} maxLength={60} />
+            <Field label="Town" value={town} onChangeText={setTown} maxLength={80} />
+            <Button title="Save" variant="ghost" loading={savingName} disabled={!name.trim()} onPress={async () => {
+              setSavingName(true);
+              const { error } = await supabase.from("profiles").update({ display_name: name.trim(), town: town.trim() || null }).eq("id", session.user.id);
+              setSavingName(false);
+              if (error) Alert.alert("Couldn't save", friendlyError(error, "Try again."));
+              else { await refreshProfile(); Alert.alert("Saved"); }
+            }} />
+          </Panel>
           <Panel>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
               <View style={{ flex: 1 }}>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile, signClipUrls } from "@/lib/supabase/server";
-import { adminBan, adminDeleteComment, adminDeletePost, adminResolveReport, adminSetPostHidden, adminVerifyCoach } from "@/app/actions";
+import { adminBan, adminDeleteComment, adminDeletePost, adminResolveReport, adminSetPostHidden, adminVerifyCoach, createChallenge } from "@/app/actions";
 import { athleteName } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +81,15 @@ export default async function AdminPage() {
           </div>
         );
       })}
+
+      <h2 className="display-md pt-4">Weekly challenge</h2>
+      <form action={createChallenge} className="panel grid gap-3 p-4 sm:grid-cols-2">
+        <label className="block sm:col-span-2"><span className="label">Title</span><input name="title" required maxLength={80} placeholder="Juggling week" className="input" /></label>
+        <label className="block sm:col-span-2"><span className="label">Description</span><textarea name="description" maxLength={500} rows={2} placeholder="Most juggles in a row. Ball can't touch the ground!" className="input" /></label>
+        <label className="block"><span className="label">Starts</span><input type="date" name="starts_on" required className="input" /></label>
+        <label className="block"><span className="label">Ends</span><input type="date" name="ends_on" required className="input" /></label>
+        <button className="btn sm:col-span-2">Create challenge</button>
+      </form>
 
       <h2 className="display-md pt-4">Clubs families want on Pitchside</h2>
       <p className="text-sm text-ink-soft">From the &ldquo;Bring this club to Pitchside&rdquo; button in AI Match. Pitch the top ones first.</p>

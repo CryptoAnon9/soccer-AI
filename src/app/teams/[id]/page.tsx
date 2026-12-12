@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, Clock, MapPin, Trophy, Wallet } from "lucide-react";
+import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, Pencil, Trophy, Users, Wallet } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
-import { closeOpening, createOpening, replyInterest, sendInterest } from "@/app/actions";
+import { closeOpening, createOpening, replyInterest, sendInterest, toggleRsvp } from "@/app/actions";
 import { ageGroup, athleteName, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefine
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, user, profile } = await getSessionProfile();
-  const { data: team } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified)").eq("id", id).maybeSingle();
+  const { data: team } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified), club:clubs(id, name, logo_url)").eq("id", id).maybeSingle();
   if (!team) notFound();
   const isCoach = user?.id === team.coach_id;
 
@@ -30,6 +30,14 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const { data: myAthletes } = user && profile?.role !== "coach"
     ? await supabase.from("athletes").select("id, first_name, last_initial").eq("owner_id", user.id)
     : { data: [] };
+  const tryoutIds = (openings ?? []).filter((o) => o.kind === "tryout").map((o) => o.id);
+  const [{ data: rsvps }, counts] = await Promise.all([
+    tryoutIds.length && user
+      ? supabase.from("rsvps").select("opening_id, athlete_id, sender_id, athlete:athletes(first_name, last_initial)").in("opening_id", tryoutIds)
+      : Promise.resolve({ data: [] as never[] }),
+    Promise.all(tryoutIds.map(async (oid) => [oid, (await supabase.rpc("rsvp_count", { o: oid })).data as number] as const)),
+  ]);
+  const rsvpCount = new Map(counts);
 
   const facts = [
     { icon: MapPin, text: team.town },
@@ -47,7 +55,12 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             <span className="mt-1 text-xs font-semibold text-white/70">{GENDER[team.gender]} {team.birth_year}</span>
           </div>
           <div className="min-w-0 self-center">
-            <p className="font-semibold text-ink-soft">{team.club_name}</p>
+            {team.club ? (
+              <Link href={`/clubs/${team.club.id}`} className="inline-flex items-center gap-2 font-semibold text-ink-soft hover:text-kit">
+                {team.club.logo_url && <img src={team.club.logo_url} alt="" className="h-6 w-6 rounded-md object-cover" />}
+                {team.club.name}
+              </Link>
+            ) : <p className="font-semibold text-ink-soft">{team.club_name}</p>}
             <h1 className="display-lg break-words">{team.team_name}</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
               <span className="chip-kit">{LEVEL_LABEL[team.level]}</span>
@@ -64,6 +77,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           ))}
         </div>
         {team.description && <p className="whitespace-pre-line border-t border-line p-5 text-[15px] leading-relaxed sm:p-6">{team.description}</p>}
+        {isCoach && (
+          <div className="border-t border-line px-5 py-3 sm:px-6"><Link href={`/teams/${id}/edit`} className="inline-flex items-center gap-2 text-sm font-semibold text-kit"><Pencil size={15} /> Edit team</Link></div>
+        )}
         {!team.coach?.coach_verified && (
           <p className="border-t border-line px-5 py-3 text-xs text-ink-soft sm:px-6">This coach hasn&apos;t been verified yet. Verified coaches have confirmed club affiliation and SafeSport certification.</p>
         )}
@@ -79,6 +95,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               </select>
             </label>
             <label><span className="label">Date (optional)</span><input type="date" name="event_date" className="input" /></label>
+            <label><span className="label">Time (optional)</span><input name="event_time" maxLength={20} placeholder="6:00 PM" className="input" /></label>
+            <label><span className="label">Location (optional)</span><input name="location" maxLength={160} placeholder="Gateway Park, Field 2" className="input" /></label>
           </div>
           <fieldset>
             <legend className="label">Positions needed</legend>
@@ -106,7 +124,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               <div className="space-y-2 p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={o.is_open ? "chip-yellow" : "chip"}>{OPENING_KIND_LABEL[o.kind]}{o.is_open ? "" : " · closed"}</span>
-                  {o.event_date && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><CalendarDays size={15} /> {fmt(o.event_date)}</span>}
+                  {o.event_date && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><CalendarDays size={15} /> {fmt(o.event_date)}{o.event_time ? `, ${o.event_time}` : ""}</span>}
+                  {o.location && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><MapPin size={15} /> {o.location}</span>}
+                  {o.kind === "tryout" && (rsvpCount.get(o.id) ?? 0) > 0 && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><Users size={15} /> {rsvpCount.get(o.id)} going</span>}
                   {isCoach && o.is_open && (
                     <form action={closeOpening.bind(null, o.id, id)} className="ml-auto"><button className="text-sm font-semibold text-ink-soft hover:text-ink">Close opening</button></form>
                   )}
@@ -115,6 +135,28 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                   <div className="flex flex-wrap gap-1.5">{o.positions.map((p: string) => <span key={p} className="num grid h-8 min-w-10 place-items-center rounded-md border-2 border-ink px-1.5 text-base">{p}</span>)}</div>
                 )}
                 {o.details && <p className="whitespace-pre-line text-[15px]">{o.details}</p>}
+                {o.kind === "tryout" && o.is_open && o.event_date && (
+                  <a href={`/api/ics/${o.id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-kit"><CalendarPlus size={15} /> Add to calendar</a>
+                )}
+                {o.kind === "tryout" && o.is_open && !isCoach && user && (myAthletes?.length ?? 0) > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {myAthletes!.map((a) => {
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      const going = (rsvps ?? []).some((r: any) => r.opening_id === o.id && r.athlete_id === a.id);
+                      return (
+                        <form key={a.id} action={toggleRsvp.bind(null, o.id, id, a.id, !going)}>
+                          <button className={going ? "btn" : "btn-ghost"}>{going ? `${athleteName(a)} is going ✓` : `${athleteName(a)} is going`}</button>
+                        </form>
+                      );
+                    })}
+                  </div>
+                )}
+                {isCoach && o.kind === "tryout" && (rsvps ?? []).filter((r: { opening_id: string }) => r.opening_id === o.id).length > 0 && (
+                  <p className="text-sm text-ink-soft">
+                    Going: {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                    {(rsvps ?? []).filter((r: any) => r.opening_id === o.id).map((r: any) => athleteName(r.athlete)).join(", ")}
+                  </p>
+                )}
               </div>
 
               {isCoach && forThis.length > 0 && (

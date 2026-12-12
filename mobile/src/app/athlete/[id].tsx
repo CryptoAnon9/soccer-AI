@@ -2,7 +2,9 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router
 import { useCallback, useState } from "react";
 import { Alert, Dimensions, Pressable, Share, Switch, Text, View } from "react-native";
 import ClipView from "@/components/ClipView";
-import { Check, Flag, Play, Plus, Share2, UserPlus } from "lucide-react-native";
+import { Check, Flag, Pencil, Pin, Play, Plus, Share2, UserPlus } from "lucide-react-native";
+import CareerSection, { type Season } from "@/components/CareerSection";
+import EndorseSection from "@/components/EndorseSection";
 import PlayerSticker from "@/components/PlayerSticker";
 import { Button, Muted, Panel, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -16,13 +18,17 @@ type Any = any;
 
 export default function AthleteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const me = session?.user.id ?? null;
   const [a, setA] = useState<Any | null | undefined>(undefined);
   const [clips, setClips] = useState<Clip[]>([]);
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [seasons, setSeasons] = useState<Season[]>([]);
+  const [bySkill, setBySkill] = useState<[string, string[]][]>([]);
+  const [mySkills, setMySkills] = useState<string[]>([]);
+  const [shortlisted, setShortlisted] = useState(false);
   const clipHeight = Math.round(Dimensions.get("window").height * 0.7);
 
   const load = useCallback(async () => {
@@ -37,6 +43,18 @@ export default function AthleteScreen() {
     setFollowers(count ?? 0);
     setFollowing(!!mine.data);
     setClips(cs);
+    const [{ data: hist }, { data: ends }, sl] = await Promise.all([
+      supabase.from("athlete_history").select("id, season, team_name, club, level, honors").eq("athlete_id", id).order("season", { ascending: false }),
+      supabase.from("endorsements").select("skill, coach_id, coach:profiles!endorsements_coach_id_fkey(display_name)").eq("athlete_id", id),
+      me ? supabase.from("shortlists").select("athlete_id").eq("coach_id", me).eq("athlete_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    setSeasons((hist ?? []) as Season[]);
+    const m = new Map<string, string[]>();
+     
+    (ends ?? []).forEach((e: any) => m.set(e.skill, [...(m.get(e.skill) ?? []), e.coach?.display_name ?? "Coach"]));
+    setBySkill([...m.entries()].sort((x, y) => y[1].length - x[1].length));
+    setMySkills((ends ?? []).filter((e) => e.coach_id === me).map((e) => e.skill as string));
+    setShortlisted(!!sl.data);
   }, [id, me]);
   useFocusEffect(useCallback(() => { load(); return () => setPlaying(null); }, [load]));
 
@@ -66,6 +84,11 @@ export default function AthleteScreen() {
         <View style={{ alignItems: "center" }}><Text style={{ fontFamily: fonts.displayBlack, fontSize: 30, color: colors.ink }}>{followers}</Text><Muted style={{ fontSize: 13 }}>followers</Muted></View>
       </View>
       {a.bio ? <Text style={[s.body, { textAlign: "center" }]}>{a.bio}</Text> : null}
+      <EndorseSection
+        key={`${mySkills.join()}-${shortlisted}`}
+        athleteId={id} me={me} isCoach={profile?.role === "coach"} isVerified={!!profile?.coach_verified} isOwner={isOwner}
+        bySkill={bySkill} mine={mySkills} shortlisted={shortlisted} onChange={load}
+      />
       <Pressable onPress={() => { const url = `${WEB_URL}/athletes/${id}`; Share.share({ message: `${athleteName(a)} on Pitchside: ${url}`, url }); }}
         style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", padding: 6 }} accessibilityRole="button">
         <Share2 size={18} color={colors.kit} />
@@ -74,6 +97,7 @@ export default function AthleteScreen() {
       {isOwner ? (
         <View style={{ gap: 10 }}>
           <Button title="Post a clip" icon={Plus} onPress={() => router.push("/post")} />
+          <Button title="Edit player card" icon={Pencil} variant="ghost" onPress={() => router.push(`/athlete-edit/${id}`)} />
           <Panel>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 }}>
               <Text style={[s.semi, { fontSize: 16 }]}>Looking for a team</Text>
@@ -99,9 +123,29 @@ export default function AthleteScreen() {
           )}
         </View>
       )}
+      <CareerSection athleteId={id} seasons={seasons} isOwner={isOwner} onChange={load} />
       {clips.length === 0 && <Muted style={{ textAlign: "center", marginTop: 12 }}>{isOwner ? "Post a highlight and it shows up here and in the feed." : "No clips yet."}</Muted>}
-      {clips.map((c) => (
-        <View key={c.id} style={{ borderRadius: 20, overflow: "hidden", marginTop: 6 }}>
+      {[...clips].sort((x, y) => (y.id === a.featured_post_id ? 1 : 0) - (x.id === a.featured_post_id ? 1 : 0)).map((c) => (
+        <View key={c.id} style={{ gap: 6, marginTop: 6 }}>
+        {(c.id === a.featured_post_id || isOwner) && (
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            {c.id === a.featured_post_id ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.yellow, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 }}>
+                <Pin size={12} color={colors.ink} /><Text style={{ fontFamily: fonts.bold, fontSize: 12, color: colors.ink }}>Pinned</Text>
+              </View>
+            ) : <View />}
+            {isOwner && (
+              <Pressable hitSlop={8} onPress={async () => {
+                const next = c.id === a.featured_post_id ? null : c.id;
+                setA({ ...a, featured_post_id: next });
+                await supabase.from("athletes").update({ featured_post_id: next }).eq("id", id);
+              }}>
+                <Text style={[s.semi, { color: colors.inkSoft, fontSize: 14 }]}>{c.id === a.featured_post_id ? "Unpin" : "Pin to top"}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        <View style={{ borderRadius: 20, overflow: "hidden" }}>
           <ClipView
             clip={c}
             me={me}
@@ -114,6 +158,7 @@ export default function AthleteScreen() {
               <Play size={34} color="#fff" fill="#fff" />
             </Pressable>
           )}
+        </View>
         </View>
       ))}
     </Screen>

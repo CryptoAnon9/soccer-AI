@@ -1,17 +1,23 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Pencil, Pin, Trash2 } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { fetchClips } from "@/lib/clips";
 import ClipCard from "@/components/ClipCard";
 import AthleteControls from "@/components/AthleteControls";
 import PlayerSticker from "@/components/PlayerSticker";
 import ShareButton from "@/components/ShareButton";
-import { athleteName } from "@/lib/constants";
+import { athleteName, LEVELS, LEVEL_LABEL, SKILLS } from "@/lib/constants";
+import EndorsePanel from "@/components/EndorsePanel";
+import ShortlistButton from "@/components/ShortlistButton";
+import { addHistory, deleteHistory, pinPost } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AthletePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AthletePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
-  const { supabase, user } = await getSessionProfile();
+  const { error } = await searchParams;
+  const { supabase, user, profile } = await getSessionProfile();
   const { data: a } = await supabase.from("athletes").select("*").eq("id", id).maybeSingle();
   if (!a) notFound();
 
@@ -23,6 +29,19 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
     fetchClips(supabase, user?.id ?? null, { athleteId: id }),
   ]);
   const isOwner = user?.id === a.owner_id;
+  const isCoach = profile?.role === "coach";
+  const [{ data: history }, { data: endorsements }, { data: saved }] = await Promise.all([
+    supabase.from("athlete_history").select("*").eq("athlete_id", id).order("season", { ascending: false }),
+    supabase.from("endorsements").select("skill, coach_id, coach:profiles!endorsements_coach_id_fkey(display_name)").eq("athlete_id", id),
+    isCoach && user ? supabase.from("shortlists").select("athlete_id").eq("coach_id", user.id).eq("athlete_id", id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  // group endorsements by skill
+  const bySkill = new Map<string, string[]>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (endorsements ?? []).forEach((e: any) => bySkill.set(e.skill, [...(bySkill.get(e.skill) ?? []), e.coach?.display_name ?? "Coach"]));
+  const myEndorsements = (endorsements ?? []).filter((e) => e.coach_id === user?.id).map((e) => e.skill as string);
+  const pinned = clips.find((c) => c.id === a.featured_post_id);
+  const ordered = pinned ? [pinned, ...clips.filter((c) => c.id !== pinned.id)] : clips;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -34,6 +53,23 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
             <p><span className="num block text-3xl leading-none">{followers ?? 0}</span><span className="text-sm text-ink-soft">followers</span></p>
           </div>
           {a.bio && <p className="text-center text-[15px]">{a.bio}</p>}
+          {bySkill.size > 0 && (
+            <div className="space-y-2">
+              <p className="text-center text-sm font-semibold text-ink-soft">Endorsed by coaches</p>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {[...bySkill.entries()].sort((x, y) => y[1].length - x[1].length).map(([k, names]) => (
+                  <span key={k} title={names.join(", ")} className="chip-kit">{SKILLS[k] ?? k}{names.length > 1 ? ` ×${names.length}` : ""}</span>
+                ))}
+              </div>
+            </div>
+          )}
+          {isCoach && !isOwner && (
+            <div className="space-y-2">
+              <ShortlistButton athleteId={id} saved={!!saved} />
+              {profile?.coach_verified && <EndorsePanel athleteId={id} mine={myEndorsements} />}
+            </div>
+          )}
+          {isOwner && <Link href={`/athletes/${id}/edit`} className="btn-ghost w-full"><Pencil size={16} /> Edit player card</Link>}
           <div className="flex justify-center"><ShareButton variant="button" path={`/athletes/${id}`} title={`${athleteName(a)} on Pitchside`} /></div>
           <AthleteControls
             athleteId={id}
@@ -47,13 +83,62 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
         </div>
       </aside>
       <section aria-label="Clips" className="space-y-12">
+        {error && <p className="notice-red mx-auto max-w-[460px]">{error}</p>}
+        <div className="mx-auto max-w-[460px] space-y-3">
+          <h2 className="display-md">Career</h2>
+          {history?.length ? (
+            <ol className="panel overflow-hidden">
+              {history.map((h) => (
+                <li key={h.id} className="row flex items-start gap-4 p-4">
+                  <span className="num w-20 shrink-0 text-lg leading-tight">{h.season}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{h.club ? `${h.club} ` : ""}{h.team_name}</span>
+                    <span className="text-sm text-ink-soft">{h.level ? (LEVEL_LABEL[h.level] ?? "").replace(/ \(.*\)/, "") : ""}{h.honors ? `${h.level ? " · " : ""}${h.honors}` : ""}</span>
+                  </span>
+                  {isOwner && <form action={deleteHistory.bind(null, id, h.id)}><button className="icon-btn h-8 w-8" aria-label="Remove season"><Trash2 size={16} /></button></form>}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-sm text-ink-soft">{isOwner ? "Add past teams and honors. Coaches and recruiters look for this." : "No seasons added yet."}</p>
+          )}
+          {isOwner && (
+            <details className="panel p-4">
+              <summary className="cursor-pointer font-semibold text-kit">Add a season</summary>
+              <form action={addHistory.bind(null, id)} className="mt-3 grid grid-cols-2 gap-3">
+                <label className="block"><span className="label">Season</span><input name="season" required placeholder="2025-26" className="input" /></label>
+                <label className="block"><span className="label">Level</span>
+                  <select name="level" className="input"><option value="">Pick one</option>{LEVELS.map((l) => <option key={l} value={l}>{(LEVEL_LABEL[l] ?? l).replace(/ \(.*\)/, "")}</option>)}</select>
+                </label>
+                <label className="col-span-2 block"><span className="label">Team</span><input name="team_name" required placeholder="2014 Girls Blue" className="input" /></label>
+                <label className="col-span-2 block"><span className="label">Club</span><input name="club" placeholder="South Huntington SC" className="input" /></label>
+                <label className="col-span-2 block"><span className="label">Honors (optional)</span><input name="honors" maxLength={200} placeholder="League champions, team captain" className="input" /></label>
+                <button className="btn col-span-2">Add season</button>
+              </form>
+            </details>
+          )}
+        </div>
         {clips.length === 0 ? (
           <div className="panel mx-auto max-w-[460px] px-6 py-14 text-center">
             <p className="display-sm">No clips yet</p>
             <p className="mt-1 text-ink-soft">{isOwner ? "Post a highlight and it shows up here and in the feed." : "Highlights will show up here."}</p>
           </div>
         ) : (
-          clips.map((c) => <ClipCard key={c.id} clip={c} me={user?.id ?? null} />)
+          ordered.map((c) => (
+            <div key={c.id} className="space-y-2">
+              {(c.id === pinned?.id || isOwner) && (
+                <div className="mx-auto flex max-w-[460px] items-center justify-between text-sm">
+                  {c.id === pinned?.id ? <span className="chip-yellow"><Pin size={12} /> Pinned</span> : <span />}
+                  {isOwner && (
+                    <form action={pinPost.bind(null, id, c.id === pinned?.id ? null : c.id)}>
+                      <button className="font-semibold text-ink-soft hover:text-ink">{c.id === pinned?.id ? "Unpin" : "Pin to top"}</button>
+                    </form>
+                  )}
+                </div>
+              )}
+              <ClipCard clip={c} me={user?.id ?? null} />
+            </div>
+          ))
         )}
       </section>
     </div>

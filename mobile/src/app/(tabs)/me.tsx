@@ -1,11 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
-import { ChevronRight, Plus, Settings as SettingsIcon } from "lucide-react-native";
+import * as WebBrowser from "expo-web-browser";
+import { Bookmark, ChevronRight, Plus, Settings as SettingsIcon, Shield, Trophy, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import PlayerSticker from "@/components/PlayerSticker";
 import { Button, Heading, Muted, Notice, Panel, Screen, Title, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, OPENING_KIND_LABEL } from "@/lib/constants";
+import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, OPENING_KIND_LABEL, WEB_URL } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 
  
@@ -48,6 +49,20 @@ export default function Me() {
     }
   }, [session, profile]));
 
+  const linkRow = (Icon: LucideIcon, label: string, onPress: () => void, first = false) => (
+    <Pressable key={label} onPress={onPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: pressed ? colors.field : colors.paper }, !first && s.row]}>
+      <Icon size={20} color={colors.inkSoft} />
+      <Text style={[s.semi, { flex: 1, fontSize: 16 }]}>{label}</Text>
+      <ChevronRight size={20} color={colors.inkSoft} />
+    </Pressable>
+  );
+  const moreLinks = (
+    <Panel style={{ marginTop: 8 }}>
+      {profile?.role === "coach" ? linkRow(Bookmark, "Your shortlist", () => router.push("/shortlist"), true) : null}
+      {linkRow(Shield, "Clubs", () => WebBrowser.openBrowserAsync(`${WEB_URL}/clubs`), profile?.role !== "coach")}
+      {linkRow(Trophy, "Weekly challenges", () => WebBrowser.openBrowserAsync(`${WEB_URL}/challenges`))}
+    </Panel>
+  );
   const settingsLink = (
     <Pressable onPress={() => router.push("/settings")} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: pressed ? colors.field : colors.paper, borderRadius: 18, borderWidth: 1, borderColor: colors.line, marginTop: 8 }]}>
       <SettingsIcon size={20} color={colors.inkSoft} />
@@ -130,6 +145,7 @@ export default function Me() {
           )}
         </>
       )}
+      {moreLinks}
       {settingsLink}
     </Screen>
   );

@@ -2,7 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
-import { ChevronRight, Globe, Image as ImageIcon, Lock, Video } from "lucide-react-native";
+import { ChevronRight, Globe, Image as ImageIcon, Lock, Trophy, Video } from "lucide-react-native";
 import { Button, Choice, Field, Muted, Panel, Screen, Title, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors } from "@/lib/constants";
@@ -23,8 +23,13 @@ export default function Post() {
   const [isPrivate, setIsPrivate] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [edits, setEdits] = useState<ClipEdits>(NO_EDITS);
+  const [challenge, setChallenge] = useState<{ id: string; title: string } | null>(null);
+  const [inChallenge, setInChallenge] = useState(false);
 
   useFocusEffect(useCallback(() => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+    supabase.from("challenges").select("id, title").lte("starts_on", today).gte("ends_on", today).order("starts_on", { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => setChallenge(data ?? null));
     if (!session) return;
     if (profile?.role === "coach") {
       supabase.from("teams").select("id, club_name, team_name").eq("coach_id", session.user.id).then(({ data }) => setTeams(data ?? []));
@@ -95,6 +100,7 @@ export default function Post() {
     if (len > MAX_CLIP_SECONDS + 0.05) return Alert.alert("Too long", `Trim your clip to ${MAX_CLIP_SECONDS} seconds or less in the Trim tab.`);
     const res = await uploadClip({
       edits,
+      challengeId: inChallenge && challenge ? challenge.id : null,
       userId: session.user.id, athleteId, uri: video.uri, mimeType: video.mimeType, durationMs: video.durationMs, caption: caption.trim(), isPrivate, onStatus: setStatus,
     });
     setStatus(null);
@@ -124,6 +130,13 @@ export default function Post() {
       )}
       <Muted style={{ fontSize: 14 }}>Up to {MAX_CLIP_SECONDS} seconds after trimming. Avoid showing school names, home addresses or other kids up close.</Muted>
       <Field label="Caption" value={caption} onChangeText={setCaption} maxLength={500} multiline placeholder="Weak-foot finish against Massapequa" />
+      {challenge && (
+        <Pressable onPress={() => setInChallenge(!inChallenge)} accessibilityRole="checkbox" accessibilityState={{ checked: inChallenge }}
+          style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: inChallenge ? colors.yellow : colors.yellowWash }}>
+          <Trophy size={20} color={colors.ink} />
+          <Text style={[s.body, { flex: 1, fontSize: 15 }]}>{inChallenge ? "Entered in " : "Enter this week's challenge: "}<Text style={s.bold}>{challenge.title}</Text></Text>
+        </Pressable>
+      )}
       <View style={{ gap: 8 }}>
         <Text style={s.label}>Who can see it</Text>
         <View style={{ flexDirection: "row", gap: 8 }}>

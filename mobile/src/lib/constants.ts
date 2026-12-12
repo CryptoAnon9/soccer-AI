@@ -63,3 +63,9 @@ export const fonts = {
 
 export const GENDER_LABEL: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
 export const shortLevel = (l: string) => (LEVEL_LABEL[l] ?? l).replace(/ \(.*\)/, "");
+
+export const SKILLS: Record<string, string> = {
+  first_touch: "First touch", vision: "Vision", work_rate: "Work rate", leadership: "Leader", finishing: "Finishing",
+  defending: "Defending", speed: "Speed", dribbling: "Dribbling", passing: "Passing", shot_stopping: "Shot stopping",
+  coachable: "Coachable", teammate: "Great teammate",
+};

@@ -25,7 +25,7 @@ async function extractFrames(uri: string, durationMs: number): Promise<string[]>
 }
 
 export async function uploadClip(opts: {
-  userId: string; athleteId: string; uri: string; mimeType?: string | null; durationMs: number; caption: string; isPrivate: boolean; edits: ClipEdits;
+  userId: string; athleteId: string; uri: string; mimeType?: string | null; durationMs: number; caption: string; isPrivate: boolean; edits: ClipEdits; challengeId?: string | null;
   onStatus: (s: string) => void;
 }): Promise<{ error?: string }> {
   opts.onStatus("Preparing…");
@@ -42,7 +42,7 @@ export async function uploadClip(opts: {
 
   opts.onStatus("Running safety check…");
   const res = await api<{ error?: string }>("/api/posts", {
-    athleteId: opts.athleteId, videoPath: path, caption: opts.caption, visibility: opts.isPrivate ? "private" : "public", frames, edits: opts.edits,
+    athleteId: opts.athleteId, videoPath: path, caption: opts.caption, visibility: opts.isPrivate ? "private" : "public", frames, edits: opts.edits, challengeId: opts.challengeId ?? null,
   });
   return res.error ? { error: res.error } : {};
 }

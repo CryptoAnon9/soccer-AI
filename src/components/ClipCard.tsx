@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send } from "lucide-react";
+import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil } from "lucide-react";
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
 import ClipPlayer from "@/components/ClipPlayer";
@@ -75,6 +75,7 @@ export default function ClipCard({ clip, me }: { clip: Clip; me: string | null }
   };
 
   const ownerMenu = [
+    { label: "Edit clip", icon: Pencil, onClick: () => { window.location.href = `/clips/${clip.id}/edit`; } },
     {
       label: visibility === "public" ? "Make private" : "Make public",
       icon: visibility === "public" ? Lock : Globe,

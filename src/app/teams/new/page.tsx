@@ -7,17 +7,28 @@ export const dynamic = "force-dynamic";
 const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
 
 export default async function NewTeam() {
-  const { user, profile } = await getSessionProfile();
+  const { supabase, user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
   if (!profile) redirect("/onboarding");
   if (profile.role !== "coach") redirect("/upload");
   const thisYear = new Date().getFullYear();
+  const [{ data: owned }, { data: member }] = await Promise.all([
+    supabase.from("clubs").select("id, name").eq("owner_id", user!.id),
+    supabase.from("club_members").select("club:clubs(id, name)").eq("user_id", user!.id).eq("status", "active"),
+  ]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const clubs = [...(owned ?? []), ...((member ?? []).map((m: any) => m.club).filter(Boolean))] as { id: string; name: string }[];
 
   return (
     <div className="mx-auto max-w-lg">
       <h1 className="display-lg">Add a team</h1>
       <p className="mt-2 text-ink-soft">After this you can post open spots, tryouts and guest-player calls.</p>
       <form action={createTeam} className="mt-6 space-y-5">
+        {clubs.length > 0 && (
+          <label className="block"><span className="label">Club page</span>
+            <select name="club_id" className="input"><option value="">Don&apos;t link to a club page</option>{clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          </label>
+        )}
         <label className="block"><span className="label">Club</span><input name="club_name" required placeholder="South Huntington SC" className="input" /></label>
         <label className="block"><span className="label">Team name</span><input name="team_name" required placeholder="2014 Boys Blue" className="input" /></label>
         <div className="grid grid-cols-3 gap-3">

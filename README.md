@@ -30,7 +30,7 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 ## Setup
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`.
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`, `0007_activity_and_quiet_hours.sql`, `0008_profiles_clubs_events.sql`.
 3. `cp .env.example .env.local` and fill in your Supabase URL, anon key, service-role key, and Anthropic API key.
 4. In Supabase → Authentication → URL Configuration, set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback` as a redirect URL.
 5. Run:
@@ -41,6 +41,18 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 6. Make yourself admin: `update profiles set is_admin = true where id = '<your user id>';`
 
 Deploy: push to GitHub, import the repo in Vercel, and add the same env vars.
+
+## Social features (v0.5)
+- **Activity inbox** (`/activity`): likes, comments, follows, interest, invites, endorsements, RSVPs and club announcements, written by database triggers; unread badge
+- **Quiet hours**: no push notifications to player (13–17) accounts midnight–6am New York time (NY SAFE for Kids Act); the inbox still records them
+- **Sharing**: `/clips/[id]` and player pages with a branded link-preview image (no video frames, so no kids' faces in previews)
+- **Search** (`/search`) and an **Everyone / Following** feed switch, both newest-first (no personalized algorithm for minors)
+- **Player résumé**: past seasons and honors, plus a pinned clip
+- **Coach tools**: private shortlist; verified coaches can endorse skills
+- **Club pages** (`/clubs`): logo (AI-checked), teams, coaches (owner approves join requests), followers, announcements
+- **Tryouts**: time and location, RSVP ("is going"), add-to-calendar (`/api/ics/[id]`), reminder the day before via `pg_cron`
+- **Weekly challenges**: admins create them in `/admin`; families tag clips to enter
+- **Editing**: player cards, teams, clips (caption, look, speed, label, privacy) and your name/town
 
 ## Clip editor (v0.4)
 - Trim, six looks (Original, Floodlights, Golden hour, Night game, Retro, Spotlight), slow-mo, and a text label with presets

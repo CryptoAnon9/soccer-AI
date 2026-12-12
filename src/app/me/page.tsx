@@ -49,7 +49,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
             <p className="text-ink-soft">Add your first team, then post open spots and tryouts.</p>
           )}
         </section>
-        <Settings userId={user.id} isAdmin={profile.is_admin} askConfirm={!!confirm} />
+        <Settings userId={user.id} isAdmin={profile.is_admin} isCoach={profile.role === "coach"} askConfirm={!!confirm} />
       </div>
     );
   }

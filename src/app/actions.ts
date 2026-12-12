@@ -149,6 +149,7 @@ export async function createTeam(fd: FormData) {
       practice_schedule: str(fd, "practice_schedule") || null,
       annual_cost: str(fd, "annual_cost") || null,
       description: str(fd, "description") || null,
+      club_id: str(fd, "club_id") || null,
     })
     .select("id")
     .single();
@@ -164,6 +165,8 @@ export async function createOpening(teamId: string, fd: FormData) {
     positions: list(fd, "positions"),
     details: str(fd, "details") || null,
     event_date: str(fd, "event_date") || null,
+    event_time: str(fd, "event_time") || null,
+    location: str(fd, "location") || null,
   });
   if (error) throw new Error(error.message);
   revalidatePath(`/teams/${teamId}`);
@@ -288,4 +291,193 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+// ================= Round B =================
+function errMsg(error: { code?: string; message?: string } | null, fallback: string) {
+  if (!error) return undefined;
+  return error.code === "P0001" ? error.message : fallback;
+}
+
+// ---------- résumé + pinned clip ----------
+export async function addHistory(athleteId: string, fd: FormData) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("athlete_history").insert({
+    athlete_id: athleteId,
+    season: str(fd, "season"),
+    team_name: str(fd, "team_name"),
+    club: str(fd, "club") || null,
+    level: str(fd, "level") || null,
+    honors: str(fd, "honors") || null,
+  });
+  if (error) redirect(`/athletes/${athleteId}?error=${encodeURIComponent(errMsg(error, "Couldn't add that season.")!)}`);
+  revalidatePath(`/athletes/${athleteId}`);
+}
+export async function deleteHistory(athleteId: string, id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("athlete_history").delete().eq("id", id);
+  revalidatePath(`/athletes/${athleteId}`);
+}
+export async function pinPost(athleteId: string, postId: string | null) {
+  const { supabase } = await requireUser();
+  await supabase.from("athletes").update({ featured_post_id: postId }).eq("id", athleteId);
+  revalidatePath(`/athletes/${athleteId}`);
+}
+
+// ---------- shortlist + endorsements ----------
+export async function toggleShortlist(athleteId: string, on: boolean, note?: string) {
+  const { supabase, user } = await requireUser();
+  if (on) await supabase.from("shortlists").upsert({ coach_id: user.id, athlete_id: athleteId, note: note?.slice(0, 300) || null });
+  else await supabase.from("shortlists").delete().eq("coach_id", user.id).eq("athlete_id", athleteId);
+  revalidatePath(`/athletes/${athleteId}`);
+  revalidatePath("/shortlist");
+}
+export async function setEndorsement(athleteId: string, skill: string, on: boolean) {
+  const { supabase, user } = await requireUser();
+  if (on) await supabase.from("endorsements").insert({ athlete_id: athleteId, coach_id: user.id, skill });
+  else await supabase.from("endorsements").delete().eq("athlete_id", athleteId).eq("coach_id", user.id).eq("skill", skill);
+  revalidatePath(`/athletes/${athleteId}`);
+}
+
+// ---------- editing ----------
+export async function updateAthlete(athleteId: string, fd: FormData) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("athletes").update({
+    first_name: str(fd, "first_name"),
+    last_initial: str(fd, "last_initial").slice(0, 1).toUpperCase(),
+    birth_year: Number(str(fd, "birth_year")),
+    gender: str(fd, "gender"),
+    positions: list(fd, "positions"),
+    level: str(fd, "level"),
+    town: str(fd, "town") || null,
+    bio: str(fd, "bio") || null,
+    looking_for_team: fd.get("looking_for_team") === "on",
+  }).eq("id", athleteId);
+  if (error) redirect(`/athletes/${athleteId}/edit?error=${encodeURIComponent(errMsg(error, "Couldn't save changes.")!)}`);
+  revalidatePath(`/athletes/${athleteId}`);
+  redirect(`/athletes/${athleteId}`);
+}
+export async function updateTeam(teamId: string, fd: FormData) {
+  const { supabase } = await requireUser();
+  const club = str(fd, "club_id");
+  const { error } = await supabase.from("teams").update({
+    club_name: str(fd, "club_name"),
+    team_name: str(fd, "team_name"),
+    birth_year: Number(str(fd, "birth_year")),
+    gender: str(fd, "gender"),
+    level: str(fd, "level"),
+    league: str(fd, "league") || null,
+    town: str(fd, "town"),
+    practice_schedule: str(fd, "practice_schedule") || null,
+    annual_cost: str(fd, "annual_cost") || null,
+    description: str(fd, "description") || null,
+    club_id: club || null,
+  }).eq("id", teamId);
+  if (error) redirect(`/teams/${teamId}/edit?error=${encodeURIComponent(errMsg(error, error.message)!)}`);
+  revalidatePath(`/teams/${teamId}`);
+  redirect(`/teams/${teamId}`);
+}
+export async function updatePost(postId: string, input: { caption: string; visibility: "public" | "private"; look: string; speed: number; labelText: string | null; labelPos: string }): Promise<{ error?: string }> {
+  const { supabase } = await requireUser();
+  const { sanitizeEdits } = await import("@/lib/edits");
+  const e = sanitizeEdits({ look: input.look as never, speed: input.speed as never, labelText: input.labelText, labelPos: input.labelPos as never });
+  const { error } = await supabase.from("posts").update({
+    caption: input.caption.slice(0, 500) || null,
+    visibility: input.visibility === "private" ? "private" : "public",
+    look: e.look, speed: e.speed, label_text: e.labelText ?? null, label_pos: e.labelPos,
+  }).eq("id", postId);
+  if (error) return { error: errMsg(error, "Couldn't save changes.") };
+  revalidatePath(`/clips/${postId}`);
+  return {};
+}
+export async function updateProfile(fd: FormData) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("profiles").update({ display_name: str(fd, "display_name"), town: str(fd, "town") || null }).eq("id", user.id);
+  if (error) redirect(`/me?error=${encodeURIComponent(errMsg(error, "Couldn't save your name.")!)}`);
+  revalidatePath("/", "layout");
+}
+
+// ---------- clubs ----------
+export async function createClub(fd: FormData) {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase.from("clubs").insert({
+    owner_id: user.id, name: str(fd, "name"), town: str(fd, "town") || null,
+    website: str(fd, "website") || null, description: str(fd, "description") || null,
+  }).select("id").single();
+  if (error) redirect(`/clubs/new?error=${encodeURIComponent(errMsg(error, "Couldn't create the club.")!)}`);
+  redirect(`/clubs/${data!.id}`);
+}
+export async function updateClub(clubId: string, fd: FormData) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("clubs").update({
+    name: str(fd, "name"), town: str(fd, "town") || null, website: str(fd, "website") || null, description: str(fd, "description") || null,
+  }).eq("id", clubId);
+  if (error) redirect(`/clubs/${clubId}/edit?error=${encodeURIComponent(errMsg(error, "Couldn't save changes.")!)}`);
+  revalidatePath(`/clubs/${clubId}`);
+  redirect(`/clubs/${clubId}`);
+}
+export async function uploadClubLogo(clubId: string, base64Jpeg: string): Promise<{ error?: string }> {
+  const { supabase } = await requireUser();
+  const { data: club } = await supabase.from("clubs").select("owner_id").eq("id", clubId).maybeSingle();
+  const { user } = await requireUser();
+  if (!club || club.owner_id !== user.id) return { error: "Only the club owner can change the logo." };
+  if (base64Jpeg.length > 900_000) return { error: "That image is too large." };
+  const { moderateClip } = await import("@/lib/moderation");
+  const verdict = await moderateClip({ caption: "Club logo", frames: [base64Jpeg] });
+  if (!verdict.allowed) return { error: verdict.reason || "That logo can't be used." };
+  const { serviceClient } = await import("@/lib/supabase/server");
+  const path = `${clubId}/${Date.now()}.jpg`;
+  const admin = serviceClient();
+  const { error } = await admin.storage.from("logos").upload(path, Buffer.from(base64Jpeg, "base64"), { contentType: "image/jpeg", upsert: true });
+  if (error) return { error: "Upload failed." };
+  const url = admin.storage.from("logos").getPublicUrl(path).data.publicUrl;
+  await supabase.from("clubs").update({ logo_url: url }).eq("id", clubId);
+  revalidatePath(`/clubs/${clubId}`);
+  return {};
+}
+export async function toggleClubFollow(clubId: string, on: boolean) {
+  const { supabase, user } = await requireUser();
+  if (on) await supabase.from("club_follows").insert({ user_id: user.id, club_id: clubId });
+  else await supabase.from("club_follows").delete().eq("user_id", user.id).eq("club_id", clubId);
+  revalidatePath(`/clubs/${clubId}`);
+}
+export async function requestClubJoin(clubId: string) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("club_members").insert({ club_id: clubId, user_id: user.id });
+  revalidatePath(`/clubs/${clubId}`);
+}
+export async function setClubMember(clubId: string, userId: string, approve: boolean) {
+  const { supabase } = await requireUser();
+  if (approve) await supabase.from("club_members").update({ status: "active" }).eq("club_id", clubId).eq("user_id", userId);
+  else await supabase.from("club_members").delete().eq("club_id", clubId).eq("user_id", userId);
+  revalidatePath(`/clubs/${clubId}`);
+}
+export async function postClubAnnouncement(clubId: string, fd: FormData) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("club_posts").insert({ club_id: clubId, author_id: user.id, body: str(fd, "body") });
+  if (error) redirect(`/clubs/${clubId}?error=${encodeURIComponent(errMsg(error, "Couldn't post that.")!)}`);
+  revalidatePath(`/clubs/${clubId}`);
+}
+export async function deleteClubAnnouncement(clubId: string, id: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("club_posts").delete().eq("id", id);
+  revalidatePath(`/clubs/${clubId}`);
+}
+
+// ---------- tryout RSVPs ----------
+export async function toggleRsvp(openingId: string, teamId: string, athleteId: string, on: boolean) {
+  const { supabase, user } = await requireUser();
+  if (on) await supabase.from("rsvps").insert({ opening_id: openingId, athlete_id: athleteId, sender_id: user.id });
+  else await supabase.from("rsvps").delete().eq("opening_id", openingId).eq("athlete_id", athleteId);
+  revalidatePath(`/teams/${teamId}`);
+}
+
+// ---------- challenges (admin) ----------
+export async function createChallenge(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("challenges").insert({
+    title: str(fd, "title"), description: str(fd, "description") || null, starts_on: str(fd, "starts_on"), ends_on: str(fd, "ends_on"),
+  });
+  revalidatePath("/admin");
+  revalidatePath("/challenges");
 }

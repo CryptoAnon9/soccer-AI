@@ -21,7 +21,7 @@ Everything Apple checks for is built. This is the order to do the rest. Steps ma
 ## Step by step
 
 ### 1. Backend (about 30 min)
-1. Supabase: create the project and run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`, in the SQL editor.
+1. Supabase: create the project and run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`, `0007_activity_and_quiet_hours.sql`, `0008_profiles_clubs_events.sql`, in the SQL editor.
 2. Database → Extensions: make sure **pg_net** is enabled (it sends push notifications).
 3. Upgrade to **Pro ($25/mo)** before real users arrive. Free projects pause after a week of inactivity, and Apple's reviewer can't test a paused backend.
 4. Deploy the website on Vercel with the env vars in `.env.example`. **The app needs the live site**: it hosts the terms/privacy pages, AI moderation, AI Match, and account deletion.
