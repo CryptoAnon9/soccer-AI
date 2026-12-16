@@ -1,7 +1,7 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
-import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MoreHorizontal, Pencil, Trophy, Users, Wallet } from "lucide-react-native";
+import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MessageCircle, MoreHorizontal, Pencil, Trophy, Users, Wallet } from "lucide-react-native";
 import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Panel, PositionBox, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS, shortLevel, WEB_URL } from "@/lib/constants";
@@ -47,6 +47,11 @@ function Reply({ interest, onDone }: { interest: Any; onDone: () => void }) {
       </Pressable>
       <Muted style={{ fontSize: 14 }}>{ageGroup(interest.athlete.birth_year)}, {shortLevel(interest.athlete.level)}{interest.athlete.positions.length ? `, ${interest.athlete.positions.join("/")}` : ""} · from {interest.sender?.display_name}</Muted>
       {interest.note ? <Text style={s.body}>“{interest.note}”</Text> : null}
+      {interest.sender?.role === "parent" && (
+        <Pressable onPress={() => router.push(`/messages/new?to=${interest.sender.id}&athlete=${interest.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <MessageCircle size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>Message family</Text>
+        </Pressable>
+      )}
       <Field value={reply} onChangeText={setReply} placeholder="Reply to the family (tryout time, next steps…)" multiline maxLength={1000} />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Button title="Invite" onPress={() => save("invited")} style={{ flex: 1 }} />
@@ -108,7 +113,7 @@ export default function TeamScreen() {
     if (me && ids.length) {
       const { data: ins } = await supabase
         .from("interests")
-        .select("id, opening_id, note, status, coach_reply, athlete:athletes(id, first_name, last_initial, birth_year, positions, level), sender:profiles(display_name)")
+        .select("id, opening_id, note, status, coach_reply, athlete:athletes(id, first_name, last_initial, birth_year, positions, level), sender:profiles(id, display_name, role)")
         .in("opening_id", ids);
       setInterests(ins ?? []);
     }
@@ -175,6 +180,11 @@ export default function TeamScreen() {
           </View>
         </View>
         {team.description ? <Text style={[s.body, { padding: 16 }, s.row]}>{team.description}</Text> : null}
+        {me && !isCoach && profile && profile.role !== "player" && profile.role !== "coach" && (
+          <Pressable onPress={() => router.push(`/messages/new?to=${team.coach_id}&team=${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
+            <MessageCircle size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>Message coach</Text>
+          </Pressable>
+        )}
         {isCoach && (
           <Pressable onPress={() => router.push(`/team-edit/${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
             <Pencil size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>Edit team</Text>

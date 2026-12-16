@@ -33,6 +33,27 @@ export default async function AdminPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rs = (reports ?? []) as any[];
   const urls = await signClipUrls(rs.filter((r) => r.post?.video_path).map((r) => r.post.video_path));
+
+  // Reported messages, with the conversation around them. Loaded separately so this page keeps
+  // working before migration 0010 (moderators can only read chats that have a reported message).
+  const { data: msgReports } = await supabase
+    .from("reports")
+    .select("id, message:messages(id, body, conversation_id, sender_id, created_at, sender:profiles(display_name))")
+    .not("message_id", "is", null)
+    .eq("resolved", false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const reportedMsg = new Map<string, any>((msgReports ?? []).map((r: any) => [r.id, r.message]));
+  const convIds = [...new Set([...reportedMsg.values()].filter(Boolean).map((m) => m.conversation_id as string))];
+  const { data: threads } = convIds.length
+    ? await supabase.from("messages").select("id, conversation_id, body, sender_id, created_at, sender:profiles(display_name)").in("conversation_id", convIds).order("created_at")
+    : { data: [] };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const excerpt = (m: any) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const all = ((threads ?? []) as any[]).filter((x) => x.conversation_id === m.conversation_id);
+    const at = all.findIndex((x) => x.id === m.id);
+    return all.slice(Math.max(0, at - 10), at + 3);
+  };
   const overdue = rs.filter((r) => hoursAgo(r.created_at) >= 20).length;
 
   return (
@@ -44,8 +65,9 @@ export default async function AdminPage() {
       </p>
 
       {rs.map((r) => {
-        const ownerId: string | undefined = r.post?.athlete?.owner_id ?? r.comment?.user_id ?? r.team?.coach_id ?? r.athlete?.owner_id;
-        const kind = r.post_id ? "Clip" : r.comment_id ? "Comment" : r.team_id ? "Team listing" : "Player card";
+        const msg = reportedMsg.get(r.id);
+        const ownerId: string | undefined = r.post?.athlete?.owner_id ?? r.comment?.user_id ?? r.team?.coach_id ?? r.athlete?.owner_id ?? msg?.sender_id;
+        const kind = r.post_id ? "Clip" : r.comment_id ? "Comment" : r.team_id ? "Team listing" : r.athlete ? "Player card" : msg ? "Message" : "Item";
         return (
           <div key={r.id} className="card space-y-2 text-sm">
             <div className="flex justify-between">
@@ -66,7 +88,18 @@ export default async function AdminPage() {
             {r.comment && <p>Comment by {r.comment.author?.display_name}: “{r.comment.body}”</p>}
             {r.team && <p>Team: <Link className="underline" href={`/teams/${r.team.id}`}>{r.team.club_name} · {r.team.team_name}</Link>{r.team.description ? ` · “${r.team.description.slice(0, 200)}”` : ""}</p>}
             {r.athlete && <p>Player card: <Link className="underline" href={`/athletes/${r.athlete.id}`}>{athleteName(r.athlete)}</Link>{r.athlete.bio ? ` · “${r.athlete.bio}”` : ""}</p>}
-            {!r.post && !r.comment && !r.team && !r.athlete && <p className="text-ink-soft">Content already deleted.</p>}
+            {msg && (
+              <div className="space-y-1 rounded bg-field p-2">
+                <p className="text-xs font-semibold text-ink-soft">Conversation (reported message highlighted)</p>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {excerpt(msg).map((x: any) => (
+                  <p key={x.id} className={x.id === msg.id ? "rounded bg-red-wash px-1.5 py-0.5 font-semibold" : ""}>
+                    <span className="text-ink-soft">{x.sender?.display_name}:</span> {x.body}
+                  </p>
+                ))}
+              </div>
+            )}
+            {!r.post && !r.comment && !r.team && !r.athlete && !msg && <p className="text-ink-soft">Content already deleted.</p>}
             <div className="flex flex-wrap gap-2 pt-1">
               <form action={adminResolveReport.bind(null, r.id)}><button className="btn-ghost">Dismiss (no violation)</button></form>
               {r.post && (

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, Pencil, Trophy, Users, Wallet } from "lucide-react";
+import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MessageCircle, Pencil, Trophy, Users, Wallet } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { closeOpening, createOpening, replyInterest, sendInterest, toggleRsvp } from "@/app/actions";
 import { ageGroup, athleteName, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS } from "@/lib/constants";
@@ -24,7 +24,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const { data: interests } = openIds.length
     ? await supabase
         .from("interests")
-        .select("id, opening_id, note, status, coach_reply, athlete:athletes(id, first_name, last_initial, birth_year, positions, level), sender:profiles(display_name)")
+        .select("id, opening_id, note, status, coach_reply, athlete:athletes(id, first_name, last_initial, birth_year, positions, level), sender:profiles(id, display_name, role)")
         .in("opening_id", openIds)
     : { data: [] };
   const { data: myAthletes } = user && profile?.role !== "coach"
@@ -77,6 +77,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           ))}
         </div>
         {team.description && <p className="whitespace-pre-line border-t border-line p-5 text-[15px] leading-relaxed sm:p-6">{team.description}</p>}
+        {!isCoach && user && profile?.role !== "player" && (
+          <div className="border-t border-line px-5 py-4 sm:px-6">
+            <Link href={`/messages/new?to=${team.coach_id}&team=${id}`} className="btn"><MessageCircle size={17} /> Message coach</Link>
+          </div>
+        )}
         {isCoach && (
           <div className="border-t border-line px-5 py-3 sm:px-6"><Link href={`/teams/${id}/edit`} className="inline-flex items-center gap-2 text-sm font-semibold text-kit"><Pencil size={15} /> Edit team</Link></div>
         )}
@@ -175,6 +180,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                           <button name="status" value="invited" className="btn">Invite</button>
                           <button name="status" value="declined" className="btn-ghost">Decline</button>
                           <span className="text-sm text-ink-soft">{STATUS[i.status]}</span>
+                          {i.sender?.role === "parent" && (
+                            <Link href={`/messages/new?to=${i.sender.id}&athlete=${i.athlete.id}&team=${id}`} className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-kit"><MessageCircle size={15} /> Message family</Link>
+                          )}
                         </div>
                       </form>
                     </div>

@@ -8,7 +8,7 @@ Everything Apple checks for is built. This is the order to do the rest. Steps ma
 | 1.2 Filter objectionable content before posting | AI check of caption + 4 video frames (`src/lib/moderation.ts`). Clips can **only** be created by the server after this check. Banned-word filter on every text field (`blocked_terms` in the DB) |
 | 1.2 Report offensive content | ⋯ menu on every clip, comment, player card and team listing |
 | 1.2 Timely response | `/admin` queue sorts oldest first and flags anything near 24h. Admins get a push notification on every report. 3 reports auto-hides a clip |
-| 1.2 Block abusive users | Block on clips, comments, players and coaches. Hides content both ways. Managed in Settings |
+| 1.2 Block abusive users | Block on clips, comments, players, coaches and inside every chat. Hides content both ways. Managed in Settings |
 | 1.2 Published contact info | Settings → Contact & safety, plus the `/support` page |
 | Zero-tolerance terms (EULA) | Must accept at signup (`terms_accepted_at`) |
 | 5.1.1(v) Delete account in-app | Settings → Delete account (files + data) |
@@ -21,7 +21,7 @@ Everything Apple checks for is built. This is the order to do the rest. Steps ma
 ## Step by step
 
 ### 1. Backend (about 30 min)
-1. Supabase: create the project and run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`, `0007_activity_and_quiet_hours.sql`, `0008_profiles_clubs_events.sql`, `0009_clip_previews.sql`, in the SQL editor.
+1. Supabase: create the project and run `supabase/migrations/0001_init.sql`, then `0002_app_store_safety.sql`, then `0003_grants.sql`, then `0004_match_usage.sql`, then `0005_email_and_club_requests.sql`, then `0006_clip_edits.sql`, `0007_activity_and_quiet_hours.sql`, `0008_profiles_clubs_events.sql`, `0009_clip_previews.sql`, `0010_messages.sql`, in the SQL editor.
 2. Database → Extensions: make sure **pg_net** is enabled (it sends push notifications).
 3. Upgrade to **Pro ($25/mo)** before real users arrive. Free projects pause after a week of inactivity, and Apple's reviewer can't test a paused backend.
 4. Deploy the website on Vercel with the env vars in `.env.example`. **The app needs the live site**: it hosts the terms/privacy pages, AI moderation, AI Match, and account deletion.

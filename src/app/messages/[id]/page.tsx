@@ -1,0 +1,33 @@
+import { notFound, redirect } from "next/navigation";
+import { getSessionProfile } from "@/lib/supabase/server";
+import { loadCards, messagingMissing, type ConversationRow, type Message } from "@/lib/messages";
+import ChatView from "@/components/ChatView";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Chat" };
+
+export default async function ChatPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ athlete?: string; team?: string }>;
+}) {
+  const { id } = await params;
+  const { athlete, team } = await searchParams;
+  const { supabase, user } = await getSessionProfile();
+  if (!user) redirect("/login");
+
+  const { data: rows, error } = await supabase.rpc("my_conversations", { include_declined: true });
+  if (messagingMissing(error)) redirect("/messages");
+  const conv = ((rows ?? []) as ConversationRow[]).find((r) => r.conversation_id === id);
+  if (!conv) notFound();
+
+  const { data } = await supabase
+    .from("messages")
+    .select("id, conversation_id, sender_id, body, athlete_id, team_id, created_at")
+    .eq("conversation_id", id)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const messages = ((data ?? []) as Message[]).reverse();
+  const cards = await loadCards(supabase, messages, { athlete, team });
+
+  return <ChatView conv={conv} me={user.id} initial={messages} cards={cards} pending={{ athlete: athlete ?? null, team: team ?? null }} />;
+}

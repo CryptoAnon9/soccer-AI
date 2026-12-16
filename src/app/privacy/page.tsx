@@ -18,6 +18,7 @@ export default function Privacy() {
         <li><strong>Account info:</strong> email, password (stored hashed by our auth provider), display name, town, and role (parent, player, coach).</li>
         <li><strong>Player card:</strong> first name and last initial, birth year, boys/girls, positions, level, town, and an optional short bio. We never ask for full last name, date of birth, school, or home address. Players 13+ confirm their age at sign-up; we don&apos;t store the date they enter.</li>
         <li><strong>Content you post:</strong> videos, captions, comments, likes, follows, and interest messages to coaches.</li>
+        <li><strong>Direct messages:</strong> chats between coaches and parents, including the text, who sent it and when.</li>
         <li><strong>Team info (coaches):</strong> club, team, schedule, cost and openings.</li>
         <li><strong>Device info:</strong> a push notification token if you turn on notifications.</li>
         <li><strong>Safety data:</strong> reports you file, accounts you block, and moderation decisions.</li>
@@ -36,6 +37,7 @@ export default function Privacy() {
         <li>Public clips and player cards (first name + last initial) are visible to anyone, including people without an account.</li>
         <li>Private clips are visible only to the account owner and to coaches of teams you&apos;ve sent interest to.</li>
         <li>Interest messages are visible only to you and that team&apos;s coach.</li>
+        <li>Direct messages are only between coaches and parents; player accounts can&apos;t send or receive them, and coaches contact players through a parent. A chat is visible only to the two people in it. If someone reports a message, our moderators can read that chat to review the report. Messages are checked against a list of banned words, and we don&apos;t sell or advertise based on them.</li>
         <li>Blocked accounts can&apos;t see your players, clips or comments.</li>
       </ul>
 

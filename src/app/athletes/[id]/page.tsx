@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Pin, Trash2 } from "lucide-react";
+import { MessageCircle, Pencil, Pin, Trash2 } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { fetchClips } from "@/lib/clips";
 import ClipCard from "@/components/ClipCard";
@@ -30,10 +30,11 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   ]);
   const isOwner = user?.id === a.owner_id;
   const isCoach = profile?.role === "coach";
-  const [{ data: history }, { data: endorsements }, { data: saved }] = await Promise.all([
+  const [{ data: history }, { data: endorsements }, { data: saved }, { data: owner }] = await Promise.all([
     supabase.from("athlete_history").select("*").eq("athlete_id", id).order("season", { ascending: false }),
     supabase.from("endorsements").select("skill, coach_id, coach:profiles!endorsements_coach_id_fkey(display_name)").eq("athlete_id", id),
     isCoach && user ? supabase.from("shortlists").select("athlete_id").eq("coach_id", user.id).eq("athlete_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    isCoach && !isOwner ? supabase.from("profiles").select("role").eq("id", a.owner_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   // group endorsements by skill
   const bySkill = new Map<string, string[]>();
@@ -65,6 +66,16 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           )}
           {isCoach && !isOwner && (
             <div className="space-y-2">
+              {/* Coaches reach families, never players directly (SafeSport). */}
+              {owner?.role === "parent" && profile?.coach_verified && (
+                <Link href={`/messages/new?to=${a.owner_id}&athlete=${id}`} className="btn w-full"><MessageCircle size={17} /> Message parent</Link>
+              )}
+              {owner?.role === "parent" && !profile?.coach_verified && (
+                <p className="text-center text-xs text-ink-soft">Verified coaches can message this player&apos;s parent. <Link href="/support" className="underline">Get verified</Link></p>
+              )}
+              {owner?.role === "player" && (
+                <p className="text-center text-xs text-ink-soft">This player runs their own profile, so messaging isn&apos;t available. Coaches contact players through a parent.</p>
+              )}
               <ShortlistButton athleteId={id} saved={!!saved} />
               {profile?.coach_verified && <EndorsePanel athleteId={id} mine={myEndorsements} />}
             </div>

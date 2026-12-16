@@ -1,0 +1,105 @@
+import { router, Stack, useFocusEffect } from "expo-router";
+import { BadgeCheck, MessageCircle } from "lucide-react-native";
+import { useCallback, useEffect, useState } from "react";
+import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import Avatar from "@/components/Avatar";
+import { Muted, s } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { colors, fonts } from "@/lib/constants";
+import { messagingMissing, shortTime, type ConversationRow } from "@/lib/messages";
+import { supabase } from "@/lib/supabase";
+
+export default function Inbox() {
+  const { session, profile } = useAuth();
+  const me = session?.user.id;
+  const [rows, setRows] = useState<ConversationRow[]>([]);
+  const [tab, setTab] = useState<"chats" | "requests">("chats");
+  const [loading, setLoading] = useState(false);
+  const [missing, setMissing] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!me) return;
+    setLoading(true);
+    const { data, error } = await supabase.rpc("my_conversations");
+    setMissing(messagingMissing(error));
+    setRows((data as ConversationRow[]) ?? []);
+    setLoading(false);
+  }, [me]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  // new messages anywhere in my chats refresh the list
+  useEffect(() => {
+    if (!me) return;
+    const ch = supabase.channel(`inbox-${me}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => load()).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [me, load]);
+
+  const chats = rows.filter((r) => r.status === "accepted");
+  const requests = rows.filter((r) => r.status === "request");
+  const shown = tab === "chats" ? chats : requests;
+
+  if (profile?.role === "player") {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.paper, padding: 24, gap: 10 }}>
+        <Stack.Screen options={{ title: "Messages" }} />
+        <Text style={s.heading}>Messages are for parents and coaches</Text>
+        <Muted>To keep players safe, coaches reach players through a parent&apos;s account. Ask a parent to make one and add your player card there.</Muted>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.paper }}>
+      <Stack.Screen options={{ title: "Messages" }} />
+      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
+        {(["chats", "requests"] as const).map((t) => {
+          const on = tab === t;
+          const n = t === "requests" ? requests.length : chats.filter((c) => c.unread).length;
+          return (
+            <Pressable key={t} onPress={() => setTab(t)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? colors.ink : colors.field }}>
+              <Text style={{ color: on ? "#fff" : colors.ink, fontFamily: fonts.semi }}>{t === "chats" ? "Chats" : "Requests"}</Text>
+              {n > 0 && <Text style={{ color: on ? "#fff" : colors.inkSoft, fontFamily: fonts.bold, fontSize: 13 }}>{n}</Text>}
+            </Pressable>
+          );
+        })}
+      </View>
+      {missing ? (
+        <Muted style={{ padding: 24, textAlign: "center" }}>Messaging is almost ready. It switches on once the latest database update is run.</Muted>
+      ) : (
+        <FlatList
+          data={shown}
+          keyExtractor={(r) => r.conversation_id}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+          ListEmptyComponent={loading ? undefined : (
+            <View style={{ alignItems: "center", padding: 40, gap: 10 }}>
+              <MessageCircle size={36} color={colors.inkSoft} />
+              <Text style={[s.semi, { fontSize: 17 }]}>{tab === "chats" ? "No messages yet" : "No requests"}</Text>
+              <Muted style={{ textAlign: "center" }}>
+                {tab === "requests" ? "When someone new messages you, it shows up here first." : profile?.role === "coach" ? "Message a family from a player's card. You need a verified coach account to start a chat." : "Message a coach from any team page."}
+              </Muted>
+            </View>
+          )}
+          renderItem={({ item: r }) => (
+            <Pressable onPress={() => router.push(`/messages/${r.conversation_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? colors.field : colors.paper })}>
+              <Avatar name={r.other_name} coach={r.other_role === "coach"} size={52} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink, flexShrink: 1 }}>{r.other_name}</Text>
+                  {r.other_role === "coach" && <Muted style={{ fontSize: 13 }}>Coach</Muted>}
+                  {r.other_verified && <BadgeCheck size={14} color={colors.ink} />}
+                </View>
+                <Text numberOfLines={1} style={{ fontFamily: r.unread ? fonts.bold : fonts.body, color: r.unread ? colors.ink : colors.inkSoft, fontSize: 15 }}>
+                  {r.last_sender === me ? "You: " : ""}{r.last_body ?? ""}
+                </Text>
+              </View>
+              <View style={{ alignItems: "flex-end", gap: 6 }}>
+                <Muted style={{ fontSize: 12 }}>{shortTime(r.last_at)}</Muted>
+                {r.unread && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.ink }} />}
+              </View>
+            </Pressable>
+          )}
+        />
+      )}
+    </View>
+  );
+}

@@ -35,6 +35,7 @@ function Gate() {
       if (url?.startsWith("/teams/")) router.push(`/team/${url.split("/")[2]}`);
       else if (url === "/me") router.push("/me");
       else if (url === "/activity") router.push("/activity");
+      else if (url?.startsWith("/messages")) router.push(url as never);
     });
     return () => sub.remove();
   }, []);
@@ -67,6 +68,9 @@ function Gate() {
       <Stack.Screen name="team/new" options={{ title: "Add a team" }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
       <Stack.Screen name="activity" options={{ title: "Activity" }} />
+      <Stack.Screen name="messages/index" options={{ title: "Messages" }} />
+      <Stack.Screen name="messages/[id]" options={{ title: "" }} />
+      <Stack.Screen name="messages/new" options={{ title: "New message" }} />
       <Stack.Screen name="search" options={{ title: "Search" }} />
       <Stack.Screen name="shortlist" options={{ title: "Your shortlist" }} />
       <Stack.Screen name="club/[id]" options={{ title: "" }} />

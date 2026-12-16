@@ -6,13 +6,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ClipView from "@/components/ClipView";
 import { useAuth } from "@/lib/auth";
 import { fetchClips, type Clip } from "@/lib/clips";
-import { Bell, Search } from "lucide-react-native";
+import { Bell, MessageCircle, Search } from "lucide-react-native";
 import { colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 import Logo from "@/components/Logo";
 
 export default function Feed() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
+  const canMessage = !!profile && profile.role !== "player";
   const me = session?.user.id ?? null;
   const [clips, setClips] = useState<Clip[]>([]);
   const [height, setHeight] = useState(0);
@@ -23,6 +24,7 @@ export default function Feed() {
   const { width } = useWindowDimensions();
   const [slide] = useState(() => new Animated.Value(0));
   const [unread, setUnread] = useState(0);
+  const [unreadMsgs, setUnreadMsgs] = useState(0);
   const loadingMore = useRef(false);
 
   const load = useCallback(async () => {
@@ -37,8 +39,12 @@ export default function Feed() {
       setFocused(true);
       if (clips.length === 0) load();
       if (me) supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", me).is("read_at", null).then(({ count }) => setUnread(count ?? 0));
+      if (me && canMessage) supabase.rpc("message_counts").then(({ data, error }) => {
+        const c = Array.isArray(data) ? data[0] : data;
+        setUnreadMsgs(error || !c ? 0 : Number(c.unread ?? 0) + Number(c.requests ?? 0));
+      });
       return () => setFocused(false); // pause video when leaving the tab
-    }, [load, clips.length, me]),
+    }, [load, clips.length, me, canMessage]),
   );
 
   async function loadMore() {
@@ -145,6 +151,16 @@ export default function Feed() {
           <Pressable onPress={() => router.push("/search")} accessibilityLabel="Search" hitSlop={8} style={{ padding: 6 }}>
             <Search size={24} color="#fff" />
           </Pressable>
+          {session && canMessage && (
+            <Pressable onPress={() => router.push("/messages")} accessibilityLabel={unreadMsgs ? `Messages, ${unreadMsgs} new` : "Messages"} hitSlop={8} style={{ padding: 6 }}>
+              <MessageCircle size={24} color="#fff" />
+              {unreadMsgs > 0 && (
+                <View style={{ position: "absolute", right: 2, top: 2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
+                  <Text style={{ color: colors.ink, fontFamily: fonts.bold, fontSize: 10 }}>{unreadMsgs > 9 ? "9+" : unreadMsgs}</Text>
+                </View>
+              )}
+            </Pressable>
+          )}
           {session && (
             <Pressable onPress={() => router.push("/activity")} accessibilityLabel={unread ? `Activity, ${unread} new` : "Activity"} hitSlop={8} style={{ padding: 6 }}>
               <Bell size={24} color="#fff" />

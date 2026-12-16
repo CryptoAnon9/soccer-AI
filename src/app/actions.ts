@@ -132,6 +132,36 @@ export async function report(target: { postId?: string; commentId?: string }, re
   });
 }
 
+// ---------- messages ----------
+export async function startConversation(_prev: { error?: string } | undefined, fd: FormData): Promise<{ error?: string }> {
+  const { supabase } = await requireUser();
+  const to = str(fd, "to");
+  const body = String(fd.get("body") ?? "").trim();
+  if (!body) return { error: "Write a message first." };
+  const { data, error } = await supabase.rpc("start_conversation", {
+    other: to,
+    body: body.slice(0, 2000),
+    p_athlete: str(fd, "athlete") || null,
+    p_team: str(fd, "team") || null,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/messages");
+  redirect(`/messages/${data}`);
+}
+
+export async function respondToRequest(conversationId: string, accept: boolean) {
+  const { supabase } = await requireUser();
+  await supabase.rpc("respond_to_request", { conv: conversationId, accept });
+  revalidatePath("/", "layout");
+  if (!accept) redirect("/messages?tab=requests");
+}
+
+export async function reportMessage(messageId: number, reason: string) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("reports").insert({ message_id: messageId, reporter_id: user.id, reason: reason.slice(0, 500) || "No reason given" });
+  return { error: error?.message };
+}
+
 // ---------- teams ----------
 export async function createTeam(fd: FormData) {
   const { supabase, user } = await requireUser();

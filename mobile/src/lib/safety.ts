@@ -4,13 +4,14 @@ import { supabase } from "./supabase";
 const REASONS = ["Inappropriate or sexual", "Bullying or harassment", "Shares personal info / asks for contact", "Violence or dangerous", "Spam or fake"];
 
 /** Report flow with preset reasons (works on iOS and Android). */
-export function reportContent(target: { postId?: string; commentId?: string; teamId?: string; athleteId?: string }, reporterId: string) {
+export function reportContent(target: { postId?: string; commentId?: string; teamId?: string; athleteId?: string; messageId?: number }, reporterId: string) {
   Alert.alert("Report", "Why are you reporting this?", [
     ...REASONS.map((reason) => ({
       text: reason,
       onPress: async () => {
         await supabase.from("reports").insert({
           post_id: target.postId ?? null, comment_id: target.commentId ?? null, team_id: target.teamId ?? null, athlete_id: target.athleteId ?? null,
+          ...(target.messageId ? { message_id: target.messageId } : {}),
           reporter_id: reporterId, reason,
         });
         Alert.alert("Thanks for reporting", "Our team reviews every report within 24 hours. You can also block this account.");

@@ -1,0 +1,55 @@
+import Link from "next/link";
+import { BadgeCheck, MessageCircle } from "lucide-react";
+import { shortTime, type ConversationRow } from "@/lib/messages";
+import Avatar from "@/components/Avatar";
+
+/** The list of chats (or requests) in the inbox. */
+export default function InboxList({ rows: shown, me, tab, isCoach }: { rows: ConversationRow[]; me: string; tab: "messages" | "requests"; isCoach: boolean }) {
+  const profile = { role: isCoach ? "coach" : "parent" };
+  const user = { id: me };
+  return (
+    <>
+      {shown.length === 0 ? (
+        <div className="py-16 text-center">
+          <MessageCircle size={36} className="mx-auto text-line" />
+          <p className="mt-3 font-bold">{tab === "requests" ? "No message requests" : "No messages yet"}</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-ink-soft">
+            {tab === "requests"
+              ? "When someone new messages you, it shows up here first."
+              : profile?.role === "coach"
+                ? "Message a family from a player's profile or from someone who sent interest in your team."
+                : "Message a coach from any team page."}
+          </p>
+          {tab === "messages" && profile?.role !== "coach" && <Link href="/teams" className="btn mt-5">Find a team</Link>}
+        </div>
+      ) : (
+        <ul className="mt-2 divide-y divide-line/70">
+          {shown.map((c) => (
+            <li key={c.conversation_id}>
+              <Link href={`/messages/${c.conversation_id}`} className="-mx-3 flex items-center gap-3.5 rounded-2xl px-3 py-3.5 transition-colors hover:bg-field">
+                <Avatar name={c.other_name} dark={c.other_role === "coach"} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5">
+                    <span className={`truncate ${c.unread || c.status === "request" ? "font-bold" : "font-semibold"}`}>{c.other_name}</span>
+                    {c.other_role === "coach" && (
+                      <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-ink-soft">
+                        Coach{c.other_verified && <BadgeCheck size={14} className="text-ink" aria-label="Verified coach" />}
+                      </span>
+                    )}
+                  </p>
+                  <p className={`truncate text-sm ${c.unread ? "font-semibold text-ink" : "text-ink-soft"}`}>
+                    {c.last_sender === user.id ? "You: " : ""}{c.last_body ?? ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <span className="text-xs text-ink-soft">{shortTime(c.last_at)}</span>
+                  {c.unread && <span className="h-2.5 w-2.5 rounded-full bg-ink" aria-label="Unread" />}
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

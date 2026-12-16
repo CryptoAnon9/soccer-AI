@@ -2,7 +2,7 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router
 import { useCallback, useState } from "react";
 import { Alert, Dimensions, Pressable, Share, Switch, Text, View } from "react-native";
 import ClipView from "@/components/ClipView";
-import { Check, Flag, Pencil, Pin, Play, Plus, Share2, UserPlus } from "lucide-react-native";
+import { Check, Flag, MessageCircle, Pencil, Pin, Play, Plus, Share2, UserPlus } from "lucide-react-native";
 import CareerSection, { type Season } from "@/components/CareerSection";
 import EndorseSection from "@/components/EndorseSection";
 import PlayerSticker from "@/components/PlayerSticker";
@@ -29,6 +29,7 @@ export default function AthleteScreen() {
   const [bySkill, setBySkill] = useState<[string, string[]][]>([]);
   const [mySkills, setMySkills] = useState<string[]>([]);
   const [shortlisted, setShortlisted] = useState(false);
+  const [ownerRole, setOwnerRole] = useState<string | null>(null);
   const clipHeight = Math.round(Dimensions.get("window").height * 0.7);
 
   const load = useCallback(async () => {
@@ -55,7 +56,11 @@ export default function AthleteScreen() {
     setBySkill([...m.entries()].sort((x, y) => y[1].length - x[1].length));
     setMySkills((ends ?? []).filter((e) => e.coach_id === me).map((e) => e.skill as string));
     setShortlisted(!!sl.data);
-  }, [id, me]);
+    if (profile?.role === "coach") {
+      const { data: o } = await supabase.from("profiles").select("role").eq("id", data.owner_id).maybeSingle();
+      setOwnerRole(o?.role ?? null);
+    }
+  }, [id, me, profile?.role]);
   useFocusEffect(useCallback(() => { load(); return () => setPlaying(null); }, [load]));
 
   if (a === undefined) return <Screen><Muted>Loading…</Muted></Screen>;
@@ -112,6 +117,14 @@ export default function AthleteScreen() {
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Button title={following ? "Following" : "Follow"} icon={following ? Check : UserPlus} variant={following ? "ghost" : "primary"} onPress={follow} style={{ flex: 1 }} />
+          {profile?.role === "coach" && ownerRole === "parent" && (
+            <Button
+              title="Message parent" icon={MessageCircle} variant="ghost" style={{ flex: 1 }}
+              onPress={() => profile.coach_verified
+                ? router.push(`/messages/new?to=${a.owner_id}&athlete=${a.id}`)
+                : Alert.alert("Get verified first", "Only verified coaches can start a chat with a family. Ask for verification from Settings.")}
+            />
+          )}
           {me && (
             <Pressable accessibilityLabel="Report or block" onPress={() => Alert.alert(athleteName(a), undefined, [
               { text: "Report player card", onPress: () => reportContent({ athleteId: a.id }, me) },

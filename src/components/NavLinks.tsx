@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Bookmark, Clapperboard, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
+import { Bell, Bookmark, Clapperboard, MessageCircle, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
 
 type Item = { href: string; label: string; icon: typeof Search; match: (p: string) => boolean; badge?: number };
 
-export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, unread = 0): Item[] {
+export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, unread = 0, canMessage = false, messages = 0): Item[] {
   const items: (Item | false)[] = [
     { href: "/", label: "Highlights", icon: Clapperboard, match: (p) => p === "/" || p.startsWith("/athletes") || p.startsWith("/clips") },
     { href: "/search", label: "Search", icon: Search, match: (p) => p.startsWith("/search") },
@@ -21,6 +21,7 @@ export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, 
     { href: "/match", label: "AI Match", icon: Sparkles, match: (p) => p.startsWith("/match") },
     { href: "/challenges", label: "Challenges", icon: Trophy, match: (p) => p.startsWith("/challenges") },
     isCoach && { href: "/shortlist", label: "Shortlist", icon: Bookmark, match: (p) => p.startsWith("/shortlist") },
+    canMessage && { href: "/messages", label: "Messages", icon: MessageCircle, match: (p) => p.startsWith("/messages"), badge: messages },
     signedIn && { href: "/activity", label: "Activity", icon: Bell, match: (p) => p.startsWith("/activity"), badge: unread },
     { href: signedIn ? "/me" : "/login", label: signedIn ? "You" : "Sign in", icon: signedIn ? UserRound : LogIn, match: (p) => p.startsWith("/me") || p === "/login" },
     isAdmin && { href: "/admin", label: "Moderation", icon: ShieldCheck, match: (p) => p.startsWith("/admin") },
@@ -28,9 +29,9 @@ export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, 
   return items.filter(Boolean) as Item[];
 }
 
-export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdmin: boolean; unread: number }) {
+export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdmin: boolean; unread: number; canMessage?: boolean; messages?: number }) {
   const path = usePathname();
-  const items = useItems(props.signedIn, props.isCoach, props.isAdmin, props.unread);
+  const items = useItems(props.signedIn, props.isCoach, props.isAdmin, props.unread, props.canMessage, props.messages);
   return (
     <nav className="flex flex-col gap-1">
       {items.map(({ href, label, icon: Icon, match, badge }) => {
