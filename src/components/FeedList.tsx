@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import ClipCard from "@/components/ClipCard";
 import { FeedRoot } from "@/components/feedRoot";
 import type { Clip } from "@/lib/clips";
@@ -8,7 +9,8 @@ import { FEED_PAGE } from "@/lib/constants";
 
 /**
  * The highlights feed: one clip per screen, and each swipe (or arrow key) moves exactly one clip,
- * even on a hard flick. The first page comes from the server; the rest loads as you go.
+ * even on a hard flick. Swiping sideways (or ← →) switches Latest and Following, like TikTok.
+ * The first page comes from the server; the rest loads as you go.
  */
 export default function FeedList({ initial, me, following }: { initial: Clip[]; me: string | null; following: boolean }) {
   const [clips, setClips] = useState(initial);
@@ -17,6 +19,30 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
   const loading = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+  useEffect(() => { pathRef.current = pathname; }, [pathname]);
+  const canSwitch = !!me; // Following needs an account
+
+  // Latest is the left tab and Following the right, so swiping left opens Following.
+  const followingRef = useRef(following);
+  useEffect(() => { followingRef.current = following; }, [following]);
+  const switchTab = useRef((toFollowing: boolean) => {
+    const box = scroller.current;
+    if (!box || toFollowing === followingRef.current) return;
+    box.style.transition = "transform 200ms ease-in, opacity 200ms ease-in";
+    box.style.transform = `translateX(${toFollowing ? "-40%" : "40%"})`;
+    box.style.opacity = "0";
+    router.push(toFollowing ? `${pathRef.current}?feed=following` : pathRef.current);
+    // If the other tab never arrives (offline, error), bring this one back.
+    window.setTimeout(() => {
+      if (followingRef.current === toFollowing) return;
+      box.style.transition = "transform 200ms ease-out, opacity 200ms ease-out";
+      box.style.transform = "";
+      box.style.opacity = "";
+    }, 4000);
+  }).current;
 
   // Switching Latest / Following gives a new first page.
   const [prevInitial, setPrevInitial] = useState(initial);
@@ -25,7 +51,22 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
     setClips(initial);
     setDone(initial.length < FEED_PAGE);
   }
-  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [initial]);
+  const shownTab = useRef(following);
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    box.scrollTo({ top: 0 });
+    if (shownTab.current === following) return;
+    shownTab.current = following;
+    // Slide the new tab in from the side it lives on.
+    box.style.transition = "none";
+    box.style.transform = `translateX(${following ? "30%" : "-30%"})`;
+    box.style.opacity = "0";
+    void box.offsetWidth;
+    box.style.transition = "transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease-out";
+    box.style.transform = "";
+    box.style.opacity = "";
+  }, [initial, following]);
 
   // Load the next page a couple of clips before the end.
   useEffect(() => {
@@ -87,6 +128,9 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
     const box = scroller.current;
     if (!box) return;
     let startY = 0;
+    let startX = 0;
+    let axis: "x" | "y" | null = null;
+    let dx = 0;
     let startT = 0;
     let startPage = 0;
     let settle: number | undefined;
@@ -98,10 +142,40 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
     const onStart = (e: TouchEvent) => {
       if (settle) { window.clearTimeout(settle); release(); }
       startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      axis = null;
+      dx = 0;
       startT = performance.now();
       startPage = Math.round(box.scrollTop / box.clientHeight);
     };
+    // Sideways drag: the feed follows the finger toward the other tab.
+    const onMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      const mx = t.clientX - startX;
+      const my = t.clientY - startY;
+      if (!axis && Math.hypot(mx, my) > 12) {
+        const towardOther = followingRef.current ? mx > 0 : mx < 0;
+        axis = canSwitch && towardOther && Math.abs(mx) > Math.abs(my) * 1.3 ? "x" : "y";
+      }
+      if (axis !== "x") return;
+      dx = mx;
+      box.style.transition = "none";
+      box.style.transform = `translateX(${dx * 0.5}px)`;
+      box.style.opacity = String(Math.max(0.35, 1 - Math.abs(dx) / box.clientWidth));
+    };
     const onEnd = (e: TouchEvent) => {
+      if (axis === "x") {
+        const fast = Math.abs(dx) / Math.max(1, performance.now() - startT) > 0.5;
+        if (Math.abs(dx) > Math.min(90, box.clientWidth * 0.22) || (fast && Math.abs(dx) > 30)) {
+          switchTab(!followingRef.current);
+        } else {
+          box.style.transition = "transform 200ms ease-out, opacity 200ms ease-out";
+          box.style.transform = "";
+          box.style.opacity = "";
+        }
+        axis = null;
+        return;
+      }
       const dy = startY - (e.changedTouches[0]?.clientY ?? startY); // positive = swiped up = next clip
       if (Math.abs(dy) < 6) return; // a tap, not a swipe
       const h = box.clientHeight;
@@ -117,17 +191,19 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
       settle = window.setTimeout(release, 700);
     };
     box.addEventListener("touchstart", onStart, { passive: true });
+    box.addEventListener("touchmove", onMove, { passive: true });
     box.addEventListener("touchend", onEnd, { passive: true });
     box.addEventListener("touchcancel", onEnd, { passive: true });
     return () => {
       box.removeEventListener("touchstart", onStart);
+      box.removeEventListener("touchmove", onMove);
       box.removeEventListener("touchend", onEnd);
       box.removeEventListener("touchcancel", onEnd);
       window.clearTimeout(settle);
     };
-  }, []);
+  }, [canSwitch, switchTab]);
 
-  // Arrow keys, Page Up/Down and j/k move one clip on a computer.
+  // Arrow keys, Page Up/Down and j/k move one clip on a computer; ← → switch tabs.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const box = scroller.current;
@@ -135,6 +211,11 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
       if (!box || e.metaKey || e.ctrlKey || e.altKey) return;
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (document.body.style.overflow === "hidden") return; // comments are open
+      if (canSwitch && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        e.preventDefault();
+        switchTab(e.key === "ArrowRight");
+        return;
+      }
       const dir = ["ArrowDown", "PageDown", "j"].includes(e.key) ? 1 : ["ArrowUp", "PageUp", "k"].includes(e.key) ? -1 : 0;
       if (!dir) return;
       e.preventDefault();
@@ -142,13 +223,13 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [canSwitch, switchTab]);
 
   return (
     <FeedRoot.Provider value={scroller}>
       <div
         ref={scroller}
-        className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="h-full touch-pan-y snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {clips.map((c) => <ClipCard key={c.id} clip={c} me={me} variant="feed" />)}
         {!done && (

@@ -1,6 +1,7 @@
 import { useFocusEffect, router } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View, type ListViewToken } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Animated, FlatList, PanResponder, Pressable, RefreshControl, Text, View, useWindowDimensions, type ListViewToken } from "react-native";
+import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ClipView from "@/components/ClipView";
 import { useAuth } from "@/lib/auth";
@@ -19,6 +20,8 @@ export default function Feed() {
   const [loading, setLoading] = useState(true);
   const [focused, setFocused] = useState(true);
   const [mode, setMode] = useState<"everyone" | "following">("everyone");
+  const { width } = useWindowDimensions();
+  const [slide] = useState(() => new Animated.Value(0));
   const [unread, setUnread] = useState(0);
   const loadingMore = useRef(false);
 
@@ -56,16 +59,47 @@ export default function Feed() {
       if (!alive) return;
       setClips(c);
       setActive(0);
+      setLoading(false);
     });
     return () => { alive = false; };
   }, [mode, me]);
+
+  // Latest is the left tab and Following the right: swipe left for Following, right for Latest.
+  // The feed slides out, the other tab loads, and it slides in from its own side, like TikTok.
+  const switchMode = useCallback((next: "everyone" | "following") => {
+    if (next === mode || !session) return;
+    const dir = next === "following" ? -1 : 1;
+    Haptics.selectionAsync().catch(() => {});
+    Animated.timing(slide, { toValue: dir * width, duration: 180, useNativeDriver: true }).start(() => {
+      setClips([]);
+      setLoading(true);
+      setMode(next);
+      slide.setValue(-dir * width * 0.35);
+      Animated.timing(slide, { toValue: 0, duration: 240, useNativeDriver: true }).start();
+    });
+  }, [mode, session, slide, width]);
+
+  const pan = useMemo(() => PanResponder.create({
+    // Only clearly sideways swipes toward the other tab; up/down stays with the feed.
+    onMoveShouldSetPanResponderCapture: (_, g) => {
+      if (!session || Math.abs(g.dx) < 18 || Math.abs(g.dx) < Math.abs(g.dy) * 1.5) return false;
+      return mode === "everyone" ? g.dx < 0 : g.dx > 0;
+    },
+    onPanResponderMove: (_, g) => slide.setValue(g.dx * 0.5),
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) > Math.min(90, width * 0.22) || Math.abs(g.vx) > 0.5) switchMode(mode === "everyone" ? "following" : "everyone");
+      else Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(),
+  }), [mode, session, slide, switchMode, width]);
 
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     if (viewableItems[0]?.index != null) setActive(viewableItems[0].index);
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+    <View style={{ flex: 1, backgroundColor: "#000000" }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} {...pan.panHandlers}>
+      <Animated.View style={{ flex: 1, transform: [{ translateX: slide }], opacity: slide.interpolate({ inputRange: [-width, 0, width], outputRange: [0.3, 1, 0.3] }) }}>
       {loading && clips.length === 0 ? (
         <ActivityIndicator color="#fff" style={{ marginTop: 200 }} />
       ) : clips.length === 0 ? (
@@ -103,6 +137,7 @@ export default function Feed() {
           refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#fff" />}
         />
       ) : null}
+      </Animated.View>
       <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingTop: 4 }} pointerEvents="box-none">
           <Logo size={24} light />
@@ -130,7 +165,7 @@ export default function Feed() {
         {session && (
           <View style={{ flexDirection: "row", alignSelf: "center", marginTop: 6, backgroundColor: "rgba(0,0,0,0.35)", borderRadius: 999, padding: 3 }}>
             {(["everyone", "following"] as const).map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
+              <Pressable key={m} onPress={() => switchMode(m)} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
                 style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, backgroundColor: mode === m ? "#fff" : "transparent" }}>
                 <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: mode === m ? colors.ink : "#fff" }}>{m === "everyone" ? "Latest" : "Following"}</Text>
               </Pressable>
