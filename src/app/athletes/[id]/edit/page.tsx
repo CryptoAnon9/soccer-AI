@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
+import GradYearField from "@/components/GradYearField";
 import { updateAthlete } from "@/app/actions";
 import { ageGroup, GENDERS, LEVELS, LEVEL_LABEL, POSITIONS } from "@/lib/constants";
 
@@ -32,6 +33,7 @@ export default async function EditAthlete({ params, searchParams }: { params: Pr
             <select name="gender" defaultValue={a.gender} className="input">{GENDERS.map((g) => <option key={g} value={g}>{GENDER[g]}</option>)}</select>
           </label>
         </div>
+        <GradYearField value={a.grad_year} />
         <label className="block"><span className="label">Current level</span>
           <select name="level" defaultValue={a.level} className="input">{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}</select>
         </label>

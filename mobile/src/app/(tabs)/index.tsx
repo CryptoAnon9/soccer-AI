@@ -13,7 +13,7 @@ import Logo from "@/components/Logo";
 
 export default function Feed() {
   const { session, profile } = useAuth();
-  const canMessage = !!profile && profile.role !== "player";
+  const canMessage = !!profile;
   const me = session?.user.id ?? null;
   const [clips, setClips] = useState<Clip[]>([]);
   const [height, setHeight] = useState(0);

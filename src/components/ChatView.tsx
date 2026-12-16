@@ -7,7 +7,7 @@ import { ArrowLeft, BadgeCheck, Ban, Flag, MoreHorizontal, Send, X } from "lucid
 import { createClient } from "@/lib/supabase/client";
 import { blockUser, reportMessage, respondToRequest } from "@/app/actions";
 import { ageGroup } from "@/lib/constants";
-import type { ContextCards, ConversationRow, Message } from "@/lib/messages";
+import type { ChatPerson, ContextCards, ConversationRow, Message } from "@/lib/messages";
 import Avatar from "@/components/Avatar";
 
 type Local = Message & { pending?: boolean; failed?: boolean };
@@ -20,10 +20,15 @@ const dayLabel = (iso: string) => {
   if (today - that === 86400000) return "Yesterday";
   return d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 };
+const newDayOf = (a: { created_at: string }, b: { created_at: string }) => new Date(a.created_at).toDateString() !== new Date(b.created_at).toDateString();
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-export default function ChatView({ conv, me, initial, cards, pending }: {
+const ROLE: Record<string, string> = { coach: "Coach", parent: "Parent", player: "Player" };
+
+export default function ChatView({ conv, me, initial, cards, pending, people = [] }: {
   conv: ConversationRow;
+  /** Everyone in the chat; recruiting chats have three (coach, player, parent). */
+  people?: ChatPerson[];
   me: string;
   initial: Message[];
   cards: ContextCards;
@@ -42,6 +47,10 @@ export default function ChatView({ conv, me, initial, cards, pending }: {
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const isRequest = conv.status !== "accepted";
+  const group = conv.kind === "recruiting";
+  const nameOf = (id: string) => people.find((p) => p.user_id === id)?.display_name ?? "";
+  const meRole = people.find((p) => p.user_id === me)?.role;
+  const otherLabel = [ROLE[conv.other_role] ?? "", conv.other_school].filter(Boolean).join(" · ");
 
   const toBottom = (smooth = true) =>
     requestAnimationFrame(() => list.current?.scrollTo({ top: list.current.scrollHeight, behavior: smooth ? "smooth" : "auto" }));
@@ -137,10 +146,11 @@ export default function ChatView({ conv, me, initial, cards, pending }: {
         <Avatar name={conv.other_name} size={38} dark={conv.other_role === "coach"} />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate font-bold">{conv.other_name}</p>
-          <p className="flex items-center gap-1 text-xs text-ink-soft">
-            {conv.other_role === "coach" ? "Coach" : "Parent"}
-            {conv.other_role === "coach" && conv.other_verified && <><BadgeCheck size={13} className="text-ink" /> Verified</>}
+          <p className="flex items-center gap-1 truncate text-xs text-ink-soft">
+            {otherLabel}
+            {conv.other_role === "coach" && conv.other_verified && <><BadgeCheck size={13} className="shrink-0 text-ink" /> Verified</>}
           </p>
+          {group && conv.third_name && <p className="truncate text-xs font-semibold text-ink-soft">{meRole === "parent" ? `About ${conv.third_name}` : `${conv.third_name} (parent) included`}</p>}
         </div>
         <div className="relative">
           <button className="icon-btn" aria-label="Chat options" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><MoreHorizontal size={20} /></button>
@@ -158,19 +168,29 @@ export default function ChatView({ conv, me, initial, cards, pending }: {
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <Avatar name={conv.other_name} size={64} dark={conv.other_role === "coach"} />
           <p className="font-bold">{conv.other_name}</p>
-          <p className="max-w-xs text-xs text-ink-soft">Keep it about the game. Never share a player&apos;s address or school, and report anything that feels off.</p>
+          {group ? (
+            <p className="max-w-xs text-xs text-ink-soft">
+              Recruiting chat. {people.length ? people.map((p) => p.user_id === me ? "you" : p.display_name).join(", ") : "A parent is included"}: everyone here sees every message. Keep it about soccer and school, and report anything that feels off.
+            </p>
+          ) : (
+            <p className="max-w-xs text-xs text-ink-soft">Keep it about the game. Never share a player&apos;s address or school, and report anything that feels off.</p>
+          )}
         </div>
         {messages.map((m, i) => {
           const mine = m.sender_id === me;
           const prev = messages[i - 1];
           const next = messages[i + 1];
           const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+          const firstOfGroup = !prev || prev.sender_id !== m.sender_id || newDayOf(prev, m);
           const lastOfGroup = !next || next.sender_id !== m.sender_id || new Date(next.created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60000;
           return (
             <div key={m.id}>
               {newDay && <p className="my-4 text-center text-xs font-semibold text-ink-soft">{dayLabel(m.created_at)}</p>}
               <div className={`flex ${mine ? "justify-end" : "justify-start"} ${lastOfGroup ? "mb-3" : "mb-1"}`}>
                 <div className={`max-w-[80%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
+                  {group && !mine && firstOfGroup && nameOf(m.sender_id) && (
+                    <span className="mb-1 px-3 text-xs font-semibold text-ink-soft">{nameOf(m.sender_id)}</span>
+                  )}
                   <button
                     type="button"
                     onClick={() => !mine && setPicked(picked === m.id ? null : m.id)}
@@ -202,7 +222,10 @@ export default function ChatView({ conv, me, initial, cards, pending }: {
       {isRequest ? (
         <div className="shrink-0 border-t border-line p-4 text-center">
           <p className="font-bold">{conv.other_name} wants to message you</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-ink-soft">They won&apos;t know you&apos;ve seen this unless you accept or reply. Declining hides it quietly.</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-ink-soft">
+            {group && conv.third_name ? `${meRole === "parent" ? `This is about ${conv.third_name}, and you're included.` : `${conv.third_name} is included.`} ` : ""}
+            They won&apos;t know you&apos;ve seen this unless you accept or reply. Declining hides it quietly.
+          </p>
           <div className="mt-3 flex justify-center gap-2">
             <form action={respondToRequest.bind(null, conv.conversation_id, false)}><button className="btn-ghost px-6">Decline</button></form>
             <form action={respondToRequest.bind(null, conv.conversation_id, true)}><button className="btn px-6">Accept</button></form>

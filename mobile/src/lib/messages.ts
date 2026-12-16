@@ -4,7 +4,10 @@ export type ConversationRow = {
   conversation_id: string; other_id: string; other_name: string; other_role: "parent" | "player" | "coach";
   other_verified: boolean; status: "accepted" | "request" | "declined";
   last_body: string | null; last_sender: string | null; last_at: string; unread: boolean;
+  // migration 0012: recruiting chats have a third person (the parent, or for the parent their teen)
+  kind?: "direct" | "recruiting"; third_name?: string | null; other_school?: string | null;
 };
+export type ChatPerson = { user_id: string; display_name: string; role: "parent" | "player" | "coach"; college_school: string | null };
 export type Message = {
   id: number; conversation_id: string; sender_id: string; body: string;
   athlete_id: string | null; team_id: string | null; created_at: string; pending?: boolean; failed?: boolean;

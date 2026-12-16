@@ -14,7 +14,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
   const { to, athlete = null, team = null } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
-  if (!to || profile?.role === "player") redirect("/messages");
+  if (!to) redirect("/messages");
 
   // Already talking? Go straight to that chat, carrying the "About" card along.
   const { data: rows, error } = await supabase.rpc("my_conversations", { include_declined: true });
@@ -34,6 +34,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
   const a = athlete ? cards.athletes[athlete] : null;
   const t = team ? cards.teams[team] : null;
   const iAmCoach = profile?.role === "coach";
+  const recruiting = profile?.role === "player" || them?.role === "player";
 
   return (
     <div className="mx-auto max-w-xl">
@@ -45,7 +46,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
         <div className="min-w-0">
           <p className="truncate font-bold">{name}</p>
           <p className="flex items-center gap-1 text-sm text-ink-soft">
-            {them?.role === "coach" ? "Coach" : "Parent"}
+            {them?.role === "coach" ? "Coach" : them?.role === "player" ? "Player" : "Parent"}
             {them?.role === "coach" && them.coach_verified && <><BadgeCheck size={14} className="text-ink" /> Verified</>}
           </p>
         </div>
@@ -68,11 +69,15 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
             athlete={athlete}
             team={team}
             name={name}
-            placeholder={iAmCoach ? "Introduce yourself and your team, and say what you liked about their player." : "Ask about the team, tryouts, or open spots."}
+            placeholder={recruiting
+              ? iAmCoach ? "Introduce yourself and your program, and say what you liked about their game." : "Introduce yourself: position, class year, club team, and a link to your highlights."
+              : iAmCoach ? "Introduce yourself and your team, and say what you liked about their player." : "Ask about the team, tryouts, or open spots."}
           />
           <p className="flex gap-2 text-xs text-ink-soft">
             <ShieldCheck size={16} className="shrink-0" />
-            {iAmCoach
+            {recruiting
+              ? "This is a recruiting chat. The player's linked parent is added automatically and sees every message. Your first message goes to Requests until it's accepted."
+              : iAmCoach
               ? "Your first message goes to their Requests until they accept, unless they've already sent interest in your team. Messages stay between coaches and parents; players are never messaged directly."
               : "If you haven't talked before, your message goes to the coach's Requests until they accept."}
           </p>

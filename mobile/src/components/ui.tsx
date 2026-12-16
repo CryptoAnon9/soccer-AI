@@ -25,8 +25,8 @@ export function Title({ children, style }: { children: React.ReactNode; style?: 
 export function Heading({ children, style }: { children: React.ReactNode; style?: TextStyle }) {
   return <Text style={[s.heading, style]}>{children}</Text>;
 }
-export function Muted({ children, style }: { children: React.ReactNode; style?: TextStyle }) {
-  return <Text style={[s.muted, style]}>{children}</Text>;
+export function Muted({ children, style, numberOfLines }: { children: React.ReactNode; style?: TextStyle; numberOfLines?: number }) {
+  return <Text style={[s.muted, style]} numberOfLines={numberOfLines}>{children}</Text>;
 }
 export function Body({ children, style, numberOfLines }: { children: React.ReactNode; style?: TextStyle; numberOfLines?: number }) {
   return <Text style={[s.body, style]} numberOfLines={numberOfLines}>{children}</Text>;

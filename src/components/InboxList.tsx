@@ -4,8 +4,8 @@ import { shortTime, type ConversationRow } from "@/lib/messages";
 import Avatar from "@/components/Avatar";
 
 /** The list of chats (or requests) in the inbox. */
-export default function InboxList({ rows: shown, me, tab, isCoach }: { rows: ConversationRow[]; me: string; tab: "messages" | "requests"; isCoach: boolean }) {
-  const profile = { role: isCoach ? "coach" : "parent" };
+export default function InboxList({ rows: shown, me, tab, isCoach, role }: { rows: ConversationRow[]; me: string; tab: "messages" | "requests"; isCoach: boolean; role?: string }) {
+  const profile = { role: role ?? (isCoach ? "coach" : "parent") };
   const user = { id: me };
   return (
     <>
@@ -18,9 +18,11 @@ export default function InboxList({ rows: shown, me, tab, isCoach }: { rows: Con
               ? "When someone new messages you, it shows up here first."
               : profile?.role === "coach"
                 ? "Message a family from a player's profile or from someone who sent interest in your team."
-                : "Message a coach from any team page."}
+                : profile?.role === "player"
+                  ? "Message a college coach from their program's team page. Your parent is included."
+                  : "Message a coach from any team page."}
           </p>
-          {tab === "messages" && profile?.role !== "coach" && <Link href="/teams" className="btn mt-5">Find a team</Link>}
+          {tab === "messages" && profile?.role === "parent" && <Link href="/teams" className="btn mt-5">Find a team</Link>}
         </div>
       ) : (
         <ul className="mt-2 divide-y divide-line/70">
@@ -33,10 +35,13 @@ export default function InboxList({ rows: shown, me, tab, isCoach }: { rows: Con
                     <span className={`truncate ${c.unread || c.status === "request" ? "font-bold" : "font-semibold"}`}>{c.other_name}</span>
                     {c.other_role === "coach" && (
                       <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-ink-soft">
-                        Coach{c.other_verified && <BadgeCheck size={14} className="text-ink" aria-label="Verified coach" />}
+                        {c.other_school ? `Coach · ${c.other_school}` : "Coach"}{c.other_verified && <BadgeCheck size={14} className="text-ink" aria-label="Verified coach" />}
                       </span>
                     )}
                   </p>
+                  {c.kind === "recruiting" && c.third_name && (
+                    <p className="truncate text-xs text-ink-soft">{c.other_role === "coach" && profile.role === "parent" ? `About ${c.third_name}` : `${c.third_name} included`}</p>
+                  )}
                   <p className={`truncate text-sm ${c.unread ? "font-semibold text-ink" : "text-ink-soft"}`}>
                     {c.last_sender === user.id ? "You: " : ""}{c.last_body ?? ""}
                   </p>

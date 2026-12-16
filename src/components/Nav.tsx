@@ -13,10 +13,10 @@ async function unreadCount() {
   return count ?? 0;
 }
 
-/** Unread chats plus new message requests (0 before migration 0010, or for player accounts). */
+/** Unread chats plus new message requests (0 before migration 0010). */
 async function messageCount() {
   const { supabase, user, profile } = await getSessionProfile();
-  if (!user || profile?.role === "player") return 0;
+  if (!user) return 0;
   const { data, error } = await supabase.rpc("message_counts");
   if (error || !data?.[0]) return 0;
   return (data[0].unread ?? 0) + (data[0].requests ?? 0);
@@ -28,7 +28,7 @@ export async function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col gap-8 px-4 py-7 md:flex">
       <Link href="/" className="px-3"><Logo /></Link>
-      <SidebarLinks signedIn={!!user} isCoach={profile?.role === "coach"} isAdmin={!!profile?.is_admin} canMessage={!!user && profile?.role !== "player"} unread={unread} messages={messages} />
+      <SidebarLinks signedIn={!!user} isCoach={profile?.role === "coach"} isAdmin={!!profile?.is_admin} canMessage={!!user} unread={unread} messages={messages} />
       <div className="mt-auto space-y-3 px-3 text-xs text-ink-soft">
         {user && (
           <form action={signOut}>
@@ -58,7 +58,7 @@ export async function MobileBars() {
             <Link href="/login" className="btn ml-1 px-4 py-1.5">Sign in</Link>
           ) : (
             <>
-              {profile?.role !== "player" && (
+              {user && (
                 <Link href="/messages" className="icon-btn relative" aria-label={messages ? `Messages, ${messages} new` : "Messages"}>
                   <MessageCircle size={20} />
                   {messages > 0 && <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">{messages > 9 ? "9+" : messages}</span>}

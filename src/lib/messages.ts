@@ -12,7 +12,14 @@ export type ConversationRow = {
   last_sender: string | null;
   last_at: string;
   unread: boolean;
+  // migration 0012: recruiting chats include a third person (the parent, or for the parent their teen)
+  kind?: "direct" | "recruiting";
+  third_name?: string | null;
+  other_school?: string | null;
 };
+
+/** Everyone in a chat (from conversation_people(), migration 0012). */
+export type ChatPerson = { user_id: string; display_name: string; role: "parent" | "player" | "coach"; college_school: string | null };
 
 export type Message = {
   id: number;

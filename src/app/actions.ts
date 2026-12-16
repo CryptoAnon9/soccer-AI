@@ -47,6 +47,12 @@ export async function createProfile(fd: FormData) {
 }
 
 // ---------- athletes ----------
+/** Graduation year, sent only when set or being cleared (so forms work before migration 0012). */
+function gradYear(fd: FormData): { grad_year?: number | null } {
+  const v = str(fd, "grad_year"), prev = str(fd, "grad_year_prev");
+  if (v) return { grad_year: Number(v) };
+  return prev ? { grad_year: null } : {};
+}
 export async function createAthlete(fd: FormData) {
   const { supabase, user } = await requireUser();
   const { data, error } = await supabase
@@ -62,6 +68,7 @@ export async function createAthlete(fd: FormData) {
       town: str(fd, "town") || null,
       bio: str(fd, "bio") || null,
       looking_for_team: fd.get("looking_for_team") === "on",
+      ...gradYear(fd),
     })
     .select("id")
     .single();
@@ -382,6 +389,7 @@ export async function updateAthlete(athleteId: string, fd: FormData) {
     town: str(fd, "town") || null,
     bio: str(fd, "bio") || null,
     looking_for_team: fd.get("looking_for_team") === "on",
+    ...gradYear(fd),
   }).eq("id", athleteId);
   if (error) redirect(`/athletes/${athleteId}/edit?error=${encodeURIComponent(errMsg(error, "Couldn't save changes.")!)}`);
   revalidatePath(`/athletes/${athleteId}`);
@@ -510,4 +518,44 @@ export async function createChallenge(fd: FormData) {
   });
   revalidatePath("/admin");
   revalidatePath("/challenges");
+}
+
+// ---------- college recruiting (migration 0012) ----------
+const dbMsg = (e: { message: string }) => e.message.replace(/^.*?: /, "");
+
+export async function requestCollegeStatus(fd: FormData) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("request_college_status", {
+    school: str(fd, "college_school"), division: str(fd, "college_division"), staff_url: str(fd, "college_staff_url"),
+  });
+  if (error) redirect(`/me?err=${encodeURIComponent(dbMsg(error))}#college`);
+  revalidatePath("/me");
+  redirect("/me?msg=college#college");
+}
+
+export async function linkParent(fd: FormData) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("link_parent", { parent_email: str(fd, "parent_email") });
+  if (error) redirect(`/me?err=${encodeURIComponent(dbMsg(error))}#parent`);
+  revalidatePath("/me");
+  redirect("/me?msg=linked#parent");
+}
+
+export async function respondGuardianLink(playerId: string, accept: boolean) {
+  const { supabase } = await requireUser();
+  await supabase.rpc("respond_guardian_link", { player: playerId, accept });
+  revalidatePath("/me");
+}
+
+export async function removeGuardianLink(otherId: string | null) {
+  const { supabase } = await requireUser();
+  await supabase.rpc("remove_guardian_link", { other: otherId });
+  revalidatePath("/me");
+}
+
+/** Approving a college coach also gives them the regular verified badge. */
+export async function adminVerifyCollege(userId: string, verified: boolean) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("profiles").update(verified ? { college_verified: true, coach_verified: true } : { college_verified: false }).eq("id", userId);
+  revalidatePath("/admin");
 }

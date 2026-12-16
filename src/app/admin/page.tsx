@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile, signClipUrls } from "@/lib/supabase/server";
-import { adminBan, adminDeleteComment, adminDeletePost, adminResolveReport, adminSetPostHidden, adminVerifyCoach, createChallenge } from "@/app/actions";
+import { adminBan, adminDeleteComment, adminDeletePost, adminResolveReport, adminSetPostHidden, adminVerifyCoach, adminVerifyCollege, createChallenge } from "@/app/actions";
 import { athleteName } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +29,11 @@ export default async function AdminPage() {
     supabase.from("profiles").select("id, display_name, town, coach_verified, banned, created_at").eq("role", "coach").eq("coach_verified", false).order("created_at"),
     supabase.rpc("admin_top_club_requests"),
   ]);
+
+  // College coach applications (migration 0012; empty before it runs).
+  const { data: colleges } = await supabase.from("profiles")
+    .select("id, display_name, college_school, college_division, college_staff_url, created_at")
+    .not("college_school", "is", null).eq("college_verified", false).order("created_at");
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rs = (reports ?? []) as any[];
@@ -142,6 +147,17 @@ export default async function AdminPage() {
           ))}
         </div>
       )}
+
+      <h2 className="display-md pt-4">College coaches to verify</h2>
+      <p className="text-sm text-ink-soft">Open their staff page and confirm the name and school match before approving. Approved college coaches can message high school players (parent included).</p>
+      {!colleges?.length && <p className="text-sm text-ink-soft">None.</p>}
+      {colleges?.map((c) => (
+        <div key={c.id} className="card flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span><span className="font-bold">{c.display_name}</span> · {c.college_school} · {c.college_division}{" "}
+            <a href={c.college_staff_url ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold underline">Staff page</a></span>
+          <form action={adminVerifyCollege.bind(null, c.id, true)}><button className="btn">Approve</button></form>
+        </div>
+      ))}
 
       <h2 className="display-md pt-4">Coaches waiting for verification</h2>
       <p className="text-sm text-ink-soft">Verify only after confirming club affiliation and a current SafeSport certificate.</p>

@@ -102,11 +102,17 @@ export default function TeamScreen() {
   const [myAthletes, setMyAthletes] = useState<Any[]>([]);
   const [rsvps, setRsvps] = useState<Any[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [collegeCoach, setCollegeCoach] = useState(false);
 
   const load = useCallback(async () => {
     const { data: t } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified), club:clubs(id, name)").eq("id", id).maybeSingle();
     setTeam(t);
     if (!t) return;
+    if (profile?.role === "player") {
+      // "*" so this works before migration 0012
+      const { data: c } = await supabase.from("profiles").select("*").eq("id", t.coach_id).maybeSingle();
+      setCollegeCoach(!!c?.college_verified);
+    }
     const { data: os } = await supabase.from("openings").select("*").eq("team_id", id).order("created_at", { ascending: false });
     setOpenings(os ?? []);
     const ids = (os ?? []).map((o) => o.id);
@@ -180,9 +186,9 @@ export default function TeamScreen() {
           </View>
         </View>
         {team.description ? <Text style={[s.body, { padding: 16 }, s.row]}>{team.description}</Text> : null}
-        {me && !isCoach && profile && profile.role !== "player" && profile.role !== "coach" && (
+        {me && !isCoach && profile && ((profile.role === "parent") || (profile.role === "player" && collegeCoach)) && (
           <Pressable onPress={() => router.push(`/messages/new?to=${team.coach_id}&team=${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
-            <MessageCircle size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>Message coach</Text>
+            <MessageCircle size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>{profile.role === "player" ? "Message coach (your parent is included)" : "Message coach"}</Text>
           </Pressable>
         )}
         {isCoach && (

@@ -8,8 +8,8 @@ const TABS = ["messages", "requests"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Chats and Requests side by side: tap a tab or swipe left/right between them. */
-export default function InboxTabs({ chats, requests, me, isCoach, initial }: {
-  chats: ConversationRow[]; requests: ConversationRow[]; me: string; isCoach: boolean; initial: Tab;
+export default function InboxTabs({ chats, requests, me, isCoach, role, initial }: {
+  chats: ConversationRow[]; requests: ConversationRow[]; me: string; isCoach: boolean; role?: string; initial: Tab;
 }) {
   const [tab, setTab] = useState<Tab>(initial);
   const idx = TABS.indexOf(tab);
@@ -95,7 +95,7 @@ export default function InboxTabs({ chats, requests, me, isCoach, initial }: {
               {t === "requests" && requests.length > 0 && (
                 <p className="mt-4 text-sm text-ink-soft">People you haven&apos;t talked to yet. They won&apos;t know you&apos;ve seen their message unless you reply.</p>
               )}
-              <InboxList rows={t === "requests" ? requests : chats} me={me} tab={t} isCoach={isCoach} />
+              <InboxList rows={t === "requests" ? requests : chats} me={me} tab={t} isCoach={isCoach} role={role} />
             </div>
           ))}
         </div>

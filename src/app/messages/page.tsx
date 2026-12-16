@@ -1,5 +1,5 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MessageCircle } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { messagingMissing, type ConversationRow } from "@/lib/messages";
 import InboxTabs from "@/components/InboxTabs";
@@ -13,16 +13,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   if (!user) redirect("/login");
   const tab = (await searchParams).tab === "requests" ? "requests" : "messages";
 
-  if (profile?.role === "player") {
-    return (
-      <div className="mx-auto max-w-xl py-10 text-center">
-        <MessageCircle size={36} className="mx-auto text-line" />
-        <h1 className="display-md mt-3">Messages are for coaches and parents</h1>
-        <p className="mt-2 text-ink-soft">To keep players safe, coaches contact players through a parent or guardian. Ask yours to set up a Pitchside account.</p>
-      </div>
-    );
-  }
-
   const { data, error } = await supabase.rpc("my_conversations");
   if (messagingMissing(error)) {
     return (
@@ -33,6 +23,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
     );
   }
   const rows = (data ?? []) as ConversationRow[];
+  // A teen needs a linked parent before any recruiting messages can flow.
+  const { data: links } = profile?.role === "player" ? await supabase.rpc("my_guardian_links") : { data: null };
+  const needsParent = profile?.role === "player" && !((links ?? []) as { status: string }[]).some((l) => l.status === "accepted");
   const chats = rows.filter((r) => r.status === "accepted");
   const requests = rows.filter((r) => r.status === "request");
 
@@ -40,7 +33,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
     <div className="mx-auto max-w-2xl">
       <LiveRefresh channel="inbox" />
       <h1 className="display-lg">Messages</h1>
-      <InboxTabs chats={chats} requests={requests} me={user.id} isCoach={profile?.role === "coach"} initial={tab} />
+      {needsParent && (
+        <p className="notice mt-4">
+          You can message college coaches once a parent is linked. They&apos;re included in every chat. <Link href="/me#parent" className="font-semibold underline">Link a parent</Link>
+        </p>
+      )}
+      <InboxTabs chats={chats} requests={requests} me={user.id} isCoach={profile?.role === "coach"} role={profile?.role} initial={tab} />
     </div>
   );
 }

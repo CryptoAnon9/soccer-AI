@@ -123,6 +123,11 @@ export type Profile = {
   is_admin: boolean;
   coach_verified: boolean;
   banned: boolean;
+  // migration 0012 (undefined before it runs)
+  college_verified?: boolean;
+  college_school?: string | null;
+  college_division?: "D1" | "D2" | "D3" | "NAIA" | "JUCO" | null;
+  college_staff_url?: string | null;
   terms_accepted_at: string | null;
 };
 

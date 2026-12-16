@@ -117,6 +117,10 @@ export default function AthleteScreen() {
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Button title={following ? "Following" : "Follow"} icon={following ? Check : UserPlus} variant={following ? "ghost" : "primary"} onPress={follow} style={{ flex: 1 }} />
+          {profile?.role === "coach" && ownerRole === "player" && profile.college_verified && (
+            <Button title="Message player" icon={MessageCircle} variant="ghost" style={{ flex: 1 }}
+              onPress={() => router.push(`/messages/new?to=${a.owner_id}&athlete=${a.id}`)} />
+          )}
           {profile?.role === "coach" && ownerRole === "parent" && (
             <Button
               title="Message parent" icon={MessageCircle} variant="ghost" style={{ flex: 1 }}

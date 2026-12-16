@@ -24,14 +24,20 @@ export default function Inbox() {
     pager.current?.scrollTo({ x: t === "chats" ? 0 : width, animated: true });
   }
 
+  const [needsParent, setNeedsParent] = useState(false);
+
   const load = useCallback(async () => {
     if (!me) return;
     setLoading(true);
+    if (profile?.role === "player") {
+      const { data: links, error: e } = await supabase.rpc("my_guardian_links");
+      setNeedsParent(!e && !((links ?? []) as { status: string }[]).some((l) => l.status === "accepted"));
+    }
     const { data, error } = await supabase.rpc("my_conversations");
     setMissing(messagingMissing(error));
     setRows((data as ConversationRow[]) ?? []);
     setLoading(false);
-  }, [me]);
+  }, [me, profile?.role]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   // new messages anywhere in my chats refresh the list
@@ -44,19 +50,14 @@ export default function Inbox() {
   const chats = rows.filter((r) => r.status === "accepted");
   const requests = rows.filter((r) => r.status === "request");
 
-  if (profile?.role === "player") {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.paper, padding: 24, gap: 10 }}>
-        <Stack.Screen options={{ title: "Messages" }} />
-        <Text style={s.heading}>Messages are for parents and coaches</Text>
-        <Muted>To keep players safe, coaches reach players through a parent&apos;s account. Ask a parent to make one and add your player card there.</Muted>
-      </View>
-    );
-  }
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
       <Stack.Screen options={{ title: "Messages" }} />
+      {needsParent && (
+        <Pressable onPress={() => router.push("/settings")} style={{ marginHorizontal: 16, marginTop: 10, padding: 14, borderRadius: 14, backgroundColor: colors.field }}>
+          <Text style={s.body}>College coaches can message you once a parent is linked. They&apos;re included in every chat. <Text style={s.bold}>Link a parent</Text></Text>
+        </Pressable>
+      )}
       <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
         {(["chats", "requests"] as const).map((t) => {
           const on = tab === t;
@@ -92,7 +93,7 @@ export default function Inbox() {
                   <MessageCircle size={36} color={colors.inkSoft} />
                   <Text style={[s.semi, { fontSize: 17 }]}>{t === "chats" ? "No messages yet" : "No requests"}</Text>
                   <Muted style={{ textAlign: "center" }}>
-                    {t === "requests" ? "When someone new messages you, it shows up here first." : profile?.role === "coach" ? "Message a family from a player's card. You need a verified coach account to start a chat." : "Message a coach from any team page."}
+                    {t === "requests" ? "When someone new messages you, it shows up here first." : profile?.role === "coach" ? "Message a family from a player's card. You need a verified coach account to start a chat." : profile?.role === "player" ? "Message a college coach from their program's team page. Your parent is included." : "Message a coach from any team page."}
                   </Muted>
                 </View>
               )}
@@ -102,10 +103,13 @@ export default function Inbox() {
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink, flexShrink: 1 }}>{r.other_name}</Text>
-                      {r.other_role === "coach" && <Muted style={{ fontSize: 13 }}>Coach</Muted>}
+                      {r.other_role === "coach" && <Muted style={{ fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{r.other_school ? `Coach · ${r.other_school}` : "Coach"}</Muted>}
                       {r.other_verified && <BadgeCheck size={14} color={colors.ink} />}
                     </View>
-                    <Text numberOfLines={1} style={{ fontFamily: r.unread ? fonts.bold : fonts.body, color: r.unread ? colors.ink : colors.inkSoft, fontSize: 15 }}>
+                    {r.kind === "recruiting" && r.third_name ? (
+                  <Muted style={{ fontSize: 12 }} numberOfLines={1}>{profile?.role === "parent" ? `About ${r.third_name}` : `${r.third_name} included`}</Muted>
+                ) : null}
+                <Text numberOfLines={1} style={{ fontFamily: r.unread ? fonts.bold : fonts.body, color: r.unread ? colors.ink : colors.inkSoft, fontSize: 15 }}>
                       {r.last_sender === me ? "You: " : ""}{r.last_body ?? ""}
                     </Text>
                   </View>

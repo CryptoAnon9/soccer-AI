@@ -27,6 +27,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         .select("id, opening_id, note, status, coach_reply, athlete:athletes(id, first_name, last_initial, birth_year, positions, level), sender:profiles(id, display_name, role)")
         .in("opening_id", openIds)
     : { data: [] };
+  // A player can message this coach only if they're an approved college coach ("*" so this works before migration 0012).
+  const { data: coachProfile } = profile?.role === "player" ? await supabase.from("profiles").select("*").eq("id", team.coach_id).maybeSingle() : { data: null };
+  const collegeCoach = !!coachProfile?.college_verified;
   const { data: myAthletes } = user && profile?.role !== "coach"
     ? await supabase.from("athletes").select("id, first_name, last_initial").eq("owner_id", user.id)
     : { data: [] };
@@ -77,9 +80,10 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           ))}
         </div>
         {team.description && <p className="whitespace-pre-line border-t border-line p-5 text-[15px] leading-relaxed sm:p-6">{team.description}</p>}
-        {!isCoach && user && profile?.role !== "player" && (
+        {!isCoach && user && (profile?.role !== "player" || collegeCoach) && (
           <div className="border-t border-line px-5 py-4 sm:px-6">
             <Link href={`/messages/new?to=${team.coach_id}&team=${id}`} className="btn"><MessageCircle size={17} /> Message coach</Link>
+            {profile?.role === "player" && <p className="mt-2 text-xs text-ink-soft">College program. Your linked parent is included in the chat.</p>}
           </div>
         )}
         {isCoach && (

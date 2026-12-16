@@ -10,6 +10,10 @@ export type Profile = {
   is_admin: boolean;
   coach_verified: boolean;
   banned: boolean;
+  // migration 0012 (undefined before it runs)
+  college_verified?: boolean;
+  college_school?: string | null;
+  college_division?: string | null;
 };
 
 type AuthState = {

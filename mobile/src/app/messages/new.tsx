@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
 import Avatar from "@/components/Avatar";
 import { Body, Button, Field, Heading, Muted, Notice, Screen } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
 import { colors } from "@/lib/constants";
 import { messagingMissing, type ConversationRow } from "@/lib/messages";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +14,8 @@ export default function NewMessage() {
   const [blocked, setBlocked] = useState<string | null | undefined>(undefined);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+  const { profile } = useAuth();
+  const recruiting = profile?.role === "player" || other?.role === "player";
   const ctx = `${athlete ? `&athlete=${athlete}` : ""}${team ? `&team=${team}` : ""}`.replace(/^&/, "?");
 
   useEffect(() => {
@@ -47,16 +50,20 @@ export default function NewMessage() {
       {other && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Avatar name={other.display_name} coach={other.role === "coach"} />
-          <View><Heading>{other.display_name}</Heading><Muted>{other.role === "coach" ? "Coach" : "Parent"}</Muted></View>
+          <View><Heading>{other.display_name}</Heading><Muted>{other.role === "coach" ? "Coach" : other.role === "player" ? "Player" : "Parent"}</Muted></View>
         </View>
       )}
       {blocked ? (
         <Notice>{blocked}</Notice>
       ) : (
         <>
-          <Field value={body} onChangeText={setBody} placeholder={other?.role === "coach" ? "Ask about the team, tryouts, or open spots." : "Introduce yourself and your team."} multiline maxLength={2000} style={{ minHeight: 120, textAlignVertical: "top" }} />
+          <Field value={body} onChangeText={setBody} placeholder={profile?.role === "player" ? "Introduce yourself: position, class year, club team, highlights." : other?.role === "coach" ? "Ask about the team, tryouts, or open spots." : other?.role === "player" ? "Introduce yourself and your program." : "Introduce yourself and your team."} multiline maxLength={2000} style={{ minHeight: 120, textAlignVertical: "top" }} />
           <Button title="Send" onPress={start} loading={busy} disabled={!body.trim()} />
-          <Body style={{ color: colors.inkSoft, fontSize: 14 }}>They&apos;ll get it as a message request. Keep it about soccer, and never share a player&apos;s address or school.</Body>
+          <Body style={{ color: colors.inkSoft, fontSize: 14 }}>
+            {recruiting
+              ? "This is a recruiting chat. The player's linked parent is added automatically and sees every message. It arrives as a request until it's accepted."
+              : "They'll get it as a message request. Keep it about soccer, and never share a player's address or school."}
+          </Body>
         </>
       )}
     </Screen>

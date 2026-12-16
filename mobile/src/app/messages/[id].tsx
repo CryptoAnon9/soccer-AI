@@ -7,7 +7,7 @@ import Avatar from "@/components/Avatar";
 import { Button, Muted, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts } from "@/lib/constants";
-import { loadCards, shortTime, type Cards, type ConversationRow, type Message } from "@/lib/messages";
+import { loadCards, shortTime, type Cards, type ChatPerson, type ConversationRow, type Message } from "@/lib/messages";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
 
@@ -29,6 +29,7 @@ export default function Chat() {
   const [about, setAbout] = useState<{ athlete: string | null; team: string | null }>({ athlete: athlete ?? null, team: team ?? null });
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [people, setPeople] = useState<ChatPerson[]>([]);
   const list = useRef<FlatList<Message>>(null);
   const tmp = useRef(-1);
 
@@ -40,7 +41,12 @@ export default function Chat() {
     const { data: m } = await supabase.from("messages").select("*").eq("conversation_id", id).order("created_at", { ascending: false }).limit(200);
     const rows = ((m as Message[]) ?? []).reverse();
     setMsgs(rows);
-    setCards(await loadCards(rows, { athlete: athlete ?? null, team: team ?? null }));
+    const [nc, pp] = await Promise.all([
+      loadCards(rows, { athlete: athlete ?? null, team: team ?? null }),
+      supabase.rpc("conversation_people", { conv: id }), // migration 0012
+    ]);
+    setCards(nc);
+    setPeople(((pp.data as ChatPerson[]) ?? []));
     supabase.rpc("mark_conversation_read", { conv: id }).then(() => {});
   }, [id, athlete, team]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -106,6 +112,10 @@ export default function Chat() {
   }
 
   const isRequest = conv.status !== "accepted" && msgs.length > 0 && msgs.every((m) => m.sender_id !== me);
+  const group = conv.kind === "recruiting";
+  const meRole = people.find((p) => p.user_id === me)?.role;
+  const nameOf = (uid: string) => people.find((p) => p.user_id === uid)?.display_name ?? "";
+  const roleLabel = conv.other_role === "coach" ? (conv.other_school ? `Coach · ${conv.other_school}` : "Coach") : conv.other_role === "player" ? "Player" : "Parent";
 
   const Card = ({ m, mine }: { m: { athlete_id: string | null; team_id: string | null }; mine?: boolean }) => {
     const a = m.athlete_id ? cards.athletes[m.athlete_id] : null;
@@ -130,9 +140,10 @@ export default function Chat() {
             <View>
               <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>{conv.other_name}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                <Muted style={{ fontSize: 12 }}>{conv.other_role === "coach" ? "Coach" : "Parent"}</Muted>
+                <Muted style={{ fontSize: 12 }} numberOfLines={1}>{roleLabel}</Muted>
                 {conv.other_verified && <><BadgeCheck size={12} color={colors.inkSoft} /><Muted style={{ fontSize: 12 }}>Verified</Muted></>}
               </View>
+              {group && conv.third_name ? <Muted style={{ fontSize: 12, fontFamily: fonts.semi }} numberOfLines={1}>{meRole === "parent" ? `About ${conv.third_name}` : `${conv.third_name} (parent) included`}</Muted> : null}
             </View>
           </View>
         ),
@@ -149,17 +160,23 @@ export default function Chat() {
             <View style={{ alignItems: "center", gap: 6, paddingVertical: 16 }}>
               <Avatar name={conv.other_name} coach={conv.other_role === "coach"} size={64} />
               <Text style={[s.semi, { fontSize: 16 }]}>{conv.other_name}</Text>
-              <Muted style={{ fontSize: 13, textAlign: "center", maxWidth: 300 }}>Keep it about the game. Never share a player&apos;s address or school, and report anything that feels off.</Muted>
+              <Muted style={{ fontSize: 13, textAlign: "center", maxWidth: 300 }}>
+                {group
+                  ? `Recruiting chat. ${people.length ? people.map((p) => (p.user_id === me ? "you" : p.display_name)).join(", ") : "A parent is included"}: everyone here sees every message. Report anything that feels off.`
+                  : "Keep it about the game. Never share a player's address or school, and report anything that feels off."}
+              </Muted>
             </View>
           }
           renderItem={({ item: m, index: i }) => {
             const mine = m.sender_id === me;
             const prev = msgs[i - 1], next = msgs[i + 1];
             const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+            const firstOfGroup = !prev || prev.sender_id !== m.sender_id || newDay;
             const lastOfGroup = !next || next.sender_id !== m.sender_id || new Date(next.created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60e3;
             return (
               <View>
                 {newDay && <Muted style={{ textAlign: "center", fontSize: 12, fontFamily: fonts.semi, marginVertical: 10 }}>{dayLabel(m.created_at)}</Muted>}
+                {group && !mine && firstOfGroup && nameOf(m.sender_id) ? <Muted style={{ fontSize: 12, fontFamily: fonts.semi, marginLeft: 12, marginBottom: 3 }}>{nameOf(m.sender_id)}</Muted> : null}
                 <Pressable
                   onLongPress={() => !mine && m.id > 0 && Alert.alert("Message", undefined, [
                     { text: "Report this message", style: "destructive", onPress: () => reportContent({ messageId: m.id }, me) },
@@ -183,7 +200,10 @@ export default function Chat() {
         {isRequest ? (
           <View style={{ borderTopWidth: 1, borderColor: colors.line, padding: 16, gap: 10, alignItems: "center" }}>
             <Text style={[s.semi, { fontSize: 16 }]}>{conv.other_name} wants to message you</Text>
-            <Muted style={{ textAlign: "center", fontSize: 13 }}>They won&apos;t know you&apos;ve seen this unless you accept or reply. Declining hides it quietly.</Muted>
+            <Muted style={{ textAlign: "center", fontSize: 13 }}>
+              {group && conv.third_name ? (meRole === "parent" ? `This is about ${conv.third_name}, and you're included. ` : `${conv.third_name} is included. `) : ""}
+              They won&apos;t know you&apos;ve seen this unless you accept or reply. Declining hides it quietly.
+            </Muted>
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Button title="Decline" variant="ghost" onPress={() => respond(false)} style={{ minWidth: 120 }} />
               <Button title="Accept" onPress={() => respond(true)} style={{ minWidth: 120 }} />

@@ -5,13 +5,14 @@ import { getSessionProfile } from "@/lib/supabase/server";
 import { ageGroup, athleteName, OPENING_KIND_LABEL } from "@/lib/constants";
 import Settings from "@/components/Settings";
 import PlayerSticker from "@/components/PlayerSticker";
+import { CollegeCoachCard, ParentLinkCard } from "@/components/RecruitingCards";
 
 export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { sent: "Waiting for coach", invited: "Invited", declined: "Not this time" };
 const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
 
-export default async function MePage({ searchParams }: { searchParams: Promise<{ confirm?: string }> }) {
-  const { confirm } = await searchParams;
+export default async function MePage({ searchParams }: { searchParams: Promise<{ confirm?: string; msg?: string; err?: string }> }) {
+  const { confirm, msg, err } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
   if (!profile) redirect("/onboarding");
@@ -31,6 +32,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         {!profile.coach_verified && (
           <p className="notice">Your coach account isn&apos;t verified yet. Email your club affiliation and a current SafeSport certificate to support to get the verified badge.</p>
         )}
+        <CollegeCoachCard profile={profile} msg={msg} err={err} />
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="display-md">Your teams</h2>
@@ -66,6 +68,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   return (
     <div className="mx-auto max-w-3xl space-y-10">
       {header}
+      <ParentLinkCard supabase={supabase} role={profile.role === "player" ? "player" : "parent"} msg={msg} err={err} />
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="display-md">{profile.role === "parent" ? "Your players" : "Your player card"}</h2>

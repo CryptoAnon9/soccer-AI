@@ -4,6 +4,7 @@ import { Alert, Switch, Text, View } from "react-native";
 import { Button, Chip, ChipRow, Choice, Field, Muted, Screen, s } from "@/components/ui";
 import { colors, GENDER_LABEL, GENDERS, LEVELS, POSITIONS, shortLevel } from "@/lib/constants";
 import { friendlyError, supabase } from "@/lib/supabase";
+import GradYearChoice, { gradYearPatch } from "@/components/GradYearChoice";
 
 export default function EditAthlete() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,13 +19,15 @@ export default function EditAthlete() {
   const [town, setTown] = useState("");
   const [bio, setBio] = useState("");
   const [looking, setLooking] = useState(false);
+  const [gradYear, setGradYear] = useState(0);
+  const [prevGrad, setPrevGrad] = useState(0);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     supabase.from("athletes").select("*").eq("id", id).maybeSingle().then(({ data: a }) => {
       if (!a) return;
       setFirst(a.first_name); setInitial(a.last_initial); setBirthYear(a.birth_year); setGender(a.gender); setLevel(a.level);
-      setPositions(a.positions); setTown(a.town ?? ""); setBio(a.bio ?? ""); setLooking(a.looking_for_team); setReady(true);
+      setPositions(a.positions); setTown(a.town ?? ""); setBio(a.bio ?? ""); setLooking(a.looking_for_team); setGradYear(a.grad_year ?? 0); setPrevGrad(a.grad_year ?? 0); setReady(true);
     });
   }, [id]);
 
@@ -33,6 +36,7 @@ export default function EditAthlete() {
     const { error } = await supabase.from("athletes").update({
       first_name: first.trim(), last_initial: initial.trim().slice(0, 1).toUpperCase(), birth_year: birthYear, gender, level, positions,
       town: town.trim() || null, bio: bio.trim() || null, looking_for_team: looking,
+      ...gradYearPatch(gradYear, prevGrad),
     }).eq("id", id);
     setBusy(false);
     if (error) return Alert.alert("Couldn't save", friendlyError(error, "Check the details and try again."));
@@ -48,6 +52,7 @@ export default function EditAthlete() {
       </View>
       <Choice<number> label="Birth year" value={birthYear} onChange={setBirthYear} options={Array.from({ length: 18 }, (_, i) => thisYear - 3 - i).map((y) => ({ value: y, label: String(y) }))} />
       <Choice label="Plays on" value={gender} onChange={setGender} options={GENDERS.map((g) => ({ value: g, label: `${GENDER_LABEL[g]} teams` }))} />
+      <GradYearChoice value={gradYear} onChange={setGradYear} />
       <Choice label="Current level" value={level} onChange={setLevel} options={LEVELS.map((l) => ({ value: l, label: shortLevel(l) }))} />
       <View style={{ gap: 8 }}>
         <Text style={s.label}>Positions</Text>

@@ -53,6 +53,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             <p><span className="num block text-3xl leading-none">{clips.length}</span><span className="text-sm text-ink-soft">{clips.length === 1 ? "clip" : "clips"}</span></p>
             <p><span className="num block text-3xl leading-none">{followers ?? 0}</span><span className="text-sm text-ink-soft">followers</span></p>
           </div>
+          {a.grad_year && <p className="text-center text-sm font-semibold text-ink-soft">Class of {a.grad_year}</p>}
           {a.bio && <p className="text-center text-[15px]">{a.bio}</p>}
           {bySkill.size > 0 && (
             <div className="space-y-2">
@@ -73,8 +74,15 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
               {owner?.role === "parent" && !profile?.coach_verified && (
                 <p className="text-center text-xs text-ink-soft">Verified coaches can message this player&apos;s parent. <Link href="/support" className="underline">Get verified</Link></p>
               )}
-              {owner?.role === "player" && (
-                <p className="text-center text-xs text-ink-soft">This player runs their own profile, so messaging isn&apos;t available. Coaches contact players through a parent.</p>
+              {/* Approved college coaches can message a teen directly; their parent is added to the chat. */}
+              {owner?.role === "player" && profile?.college_verified && (
+                <>
+                  <Link href={`/messages/new?to=${a.owner_id}&athlete=${id}`} className="btn w-full"><MessageCircle size={17} /> Message player</Link>
+                  <p className="text-center text-xs text-ink-soft">Their parent is included in the chat.</p>
+                </>
+              )}
+              {owner?.role === "player" && !profile?.college_verified && (
+                <p className="text-center text-xs text-ink-soft">This player runs their own profile. Only verified college coaches can message players, with a parent included.</p>
               )}
               <ShortlistButton athleteId={id} saved={!!saved} />
               {profile?.coach_verified && <EndorsePanel athleteId={id} mine={myEndorsements} />}

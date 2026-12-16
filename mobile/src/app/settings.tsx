@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, ShieldCheck, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Linking, Pressable, Switch, Text, View } from "react-native";
+import ParentLink from "@/components/ParentLink";
 import { Button, Field, Heading, Muted, Panel, Screen, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, SUPPORT_EMAIL, WEB_URL } from "@/lib/constants";
@@ -103,6 +104,7 @@ export default function Settings() {
               <Switch value={emailOn} onValueChange={toggleEmail} trackColor={{ true: colors.kit }} />
             </View>
           </Panel>
+          {profile && <ParentLink role={profile.role} />}
           <Heading style={{ marginTop: 10 }}>Blocked accounts</Heading>
           {blocked.length === 0 ? <Muted>You haven&apos;t blocked anyone.</Muted> : (
             <Panel>
