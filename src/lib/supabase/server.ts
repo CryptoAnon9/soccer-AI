@@ -96,12 +96,20 @@ export async function deleteAccount(userId: string) {
   if (error) throw new Error(error.message);
 }
 
-/** Cached per request, so the layout and page share one lookup. */
+/** The signed-in user, as far as pages need to know. */
+export type SessionUser = { id: string; email?: string };
+
+/**
+ * Cached per request, so the layout and page share one lookup. getClaims() verifies the token's
+ * signature and expiry locally against Supabase's cached public keys (Supabase's recommended
+ * server check), instead of a round trip to Supabase on every page. The database also checks the
+ * token on every query (RLS), and bans come from the profiles table, so they apply immediately.
+ */
 export const getSessionProfile = cache(async function getSessionProfile() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  const user: SessionUser | null = claims?.sub ? { id: claims.sub, email: typeof claims.email === "string" ? claims.email : undefined } : null;
   if (!user) return { supabase, user: null, profile: null };
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   return { supabase, user, profile: profile as Profile | null };
