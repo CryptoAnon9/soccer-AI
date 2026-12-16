@@ -31,6 +31,7 @@ export default function AthleteScreen() {
   const [shortlisted, setShortlisted] = useState(false);
   const [ownerRole, setOwnerRole] = useState<string | null>(null);
   const [teenParent, setTeenParent] = useState<string | null>(null);
+  const canReachParents = !!(profile?.coach_verified || profile?.college_verified);
   const clipHeight = Math.round(Dimensions.get("window").height * 0.7);
 
   const load = useCallback(async () => {
@@ -60,12 +61,12 @@ export default function AthleteScreen() {
     if (profile?.role === "coach") {
       const { data: o } = await supabase.from("profiles").select("role").eq("id", data.owner_id).maybeSingle();
       setOwnerRole(o?.role ?? null);
-      if (o?.role === "player" && (profile.coach_verified || profile.college_verified)) {
+      if (o?.role === "player" && canReachParents) {
         const { data: tp } = await supabase.rpc("card_parent", { athlete: id }); // migration 0013
         setTeenParent((tp as string | null) ?? null);
       }
     }
-  }, [id, me, profile?.role, profile?.coach_verified, profile?.college_verified]);
+  }, [id, me, profile?.role, canReachParents]);
   useFocusEffect(useCallback(() => { load(); return () => setPlaying(null); }, [load]));
 
   if (a === undefined) return <Screen><Muted>Loading…</Muted></Screen>;
