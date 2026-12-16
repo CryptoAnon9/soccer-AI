@@ -2,7 +2,8 @@ import { Tabs, useSegments } from "expo-router";
 import { Clapperboard, Plus, Search, Sparkles, UserRound, type LucideIcon } from "lucide-react-native";
 import { View, type ColorValue } from "react-native";
 import { useAuth } from "@/lib/auth";
-import { colors, fonts } from "@/lib/constants";
+import SwipeTabBar from "@/components/SwipeTabBar";
+import { colors } from "@/lib/constants";
 
 function TabIcon({ Icon, focused, color, center, dark }: { Icon: LucideIcon; focused: boolean; color: string; center?: boolean; dark?: boolean }) {
   if (center) {
@@ -12,7 +13,13 @@ function TabIcon({ Icon, focused, color, center, dark }: { Icon: LucideIcon; foc
       </View>
     );
   }
-  return <Icon size={24} color={color} strokeWidth={focused ? 2.4 : 1.9} />;
+  return (
+    <View style={{ alignItems: "center", gap: 4 }}>
+      <Icon size={26} color={color} strokeWidth={focused ? 2.4 : 1.9} />
+      {/* with no labels, a small dot marks the current tab */}
+      <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: focused ? color : "transparent" }} />
+    </View>
+  );
 }
 
 const icon = (Icon: LucideIcon, center = false, dark = false) => {
@@ -28,11 +35,13 @@ export default function TabsLayout() {
   const onFeed = segments[0] === "(tabs)" && (segments.length === 1 || segments[1] === "index");
   return (
     <Tabs
+      tabBar={(props) => <SwipeTabBar {...props} />}
       screenOptions={{
+        // Icons only. Each tab keeps its name for screen readers (from its title).
+        tabBarShowLabel: false,
         headerShown: false,
         tabBarActiveTintColor: colors.kit,
         tabBarInactiveTintColor: colors.inkSoft,
-        tabBarLabelStyle: { fontFamily: fonts.semi, fontSize: 11 },
         tabBarStyle: { backgroundColor: colors.paper, borderTopColor: colors.line },
       }}
     >
@@ -40,7 +49,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Highlights",
+          title: "Clips",
           tabBarIcon: icon(Clapperboard),
           tabBarActiveTintColor: "#fff",
           tabBarInactiveTintColor: "rgba(255,255,255,0.55)",

@@ -73,7 +73,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           {/* Phone, signed in: the feed fills the screen between the header and tab bar, like TikTok.
               Phone, signed out: a full-height feed below the intro. Computer: a tall black stage. */}
           <section
-            aria-label="Highlights"
+            aria-label="Clips"
             className={`feed-stage relative overflow-hidden bg-black md:h-[calc(100dvh-4rem)] md:rounded-3xl ${
               user
                 ? "max-md:fixed max-md:inset-x-0 max-md:top-[var(--m-head)] max-md:bottom-[var(--m-tab)] max-md:z-10"
@@ -82,7 +82,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-center bg-gradient-to-b from-black/55 to-transparent px-4 pb-8 pt-3 md:bg-none md:pt-4">
               {/* Signed in, the feed draws its own Latest / Following tabs so switching is instant. */}
-              {!user && <h2 className="font-display text-2xl font-extrabold text-white">Latest highlights</h2>}
+              {!user && <h2 className="font-display text-2xl font-extrabold text-white">Latest clips</h2>}
               {user && challenge && (
                 <Link href={`/challenges/${challenge.id}`} aria-label={`This week's challenge: ${challenge.title}`}
                   className="pointer-events-auto absolute left-3 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur md:hidden">

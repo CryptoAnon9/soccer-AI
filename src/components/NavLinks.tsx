@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useRef } from "react";
 import { Bell, Bookmark, Clapperboard, MessageCircle, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
 
 type Item = { href: string; label: string; icon: typeof Search; match: (p: string) => boolean; badge?: number };
 
 export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, unread = 0, canMessage = false, messages = 0): Item[] {
   const items: (Item | false)[] = [
-    { href: "/", label: "Highlights", icon: Clapperboard, match: (p) => p === "/" || p.startsWith("/athletes") || p.startsWith("/clips") },
+    { href: "/", label: "Clips", icon: Clapperboard, match: (p) => p === "/" || p.startsWith("/athletes") || p.startsWith("/clips") },
     { href: "/search", label: "Search", icon: Search, match: (p) => p.startsWith("/search") },
     { href: "/teams", label: "Find a team", icon: Users, match: (p) => p.startsWith("/teams") && p !== "/teams/new" },
     { href: "/clubs", label: "Clubs", icon: Shield, match: (p) => p.startsWith("/clubs") },
@@ -57,21 +58,56 @@ export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdm
 
 export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
   const path = usePathname();
+  const router = useRouter();
   // The clip feed is the one dark screen; the tab bar goes dark with it.
   const dark = path === "/";
-  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/challenges", "/shortlist"].includes(i.href));
+  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/challenges", "/shortlist", "/messages"].includes(i.href));
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+
+  // Swipe left or right along the bar to move to the next or previous tab (skipping the center Post button).
+  function onTouchEnd(e: React.TouchEvent) {
+    const start = touch.current;
+    touch.current = null;
+    if (!start) return;
+    const p = e.changedTouches[0];
+    const dx = p.clientX - start.x, dy = p.clientY - start.y;
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - start.t) > 0.35;
+    if (Math.abs(dx) < Math.abs(dy) * 1.5 || (Math.abs(dx) < 40 && !(fast && Math.abs(dx) > 20))) return;
+    const step = dx < 0 ? 1 : -1; // finger moves left -> next tab to the right
+    let i = items.findIndex((it) => it.match(path));
+    if (i === -1) return;
+    i += step;
+    if (i === 2) i += step;
+    const next = items[i];
+    if (next) router.push(next.href);
+  }
+
   return (
-    <nav className={`fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden ${dark ? "border-[#000000] bg-[#000000]/95" : "border-line bg-paper/95"}`}>
+    <nav
+      aria-label="Main"
+      onTouchStart={(e) => { const p = e.touches[0]; touch.current = { x: p.clientX, y: p.clientY, t: Date.now() }; }}
+      onTouchEnd={onTouchEnd}
+      className={`fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden ${dark ? "border-[#000000] bg-[#000000]/95" : "border-line bg-paper/95"}`}
+    >
       <div className="mx-auto grid h-[68px] max-w-lg grid-cols-5">
         {items.map(({ href, label, icon: Icon, match }, i) => {
           const active = match(path);
           const center = i === 2;
+          const tone = active ? (dark ? "text-white" : "text-kit") : dark ? "text-white/55" : "text-ink-soft";
           return (
-            <Link key={label} href={href} aria-current={active ? "page" : undefined} className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
-              <span className={`grid h-8 w-12 place-items-center rounded-xl ${center ? (dark ? "bg-white text-ink" : "bg-kit text-white") : active ? (dark ? "text-white" : "text-kit") : dark ? "text-white/55" : "text-ink-soft"}`}>
-                <Icon size={center ? 20 : 22} strokeWidth={active || center ? 2.4 : 1.9} />
-              </span>
-              <span className={active ? (dark ? "text-white" : "text-ink") : dark ? "text-white/55" : "text-ink-soft"}>{label.replace("Find a team", "Teams").replace("Post a clip", "Post")}</span>
+            <Link key={label} href={href} aria-label={label.replace("Find a team", "Teams").replace("Post a clip", "Post")} aria-current={active ? "page" : undefined}
+              className="flex flex-col items-center justify-center gap-1">
+              {center ? (
+                <span className={`grid h-9 w-12 place-items-center rounded-xl ${dark ? "bg-white text-ink" : "bg-kit text-white"}`}>
+                  <Icon size={22} strokeWidth={2.4} />
+                </span>
+              ) : (
+                <>
+                  <Icon size={26} strokeWidth={active ? 2.4 : 1.9} className={tone} />
+                  {/* with no labels, a small dot marks the current tab */}
+                  <span className={`h-1 w-1 rounded-full ${active ? (dark ? "bg-white" : "bg-kit") : "bg-transparent"}`} />
+                </>
+              )}
             </Link>
           );
         })}
