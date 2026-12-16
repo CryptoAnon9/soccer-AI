@@ -1,6 +1,6 @@
 import { useFocusEffect, router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, FlatList, PanResponder, Pressable, RefreshControl, Text, View, useWindowDimensions, type ListViewToken } from "react-native";
+import { ActivityIndicator, Animated, FlatList, PanResponder, RefreshControl, Text, View, useWindowDimensions, type ListViewToken } from "react-native";
 import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ClipView from "@/components/ClipView";
@@ -10,6 +10,7 @@ import { Bell, MessageCircle, Search } from "lucide-react-native";
 import { colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 import Logo from "@/components/Logo";
+import { Press } from "@/components/ui";
 
 export default function Feed() {
   const { session, profile } = useAuth();
@@ -93,7 +94,7 @@ export default function Feed() {
     },
     onPanResponderMove: (_, g) => slide.setValue(g.dx * 0.5),
     onPanResponderRelease: (_, g) => {
-      if (Math.abs(g.dx) > Math.min(90, width * 0.22) || Math.abs(g.vx) > 0.5) switchMode(mode === "everyone" ? "following" : "everyone");
+      if (Math.abs(g.dx) > Math.min(90, width * 0.22) || (Math.abs(g.vx) > 0.4 && Math.sign(g.vx) === Math.sign(g.dx))) switchMode(mode === "everyone" ? "following" : "everyone");
       else Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
     },
     onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(),
@@ -112,7 +113,7 @@ export default function Feed() {
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 }}>
           <Text style={{ color: "#fff", fontSize: 30, fontFamily: fonts.display, textAlign: "center" }}>{mode === "following" ? "Nothing from players you follow yet" : "No highlights yet"}</Text>
           <Text style={{ color: "#bbb", textAlign: "center", fontFamily: fonts.body, fontSize: 16 }}>{mode === "following" ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</Text>
-          <Pressable onPress={load} style={{ padding: 8 }}><Text style={{ color: "#fff", fontFamily: fonts.bold, textDecorationLine: "underline" }}>Refresh</Text></Pressable>
+          <Press onPress={load} style={{ padding: 8 }}><Text style={{ color: "#fff", fontFamily: fonts.bold, textDecorationLine: "underline" }}>Refresh</Text></Press>
         </View>
       ) : height > 0 ? (
         <FlatList
@@ -130,6 +131,9 @@ export default function Feed() {
             />
           )}
           pagingEnabled
+          // one clip per swipe, even on a hard fling (Android otherwise can skip several)
+          disableIntervalMomentum
+          decelerationRate="fast"
           showsVerticalScrollIndicator={false}
           getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
           onViewableItemsChanged={onViewable}
@@ -148,43 +152,43 @@ export default function Feed() {
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingTop: 4 }} pointerEvents="box-none">
           <Logo size={24} light />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }} pointerEvents="box-none">
-          <Pressable onPress={() => router.push("/search")} accessibilityLabel="Search" hitSlop={8} style={{ padding: 6 }}>
+          <Press onPress={() => router.push("/search")} accessibilityLabel="Search" hitSlop={8} style={{ padding: 6 }}>
             <Search size={24} color="#fff" />
-          </Pressable>
+          </Press>
           {session && canMessage && (
-            <Pressable onPress={() => router.push("/messages")} accessibilityLabel={unreadMsgs ? `Messages, ${unreadMsgs} new` : "Messages"} hitSlop={8} style={{ padding: 6 }}>
+            <Press onPress={() => router.push("/messages")} accessibilityLabel={unreadMsgs ? `Messages, ${unreadMsgs} new` : "Messages"} hitSlop={8} style={{ padding: 6 }}>
               <MessageCircle size={24} color="#fff" />
               {unreadMsgs > 0 && (
                 <View style={{ position: "absolute", right: 2, top: 2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
                   <Text style={{ color: colors.ink, fontFamily: fonts.bold, fontSize: 10 }}>{unreadMsgs > 9 ? "9+" : unreadMsgs}</Text>
                 </View>
               )}
-            </Pressable>
+            </Press>
           )}
           {session && (
-            <Pressable onPress={() => router.push("/activity")} accessibilityLabel={unread ? `Activity, ${unread} new` : "Activity"} hitSlop={8} style={{ padding: 6 }}>
+            <Press onPress={() => router.push("/activity")} accessibilityLabel={unread ? `Activity, ${unread} new` : "Activity"} hitSlop={8} style={{ padding: 6 }}>
               <Bell size={24} color="#fff" />
               {unread > 0 && (
                 <View style={{ position: "absolute", right: 2, top: 2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
                   <Text style={{ color: colors.ink, fontFamily: fonts.bold, fontSize: 10 }}>{unread > 9 ? "9+" : unread}</Text>
                 </View>
               )}
-            </Pressable>
+            </Press>
           )}
           {!session && (
-            <Pressable onPress={() => router.push("/sign-in")} style={{ backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 }}>
+            <Press onPress={() => router.push("/sign-in")} style={{ backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 }}>
               <Text style={{ color: colors.ink, fontFamily: fonts.bold }}>Sign in</Text>
-            </Pressable>
+            </Press>
           )}
           </View>
         </View>
         {session && (
           <View style={{ flexDirection: "row", alignSelf: "center", marginTop: 6, backgroundColor: "rgba(0,0,0,0.35)", borderRadius: 999, padding: 3 }}>
             {(["everyone", "following"] as const).map((m) => (
-              <Pressable key={m} onPress={() => switchMode(m)} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
+              <Press key={m} onPress={() => switchMode(m)} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
                 style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, backgroundColor: mode === m ? "#fff" : "transparent" }}>
                 <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: mode === m ? colors.ink : "#fff" }}>{m === "everyone" ? "Latest" : "Following"}</Text>
-              </Pressable>
+              </Press>
             ))}
           </View>
         )}

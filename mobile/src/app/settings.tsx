@@ -2,20 +2,20 @@ import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, ShieldCheck, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Alert, Linking, Pressable, Switch, Text, View } from "react-native";
+import { Alert, Linking, Switch, Text, View } from "react-native";
 import ParentLink from "@/components/ParentLink";
-import { Button, Field, Heading, Muted, Panel, Screen, s } from "@/components/ui";
+import { Button, Field, Heading, Muted, Panel, Screen, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, SUPPORT_EMAIL, WEB_URL } from "@/lib/constants";
 import { api, friendlyError, supabase } from "@/lib/supabase";
 
 function Row({ icon: Icon, label, onPress, first }: { icon: LucideIcon; label: string; onPress: () => void; first?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 15, backgroundColor: pressed ? colors.field : colors.paper }, !first && s.row]}>
+    <Press onPress={onPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 15, backgroundColor: pressed ? colors.field : colors.paper }, !first && s.row]}>
       <Icon size={20} color={colors.inkSoft} />
       <Text style={[s.semi, { flex: 1, fontSize: 16 }]}>{label}</Text>
       <ChevronRight size={20} color={colors.inkSoft} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -111,7 +111,7 @@ export default function Settings() {
               {blocked.map((b, i) => (
                 <View key={b.blocked_id} style={[{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingVertical: 13 }, i > 0 && s.row]}>
                   <Text style={s.body}>{b.name}</Text>
-                  <Pressable onPress={() => unblock(b.blocked_id)} hitSlop={10}><Text style={[s.semi, { color: colors.kit }]}>Unblock</Text></Pressable>
+                  <Press onPress={() => unblock(b.blocked_id)} hitSlop={10}><Text style={[s.semi, { color: colors.kit }]}>Unblock</Text></Press>
                 </View>
               ))}
             </Panel>

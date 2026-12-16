@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { Search as SearchIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { Heading, Muted, Panel, s } from "@/components/ui";
+import { ScrollView, Text, TextInput, View } from "react-native";
+import { Heading, Muted, Panel, s, Press } from "@/components/ui";
 import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, shortLevel } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 
@@ -44,7 +44,7 @@ export default function Search() {
           <Heading>Teams</Heading>
           <Panel>
             {teams.map((t, i) => (
-              <Pressable key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }, i > 0 && s.row]}>
+              <Press key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }, i > 0 && s.row]}>
                 <View style={{ width: 52, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", paddingVertical: 5 }}>
                   <Text style={{ fontFamily: fonts.displayBlack, fontSize: 20, color: "#fff" }}>{ageGroup(t.birth_year)}</Text>
                   <Text style={{ fontFamily: fonts.semi, fontSize: 10, color: "rgba(255,255,255,0.7)" }}>{GENDER_LABEL[t.gender]}</Text>
@@ -53,7 +53,7 @@ export default function Search() {
                   <Text style={[s.bold, { fontSize: 16 }]}>{t.club_name} {t.team_name}</Text>
                   <Muted style={{ fontSize: 14 }}>{shortLevel(t.level)} · {t.town}</Muted>
                 </View>
-              </Pressable>
+              </Press>
             ))}
           </Panel>
         </>
@@ -63,7 +63,7 @@ export default function Search() {
           <Heading>Players</Heading>
           <Panel>
             {players.map((a, i) => (
-              <Pressable key={a.id} onPress={() => router.push(`/athlete/${a.id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }, i > 0 && s.row]}>
+              <Press key={a.id} onPress={() => router.push(`/athlete/${a.id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }, i > 0 && s.row]}>
                 <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.kit, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ fontFamily: fonts.displayBlack, fontSize: 18, color: "#fff" }}>{ageGroup(a.birth_year)}</Text>
                 </View>
@@ -71,7 +71,7 @@ export default function Search() {
                   <Text style={[s.bold, { fontSize: 16 }]}>{athleteName(a)}</Text>
                   <Muted style={{ fontSize: 14 }}>{GENDER_LABEL[a.gender]} · {shortLevel(a.level)}{a.town ? ` · ${a.town}` : ""}</Muted>
                 </View>
-              </Pressable>
+              </Press>
             ))}
           </Panel>
         </>

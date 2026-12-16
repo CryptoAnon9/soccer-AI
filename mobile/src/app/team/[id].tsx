@@ -1,8 +1,8 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Linking, Text, View } from "react-native";
 import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MessageCircle, MoreHorizontal, Pencil, Trophy, Users, Wallet } from "lucide-react-native";
-import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Panel, PositionBox, Screen, s } from "@/components/ui";
+import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Panel, PositionBox, Screen, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
@@ -42,15 +42,15 @@ function Reply({ interest, onDone }: { interest: Any; onDone: () => void }) {
   }
   return (
     <View style={{ gap: 8, borderTopWidth: 1, borderColor: colors.line, paddingTop: 12 }}>
-      <Pressable onPress={() => router.push(`/athlete/${interest.athlete.id}`)}>
+      <Press onPress={() => router.push(`/athlete/${interest.athlete.id}`)}>
         <Text style={[s.bold, { fontSize: 16, color: colors.kit }]}>{athleteName(interest.athlete)}</Text>
-      </Pressable>
+      </Press>
       <Muted style={{ fontSize: 14 }}>{ageGroup(interest.athlete.birth_year)}, {shortLevel(interest.athlete.level)}{interest.athlete.positions.length ? `, ${interest.athlete.positions.join("/")}` : ""} · from {interest.sender?.display_name}</Muted>
       {interest.note ? <Text style={s.body}>“{interest.note}”</Text> : null}
       {interest.sender?.role === "parent" && (
-        <Pressable onPress={() => router.push(`/messages/new?to=${interest.sender.id}&athlete=${interest.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Press onPress={() => router.push(`/messages/new?to=${interest.sender.id}&athlete=${interest.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <MessageCircle size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>Message family</Text>
-        </Pressable>
+        </Press>
       )}
       <Field value={reply} onChangeText={setReply} placeholder="Reply to the family (tryout time, next steps…)" multiline maxLength={1000} />
       <View style={{ flexDirection: "row", gap: 8 }}>
@@ -154,7 +154,7 @@ export default function TeamScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: team.team_name, headerRight: !isCoach ? () => <Pressable onPress={more} hitSlop={12} accessibilityLabel="Report or block"><MoreHorizontal size={24} color={colors.kit} /></Pressable> : undefined }} />
+      <Stack.Screen options={{ title: team.team_name, headerRight: !isCoach ? () => <Press onPress={more} hitSlop={12} accessibilityLabel="Report or block"><MoreHorizontal size={24} color={colors.kit} /></Press> : undefined }} />
       <Panel>
         <View style={{ flexDirection: "row", gap: 16, padding: 16 }}>
           <View style={{ width: 88, borderRadius: 16, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingVertical: 12 }}>
@@ -163,7 +163,7 @@ export default function TeamScreen() {
           </View>
           <View style={{ flex: 1, justifyContent: "center", gap: 2 }}>
             {team.club ? (
-              <Pressable onPress={() => router.push(`/club/${team.club.id}`)}><Text style={[s.semi, { fontSize: 14, color: colors.kit }]}>{team.club.name}</Text></Pressable>
+              <Press onPress={() => router.push(`/club/${team.club.id}`)}><Text style={[s.semi, { fontSize: 14, color: colors.kit }]}>{team.club.name}</Text></Press>
             ) : <Muted style={{ fontSize: 14 }}>{team.club_name}</Muted>}
             <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 31, color: colors.ink }}>{team.team_name}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
@@ -187,14 +187,14 @@ export default function TeamScreen() {
         </View>
         {team.description ? <Text style={[s.body, { padding: 16 }, s.row]}>{team.description}</Text> : null}
         {me && !isCoach && profile && ((profile.role === "parent") || (profile.role === "player" && collegeCoach)) && (
-          <Pressable onPress={() => router.push(`/messages/new?to=${team.coach_id}&team=${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
+          <Press onPress={() => router.push(`/messages/new?to=${team.coach_id}&team=${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
             <MessageCircle size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>{profile.role === "player" ? "Message coach (your parent is included)" : "Message coach"}</Text>
-          </Pressable>
+          </Press>
         )}
         {isCoach && (
-          <Pressable onPress={() => router.push(`/team-edit/${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
+          <Press onPress={() => router.push(`/team-edit/${id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, padding: 14 }, s.row]}>
             <Pencil size={16} color={colors.kit} /><Text style={[s.semi, { color: colors.kit }]}>Edit team</Text>
-          </Pressable>
+          </Press>
         )}
       </Panel>
 
@@ -220,9 +220,9 @@ export default function TeamScreen() {
             {o.location ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><MapPin size={15} color={colors.inkSoft} /><Muted style={{ fontSize: 14 }}>{o.location}</Muted></View> : null}
             {o.kind === "tryout" && (counts[o.id] ?? 0) > 0 ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Users size={15} color={colors.inkSoft} /><Muted style={{ fontSize: 14 }}>{counts[o.id]} going</Muted></View> : null}
             {o.kind === "tryout" && o.is_open && o.event_date ? (
-              <Pressable onPress={() => Linking.openURL(`${WEB_URL}/api/ics/${o.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+              <Press onPress={() => Linking.openURL(`${WEB_URL}/api/ics/${o.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <CalendarPlus size={15} color={colors.kit} /><Text style={[s.semi, { color: colors.kit, fontSize: 14 }]}>Add to calendar</Text>
-              </Pressable>
+              </Press>
             ) : null}
             {o.kind === "tryout" && o.is_open && !isCoach && me && myAthletes.length > 0 ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -244,9 +244,9 @@ export default function TeamScreen() {
             ) : null}
 
             {isCoach && o.is_open && (
-              <Pressable onPress={async () => { await supabase.from("openings").update({ is_open: false }).eq("id", o.id); load(); }}>
+              <Press onPress={async () => { await supabase.from("openings").update({ is_open: false }).eq("id", o.id); load(); }}>
                 <Text style={[s.semi, { color: colors.inkSoft }]}>Close opening</Text>
-              </Pressable>
+              </Press>
             )}
             {isCoach && forThis.map((i) => <Reply key={i.id} interest={i} onDone={load} />)}
 

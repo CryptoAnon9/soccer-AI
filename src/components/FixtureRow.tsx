@@ -20,7 +20,7 @@ function shortDate(d: string) {
 export default function FixtureRow({ o, compact = false }: { o: FixtureOpening; compact?: boolean }) {
   const t = o.team;
   return (
-    <Link href={`/teams/${t.id}`} className="row group flex items-stretch gap-4 p-3 transition-colors hover:bg-field/60 sm:p-4">
+    <Link href={`/teams/${t.id}`} className="row group flex items-stretch gap-4 p-3 transition-colors duration-100 hover:bg-field/60 active:bg-field sm:p-4">
       <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-ink py-2 text-white">
         <span className="num text-[28px] leading-none">{ageGroup(t.birth_year)}</span>
         <span className="mt-0.5 text-[11px] font-semibold text-white/70">{GENDER[t.gender]} {t.birth_year}</span>

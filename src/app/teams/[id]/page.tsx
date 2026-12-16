@@ -14,32 +14,36 @@ const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefine
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, user, profile } = await getSessionProfile();
-  const { data: team } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified), club:clubs(id, name, logo_url)").eq("id", id).maybeSingle();
+  // Two rounds of queries instead of five: everything that only needs the team id goes out together.
+  const [{ data: team }, { data: openings }, { data: myAthletes }] = await Promise.all([
+    supabase.from("teams").select("*, coach:profiles(display_name, coach_verified), club:clubs(id, name, logo_url)").eq("id", id).maybeSingle(),
+    supabase.from("openings").select("*").eq("team_id", id).order("is_open", { ascending: false }).order("created_at", { ascending: false }),
+    user && profile?.role !== "coach"
+      ? supabase.from("athletes").select("id, first_name, last_initial").eq("owner_id", user.id)
+      : Promise.resolve({ data: [] as { id: string; first_name: string; last_initial: string }[] }),
+  ]);
   if (!team) notFound();
   const isCoach = user?.id === team.coach_id;
-
-  const { data: openings } = await supabase.from("openings").select("*").eq("team_id", id).order("is_open", { ascending: false }).order("created_at", { ascending: false });
   const openIds = (openings ?? []).map((o) => o.id);
-
-  const { data: interests } = openIds.length
-    ? await supabase
-        .from("interests")
-        .select("id, opening_id, note, status, coach_reply, athlete:athletes(id, first_name, last_initial, birth_year, positions, level), sender:profiles(id, display_name, role)")
-        .in("opening_id", openIds)
-    : { data: [] };
-  // A player can message this coach only if they're an approved college coach ("*" so this works before migration 0012).
-  const { data: coachProfile } = profile?.role === "player" ? await supabase.from("profiles").select("*").eq("id", team.coach_id).maybeSingle() : { data: null };
-  const collegeCoach = !!coachProfile?.college_verified;
-  const { data: myAthletes } = user && profile?.role !== "coach"
-    ? await supabase.from("athletes").select("id, first_name, last_initial").eq("owner_id", user.id)
-    : { data: [] };
   const tryoutIds = (openings ?? []).filter((o) => o.kind === "tryout").map((o) => o.id);
-  const [{ data: rsvps }, counts] = await Promise.all([
+
+  const [{ data: interests }, { data: coachProfile }, { data: rsvps }, counts] = await Promise.all([
+    openIds.length
+      ? supabase
+          .from("interests")
+          .select("id, opening_id, note, status, coach_reply, athlete:athletes(id, first_name, last_initial, birth_year, positions, level), sender:profiles(id, display_name, role)")
+          .in("opening_id", openIds)
+      : Promise.resolve({ data: [] as never[] }),
+    // A player can message this coach only if they're an approved college coach ("*" so this works before migration 0012).
+    profile?.role === "player"
+      ? supabase.from("profiles").select("*").eq("id", team.coach_id).maybeSingle()
+      : Promise.resolve({ data: null }),
     tryoutIds.length && user
       ? supabase.from("rsvps").select("opening_id, athlete_id, sender_id, athlete:athletes(first_name, last_initial)").in("opening_id", tryoutIds)
       : Promise.resolve({ data: [] as never[] }),
     Promise.all(tryoutIds.map(async (oid) => [oid, (await supabase.rpc("rsvp_count", { o: oid })).data as number] as const)),
   ]);
+  const collegeCoach = !!coachProfile?.college_verified;
   const rsvpCount = new Map(counts);
 
   const facts = [

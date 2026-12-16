@@ -1,10 +1,10 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { BadgeCheck, MoreHorizontal, Send, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
-import { Button, Muted, s } from "@/components/ui";
+import { Button, Muted, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts } from "@/lib/constants";
 import { loadCards, shortTime, type Cards, type ChatPerson, type ConversationRow, type Message } from "@/lib/messages";
@@ -122,12 +122,12 @@ export default function Chat() {
     const t = m.team_id ? cards.teams[m.team_id] : null;
     if (!a && !t) return null;
     return (
-      <Pressable onPress={() => router.push(a ? `/athlete/${a.id}` : `/team/${t.id}`)} style={{ backgroundColor: mine ? "#2a2a2a" : colors.paper, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 6 }}>
+      <Press onPress={() => router.push(a ? `/athlete/${a.id}` : `/team/${t.id}`)} style={{ backgroundColor: mine ? "#2a2a2a" : colors.paper, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 6 }}>
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: mine ? "#ccc" : colors.inkSoft }}>
           About <Text style={{ fontFamily: fonts.bold, color: mine ? "#fff" : colors.ink }}>{a ? athleteName(a) : `${t.club_name} ${t.team_name}`}</Text>
           {a ? ` · ${ageGroup(a.birth_year)}${a.positions?.length ? ` · ${a.positions.join("/")}` : ""}` : ""}
         </Text>
-      </Pressable>
+      </Press>
     );
   };
 
@@ -147,7 +147,7 @@ export default function Chat() {
             </View>
           </View>
         ),
-        headerRight: () => <Pressable onPress={menu} hitSlop={12} accessibilityLabel="More"><MoreHorizontal size={24} color={colors.ink} /></Pressable>,
+        headerRight: () => <Press onPress={menu} hitSlop={12} accessibilityLabel="More"><MoreHorizontal size={24} color={colors.ink} /></Press>,
       }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={100}>
         <FlatList
@@ -177,7 +177,7 @@ export default function Chat() {
               <View>
                 {newDay && <Muted style={{ textAlign: "center", fontSize: 12, fontFamily: fonts.semi, marginVertical: 10 }}>{dayLabel(m.created_at)}</Muted>}
                 {group && !mine && firstOfGroup && nameOf(m.sender_id) ? <Muted style={{ fontSize: 12, fontFamily: fonts.semi, marginLeft: 12, marginBottom: 3 }}>{nameOf(m.sender_id)}</Muted> : null}
-                <Pressable
+                <Press
                   onLongPress={() => !mine && m.id > 0 && Alert.alert("Message", undefined, [
                     { text: "Report this message", style: "destructive", onPress: () => reportContent({ messageId: m.id }, me) },
                     { text: "Cancel", style: "cancel" },
@@ -187,7 +187,7 @@ export default function Chat() {
                 >
                   <Card m={m} mine={mine} />
                   <Text style={{ color: mine ? "#fff" : colors.ink, fontFamily: fonts.body, fontSize: 16, lineHeight: 22 }}>{m.body}</Text>
-                </Pressable>
+                </Press>
                 {m.failed ? (
                   <Text style={{ alignSelf: "flex-end", color: colors.red, fontFamily: fonts.semi, fontSize: 12, marginTop: 2 }}>Not sent. Tap to retry.</Text>
                 ) : lastOfGroup ? (
@@ -214,7 +214,7 @@ export default function Chat() {
             {(about.athlete || about.team) && (
               <View style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, backgroundColor: colors.field, borderRadius: 999, paddingLeft: 12, paddingRight: 6, paddingVertical: 4 }}>
                 <Muted style={{ fontSize: 13 }}>About {about.athlete && cards.athletes[about.athlete] ? athleteName(cards.athletes[about.athlete]) : about.team && cards.teams[about.team] ? `${cards.teams[about.team].club_name} ${cards.teams[about.team].team_name}` : "…"}</Muted>
-                <Pressable onPress={() => setAbout({ athlete: null, team: null })} hitSlop={8} accessibilityLabel="Remove"><X size={14} color={colors.inkSoft} /></Pressable>
+                <Press onPress={() => setAbout({ athlete: null, team: null })} hitSlop={8} accessibilityLabel="Remove"><X size={14} color={colors.inkSoft} /></Press>
               </View>
             )}
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
@@ -222,9 +222,9 @@ export default function Chat() {
                 value={text} onChangeText={setText} placeholder="Message" placeholderTextColor={colors.inkSoft} multiline maxLength={2000}
                 style={{ flex: 1, maxHeight: 120, backgroundColor: colors.field, borderRadius: 22, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: fonts.body, fontSize: 16, color: colors.ink }}
               />
-              <Pressable onPress={() => send()} disabled={!text.trim()} accessibilityLabel="Send" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: "center", justifyContent: "center" }}>
+              <Press onPress={() => send()} disabled={!text.trim()} accessibilityLabel="Send" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? colors.ink : colors.line, alignItems: "center", justifyContent: "center" }}>
                 <Send size={19} color="#fff" />
-              </Pressable>
+              </Press>
             </View>
           </View>
         )}

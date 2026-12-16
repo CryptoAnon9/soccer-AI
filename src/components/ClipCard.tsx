@@ -297,7 +297,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
     // One tap pauses or plays; a quick second tap likes instead (never un-likes), with a heart where you tapped.
     const tapVideo = (e: React.MouseEvent<HTMLButtonElement>) => {
       const now = Date.now();
-      if (now - lastTap.current < 280) {
+      if (now - lastTap.current < 240) {
         window.clearTimeout(tapTimer.current);
         lastTap.current = 0;
         const box = e.currentTarget.getBoundingClientRect();
@@ -308,7 +308,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
         return;
       }
       lastTap.current = now;
-      tapTimer.current = window.setTimeout(() => setPaused((p) => !p), 280);
+      tapTimer.current = window.setTimeout(() => setPaused((p) => !p), 240);
     };
     const railBtn = "group flex flex-col items-center gap-1 text-xs font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.5)]";
     const railIcon = "grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20";

@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { Award, Bell, CalendarCheck, Check, Heart, Megaphone, MessageCircle, Search, Trophy, UserPlus, X, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
-import { Muted, s } from "@/components/ui";
+import { FlatList, RefreshControl, Text, View } from "react-native";
+import { Muted, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -80,7 +80,7 @@ export default function Activity() {
         const { text, go } = describe(n);
         const Icon = ICON[n.type] ?? Bell;
         return (
-          <Pressable onPress={go} style={({ pressed }) => [{
+          <Press onPress={go} style={({ pressed }) => [{
             flexDirection: "row", gap: 12, padding: 14, backgroundColor: pressed ? colors.field : n.read_at ? colors.paper : colors.kitWash,
             borderTopWidth: index ? 1 : 0, borderColor: colors.line,
             borderTopLeftRadius: index === 0 ? 18 : 0, borderTopRightRadius: index === 0 ? 18 : 0,
@@ -91,7 +91,7 @@ export default function Activity() {
             </View>
             <Text style={[s.body, { flex: 1, fontSize: 15, lineHeight: 21 }]}>{text}</Text>
             <Text style={{ fontFamily: fonts.semi, fontSize: 12, color: colors.inkSoft }}>{ago(n.created_at)}</Text>
-          </Pressable>
+          </Press>
         );
       }}
     />

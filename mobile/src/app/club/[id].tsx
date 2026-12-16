@@ -2,8 +2,8 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router
 import * as WebBrowser from "expo-web-browser";
 import { Check, Globe, MapPin } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
-import { Button, Heading, Muted, Panel, Screen, s } from "@/components/ui";
+import { Image, Text, View } from "react-native";
+import { Button, Heading, Muted, Panel, Screen, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, colors, fonts, GENDER_LABEL, shortLevel, WEB_URL } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -68,13 +68,13 @@ export default function ClubScreen() {
       {teams.length === 0 ? <Muted>No teams linked yet.</Muted> : (
         <Panel>
           {teams.map((t, i) => (
-            <Pressable key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }, i > 0 && s.row]}>
+            <Press key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }, i > 0 && s.row]}>
               <View style={{ width: 52, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", paddingVertical: 5 }}>
                 <Text style={{ fontFamily: fonts.displayBlack, fontSize: 20, color: "#fff" }}>{ageGroup(t.birth_year)}</Text>
                 <Text style={{ fontFamily: fonts.semi, fontSize: 10, color: "rgba(255,255,255,0.7)" }}>{GENDER_LABEL[t.gender]}</Text>
               </View>
               <View><Text style={[s.bold, { fontSize: 16 }]}>{t.team_name}</Text><Muted style={{ fontSize: 14 }}>{shortLevel(t.level)}</Muted></View>
-            </Pressable>
+            </Press>
           ))}
         </Panel>
       )}

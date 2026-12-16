@@ -1,9 +1,9 @@
 import { router, Stack, useFocusEffect } from "expo-router";
 import { BadgeCheck, MessageCircle } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Avatar from "@/components/Avatar";
-import { Muted, s } from "@/components/ui";
+import { Muted, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, fonts } from "@/lib/constants";
 import { messagingMissing, shortTime, type ConversationRow } from "@/lib/messages";
@@ -54,19 +54,19 @@ export default function Inbox() {
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
       <Stack.Screen options={{ title: "Messages" }} />
       {needsParent && (
-        <Pressable onPress={() => router.push("/settings")} style={{ marginHorizontal: 16, marginTop: 10, padding: 14, borderRadius: 14, backgroundColor: colors.field }}>
+        <Press onPress={() => router.push("/settings")} style={{ marginHorizontal: 16, marginTop: 10, padding: 14, borderRadius: 14, backgroundColor: colors.field }}>
           <Text style={s.body}>College coaches can message you once a parent is linked. They&apos;re included in every chat. <Text style={s.bold}>Link a parent</Text></Text>
-        </Pressable>
+        </Press>
       )}
       <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
         {(["chats", "requests"] as const).map((t) => {
           const on = tab === t;
           const n = t === "requests" ? requests.length : chats.filter((c) => c.unread).length;
           return (
-            <Pressable key={t} onPress={() => goTab(t)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? colors.ink : colors.field }}>
+            <Press key={t} onPress={() => goTab(t)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? colors.ink : colors.field }}>
               <Text style={{ color: on ? "#fff" : colors.ink, fontFamily: fonts.semi }}>{t === "chats" ? "Chats" : "Requests"}</Text>
               {n > 0 && <Text style={{ color: on ? "#fff" : colors.inkSoft, fontFamily: fonts.bold, fontSize: 13 }}>{n}</Text>}
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -98,7 +98,7 @@ export default function Inbox() {
                 </View>
               )}
               renderItem={({ item: r }) => (
-                <Pressable onPress={() => router.push(`/messages/${r.conversation_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? colors.field : colors.paper })}>
+                <Press onPress={() => router.push(`/messages/${r.conversation_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? colors.field : colors.paper })}>
                   <Avatar name={r.other_name} coach={r.other_role === "coach"} size={52} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -117,7 +117,7 @@ export default function Inbox() {
                     <Muted style={{ fontSize: 12 }}>{shortTime(r.last_at)}</Muted>
                     {r.unread && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.ink }} />}
                   </View>
-                </Pressable>
+                </Press>
               )}
             />
             </View>

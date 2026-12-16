@@ -40,7 +40,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <h2 className="display-sm">Teams</h2>
           <div className="panel overflow-hidden">
             {teams.map((t) => (
-              <Link key={t.id} href={`/teams/${t.id}`} className="row flex items-center gap-4 p-3.5 hover:bg-field/60">
+              <Link key={t.id} href={`/teams/${t.id}`} className="row flex items-center gap-4 p-3.5 hover:bg-field/60 active:bg-field">
                 <span className="flex w-14 flex-col items-center rounded-xl bg-ink py-1.5 text-white"><span className="num text-2xl leading-none">{ageGroup(t.birth_year)}</span><span className="text-[10px] font-semibold text-white/70">{GENDER[t.gender]}</span></span>
                 <span className="min-w-0"><span className="block font-bold">{t.club_name} {t.team_name}</span><span className="text-sm text-ink-soft">{(LEVEL_LABEL[t.level] ?? "").replace(/ \(.*\)/, "")} · {t.town}</span></span>
               </Link>
@@ -54,7 +54,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <h2 className="display-sm">Players</h2>
           <div className="panel overflow-hidden">
             {players.map((a) => (
-              <Link key={a.id} href={`/athletes/${a.id}`} className="row flex items-center gap-4 p-3.5 hover:bg-field/60">
+              <Link key={a.id} href={`/athletes/${a.id}`} className="row flex items-center gap-4 p-3.5 hover:bg-field/60 active:bg-field">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-kit font-display text-lg font-extrabold text-white">{ageGroup(a.birth_year)}</span>
                 <span className="min-w-0"><span className="block font-bold">{athleteName(a)}</span><span className="text-sm text-ink-soft">{GENDER[a.gender]} · {(LEVEL_LABEL[a.level] ?? "").replace(/ \(.*\)/, "")}{a.town ? ` · ${a.town}` : ""}</span></span>
               </Link>

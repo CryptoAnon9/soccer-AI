@@ -1,9 +1,9 @@
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Alert, Pressable, Switch, Text, View } from "react-native";
+import { Alert, Switch, Text, View } from "react-native";
 import { ClipboardList, UserRound, UsersRound } from "lucide-react-native";
-import { Button, Field, Muted, Screen, Title, s } from "@/components/ui";
+import { Button, Field, Muted, Screen, Title, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, fonts, WEB_URL } from "@/lib/constants";
 import { friendlyError, supabase } from "@/lib/supabase";
@@ -65,7 +65,7 @@ export default function Onboarding() {
         ] as const).map(({ value, title, text, Icon }) => {
           const on = role === value;
           return (
-            <Pressable key={value} onPress={() => setRole(value)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+            <Press key={value} onPress={() => setRole(value)} accessibilityRole="radio" accessibilityState={{ selected: on }}
               style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: on ? colors.kit : colors.line, backgroundColor: on ? colors.kitWash : colors.paper }}>
               <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: on ? colors.kit : colors.field, alignItems: "center", justifyContent: "center" }}>
                 <Icon size={22} color={on ? "#fff" : colors.ink} />
@@ -74,7 +74,7 @@ export default function Onboarding() {
                 <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>{title}</Text>
                 <Muted style={{ fontSize: 14 }}>{text}</Muted>
               </View>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -98,7 +98,7 @@ export default function Onboarding() {
         </View>
       </View>
       <Button title="Continue" onPress={save} loading={busy} disabled={!accepted || !name.trim()} />
-      <Pressable onPress={() => supabase.auth.signOut()}><Muted style={{ textAlign: "center" }}>Sign out</Muted></Pressable>
+      <Press onPress={() => supabase.auth.signOut()}><Muted style={{ textAlign: "center" }}>Sign out</Muted></Press>
     </Screen>
   );
 }

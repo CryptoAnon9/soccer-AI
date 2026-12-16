@@ -123,6 +123,14 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
     let startPage = 0;
     let axis: "x" | "y" | null = null;
     let dx = 0;
+    // Recent finger positions, so a flick is judged by its speed as you let go
+    // (not averaged over the whole touch, which let small wiggles count as flicks).
+    let samples: { x: number; y: number; t: number }[] = [];
+    const releaseSpeed = (t: number, x: number, y: number) => {
+      const old = samples.find((p) => t - p.t <= 90) ?? samples[0];
+      if (!old || t - old.t < 8) return { vx: 0, vy: 0 };
+      return { vx: (x - old.x) / (t - old.t), vy: (old.y - y) / (t - old.t) }; // vy > 0 = moving up
+    };
     const box = () => boxes[tabRef.current].current;
     const onStart = (e: TouchEvent) => {
       const b = box();
@@ -134,12 +142,16 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
       startPage = pageOf(b);
       axis = null;
       dx = 0;
+      samples = [{ x: startX, y: startY, t: startT }];
     };
     const onMove = (e: TouchEvent) => {
       const t = e.touches[0];
+      const now = performance.now();
+      samples.push({ x: t.clientX, y: t.clientY, t: now });
+      while (samples.length > 2 && now - samples[0].t > 120) samples.shift();
       const mx = t.clientX - startX;
       const my = t.clientY - startY;
-      if (!axis && Math.hypot(mx, my) > 12) axis = canSwitch && Math.abs(mx) > Math.abs(my) * 1.3 ? "x" : "y";
+      if (!axis && Math.hypot(mx, my) > 10) axis = canSwitch && Math.abs(mx) > Math.abs(my) * 1.3 ? "x" : "y";
       if (axis !== "x") return;
       // Past the first or last tab, resist like a rubber band.
       const i = TABS.indexOf(tabRef.current);
@@ -151,8 +163,11 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
     const onEnd = (e: TouchEvent) => {
       const b = box();
       if (!b) return;
+      const end = e.changedTouches[0];
+      const { vx, vy } = end ? releaseSpeed(performance.now(), end.clientX, end.clientY) : { vx: 0, vy: 0 };
       if (axis === "x") {
-        const fast = Math.abs(dx) / Math.max(1, performance.now() - startT) > 0.4;
+        // a flick that's still moving the same way as you let go
+        const fast = Math.abs(vx) > 0.35 && Math.sign(vx) === Math.sign(dx);
         const i = TABS.indexOf(tabRef.current);
         const next = Math.abs(dx) > (el.clientWidth / tabs.length) * 0.2 || (fast && Math.abs(dx) > 30) ? i - Math.sign(dx) : i;
         goRef.current(TABS[Math.min(tabs.length - 1, Math.max(0, next))]);
@@ -162,8 +177,10 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
       const dy = startY - (e.changedTouches[0]?.clientY ?? startY); // positive = swiped up = next clip
       if (Math.abs(dy) < 6) return; // a tap, not a swipe
       const h = b.clientHeight;
-      const fast = Math.abs(dy) / Math.max(1, performance.now() - startT) > 0.35; // px per ms
-      const far = Math.abs(dy) > h * 0.18;
+      // Next clip if the finger was flicking that way as it lifted (and moved enough to mean it),
+      // or if it was dragged about a fifth of the screen. Small wiggles during a tap stay put.
+      const fast = Math.abs(vy) > 0.25 && Math.sign(vy) === Math.sign(dy) && Math.abs(dy) > 24;
+      const far = Math.abs(dy) > h * 0.2;
       const lastPage = Math.ceil((b.scrollHeight - h) / h);
       const target = Math.min(lastPage, Math.max(0, startPage + (fast || far ? Math.sign(dy) : 0)));
       glideTo(b, target * h);

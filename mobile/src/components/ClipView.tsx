@@ -13,6 +13,7 @@ import { posterPathFor, resignVideo, type Clip } from "@/lib/clips";
 import { ageGroup, athleteName, colors, fonts, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
+import { Press } from "@/components/ui";
 
 /** Full-height video card used in the swipe feed and on player profiles. */
 export default function ClipView({ clip, me, active, height, onRemoved }: {
@@ -60,7 +61,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   function onTap(e: GestureResponderEvent) {
     const now = Date.now();
     const { locationX, locationY } = e.nativeEvent;
-    if (now - lastTap.current < 280) {
+    if (now - lastTap.current < 240) {
       clearTimeout(tapTimer.current);
       lastTap.current = 0;
       setBurst({ key: now, x: locationX, y: locationY });
@@ -69,7 +70,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
       return;
     }
     lastTap.current = now;
-    tapTimer.current = setTimeout(() => setPaused((p) => !p), 280);
+    tapTimer.current = setTimeout(() => setPaused((p) => !p), 240);
   }
 
   function menu() {
@@ -134,16 +135,16 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
       )}
 
       <View style={styles.rail}>
-        <Pressable onPress={toggleLike} style={styles.railBtn} accessibilityLabel={liked ? "Unlike" : "Like"} accessibilityState={{ selected: liked }}>
+        <Press onPress={toggleLike} style={styles.railBtn} accessibilityLabel={liked ? "Unlike" : "Like"} accessibilityState={{ selected: liked }}>
           <Heart size={32} color="#fff" fill={liked ? "#fff" : "transparent"} strokeWidth={2} />
           <Text style={styles.count}>{likes}</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push(`/comments/${clip.id}`)} style={styles.railBtn} accessibilityLabel="Comments">
+        </Press>
+        <Press onPress={() => router.push(`/comments/${clip.id}`)} style={styles.railBtn} accessibilityLabel="Comments">
           <MessageCircle size={30} color="#fff" strokeWidth={2} />
           <Text style={styles.count}>{clip.comment_count}</Text>
-        </Pressable>
+        </Press>
         {visibility === "public" && (
-          <Pressable
+          <Press
             onPress={() => {
               const url = `${WEB_URL}/clips/${clip.id}`;
               Share.share({ message: `${athleteName(clip.athlete)} on Pitchside: ${url}`, url });
@@ -152,15 +153,15 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
             accessibilityLabel="Share"
           >
             <Share2 size={28} color="#fff" strokeWidth={2} />
-          </Pressable>
+          </Press>
         )}
-        <Pressable onPress={menu} style={styles.railBtn} accessibilityLabel={isOwner ? "Clip options" : "Report or block"}>
+        <Press onPress={menu} style={styles.railBtn} accessibilityLabel={isOwner ? "Clip options" : "Report or block"}>
           <MoreHorizontal size={30} color="#fff" strokeWidth={2} />
-        </Pressable>
+        </Press>
       </View>
 
       <View style={styles.meta} pointerEvents="box-none">
-        <Pressable onPress={() => router.push(`/athlete/${clip.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Press onPress={() => router.push(`/athlete/${clip.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={styles.badge}><Text style={styles.badgeText}>{ageGroup(clip.athlete.birth_year)}</Text></View>
           <View>
             <Text style={styles.name}>{athleteName(clip.athlete)}</Text>
@@ -171,7 +172,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
           {visibility === "private" && (
             <View style={styles.private}><Lock size={12} color={colors.ink} /><Text style={styles.privateText}>Private</Text></View>
           )}
-        </Pressable>
+        </Press>
         {clip.caption ? <Text style={styles.caption} numberOfLines={3}>{clip.caption}</Text> : null}
         {clip.athlete.looking_for_team ? (
           <View style={styles.looking}><Target size={14} color={colors.ink} /><Text style={styles.lookingText}>Looking for a team</Text></View>

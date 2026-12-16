@@ -2,9 +2,9 @@ import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Bookmark, ChevronRight, Plus, Settings as SettingsIcon, Shield, Trophy, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import PlayerSticker from "@/components/PlayerSticker";
-import { Button, Heading, Muted, Notice, Panel, Screen, Title, s } from "@/components/ui";
+import { Button, Heading, Muted, Notice, Panel, Screen, Title, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, OPENING_KIND_LABEL, WEB_URL } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -18,10 +18,10 @@ function SectionHead({ title, action, onAction }: { title: string; action?: stri
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
       <Heading>{title}</Heading>
       {action && onAction && (
-        <Pressable onPress={onAction} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <Press onPress={onAction} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <Plus size={18} color={colors.kit} strokeWidth={2.6} />
           <Text style={[s.semi, { color: colors.kit, fontSize: 15 }]}>{action}</Text>
-        </Pressable>
+        </Press>
       )}
     </View>
   );
@@ -50,11 +50,11 @@ export default function Me() {
   }, [session, profile]));
 
   const linkRow = (Icon: LucideIcon, label: string, onPress: () => void, first = false) => (
-    <Pressable key={label} onPress={onPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: pressed ? colors.field : colors.paper }, !first && s.row]}>
+    <Press key={label} onPress={onPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: pressed ? colors.field : colors.paper }, !first && s.row]}>
       <Icon size={20} color={colors.inkSoft} />
       <Text style={[s.semi, { flex: 1, fontSize: 16 }]}>{label}</Text>
       <ChevronRight size={20} color={colors.inkSoft} />
-    </Pressable>
+    </Press>
   );
   const moreLinks = (
     <Panel style={{ marginTop: 8 }}>
@@ -64,11 +64,11 @@ export default function Me() {
     </Panel>
   );
   const settingsLink = (
-    <Pressable onPress={() => router.push("/settings")} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: pressed ? colors.field : colors.paper, borderRadius: 18, borderWidth: 1, borderColor: colors.line, marginTop: 8 }]}>
+    <Press onPress={() => router.push("/settings")} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, backgroundColor: pressed ? colors.field : colors.paper, borderRadius: 18, borderWidth: 1, borderColor: colors.line, marginTop: 8 }]}>
       <SettingsIcon size={20} color={colors.inkSoft} />
       <Text style={[s.semi, { flex: 1, fontSize: 16 }]}>Settings, safety and legal</Text>
       <ChevronRight size={20} color={colors.inkSoft} />
-    </Pressable>
+    </Press>
   );
 
   if (!session || !profile) {
@@ -97,14 +97,14 @@ export default function Me() {
           {teams.length === 0 ? <Muted>Add your first team, then post open spots and tryouts.</Muted> : (
             <Panel>
               {teams.map((t, i) => (
-                <Pressable key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
+                <Press key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
                   <View style={{ width: 56, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", paddingVertical: 6 }}>
                     <Text style={{ fontFamily: fonts.displayBlack, fontSize: 22, color: "#fff" }}>{ageGroup(t.birth_year)}</Text>
                     <Text style={{ fontFamily: fonts.semi, fontSize: 10, color: "rgba(255,255,255,0.7)" }}>{GENDER_LABEL[t.gender]}</Text>
                   </View>
                   <Text style={[s.bold, { flex: 1, fontSize: 16 }]}>{t.club_name} {t.team_name}</Text>
                   <ChevronRight size={20} color={colors.inkSoft} />
-                </Pressable>
+                </Press>
               ))}
             </Panel>
           )}
@@ -119,9 +119,9 @@ export default function Me() {
           {athletes.length === 0 ? <Muted>Add a player card to post clips and contact teams.</Muted> : (
             <View style={{ gap: 18 }}>
               {athletes.map((a) => (
-                <Pressable key={a.id} onPress={() => router.push(`/athlete/${a.id}`)} accessibilityRole="link" accessibilityLabel={athleteName(a)}>
+                <Press key={a.id} onPress={() => router.push(`/athlete/${a.id}`)} accessibilityRole="link" accessibilityLabel={athleteName(a)}>
                   <PlayerSticker a={a} size="sm" />
-                </Pressable>
+                </Press>
               ))}
             </View>
           )}
@@ -130,7 +130,7 @@ export default function Me() {
           {interests.length === 0 ? <Muted>Nothing yet. Find open spots in the Teams tab.</Muted> : (
             <Panel>
               {interests.map((it, i) => (
-                <Pressable key={it.id} onPress={() => it.opening?.team && router.push(`/team/${it.opening.team.id}`)} style={({ pressed }) => [{ padding: 14, gap: 4, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
+                <Press key={it.id} onPress={() => it.opening?.team && router.push(`/team/${it.opening.team.id}`)} style={({ pressed }) => [{ padding: 14, gap: 4, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Text style={[s.bold, { flex: 1, fontSize: 16 }]}>{it.opening?.team?.club_name} {it.opening?.team?.team_name}</Text>
                     <View style={{ backgroundColor: it.status === "invited" ? colors.yellow : colors.field, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 }}>
@@ -139,7 +139,7 @@ export default function Me() {
                   </View>
                   <Muted style={{ fontSize: 14 }}>{athleteName(it.athlete)}, {OPENING_KIND_LABEL[it.opening?.kind]?.toLowerCase()}</Muted>
                   {it.coach_reply ? <Text style={[s.body, { fontSize: 15 }]}>Coach: “{it.coach_reply}”</Text> : null}
-                </Pressable>
+                </Press>
               ))}
             </Panel>
           )}

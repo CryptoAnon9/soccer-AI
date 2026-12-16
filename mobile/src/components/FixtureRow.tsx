@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
-import { s } from "@/components/ui";
+import { Text, View } from "react-native";
+import { s, Press } from "@/components/ui";
 import { ageGroup, colors, fonts, GENDER_LABEL, OPENING_KIND_LABEL, shortLevel } from "@/lib/constants";
 
 export type FixtureOpening = {
@@ -14,7 +14,7 @@ const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(un
 export default function FixtureRow({ o, first }: { o: FixtureOpening; first?: boolean }) {
   const t = o.team;
   return (
-    <Pressable
+    <Press
       onPress={() => router.push(`/team/${t.id}`)}
       accessibilityRole="link"
       accessibilityLabel={`${OPENING_KIND_LABEL[o.kind]}: ${t.club_name} ${t.team_name}, ${ageGroup(t.birth_year)}`}
@@ -45,6 +45,6 @@ export default function FixtureRow({ o, first }: { o: FixtureOpening; first?: bo
           </View>
         )}
       </View>
-    </Pressable>
+    </Press>
   );
 }

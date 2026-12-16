@@ -1,12 +1,12 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Dimensions, Pressable, Share, Switch, Text, View } from "react-native";
+import { Alert, Dimensions, Share, Switch, Text, View } from "react-native";
 import ClipView from "@/components/ClipView";
 import { Check, Flag, MessageCircle, Pencil, Pin, Play, Plus, Share2, UserPlus } from "lucide-react-native";
 import CareerSection, { type Season } from "@/components/CareerSection";
 import EndorseSection from "@/components/EndorseSection";
 import PlayerSticker from "@/components/PlayerSticker";
-import { Button, Muted, Panel, Screen, s } from "@/components/ui";
+import { Button, Muted, Panel, Screen, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fetchClips, type Clip } from "@/lib/clips";
 import { athleteName, colors, fonts, WEB_URL } from "@/lib/constants";
@@ -100,11 +100,11 @@ export default function AthleteScreen() {
         athleteId={id} me={me} isCoach={profile?.role === "coach"} isVerified={!!profile?.coach_verified} isOwner={isOwner}
         bySkill={bySkill} mine={mySkills} shortlisted={shortlisted} onChange={load}
       />
-      <Pressable onPress={() => { const url = `${WEB_URL}/athletes/${id}`; Share.share({ message: `${athleteName(a)} on Pitchside: ${url}`, url }); }}
+      <Press onPress={() => { const url = `${WEB_URL}/athletes/${id}`; Share.share({ message: `${athleteName(a)} on Pitchside: ${url}`, url }); }}
         style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", padding: 6 }} accessibilityRole="button">
         <Share2 size={18} color={colors.kit} />
         <Text style={[s.semi, { color: colors.kit, fontSize: 15 }]}>Share profile</Text>
-      </Pressable>
+      </Press>
       {isOwner ? (
         <View style={{ gap: 10 }}>
           <Button title="Post a clip" icon={Plus} onPress={() => router.push("/post")} />
@@ -140,13 +140,13 @@ export default function AthleteScreen() {
             />
           )}
           {me && (
-            <Pressable accessibilityLabel="Report or block" onPress={() => Alert.alert(athleteName(a), undefined, [
+            <Press accessibilityLabel="Report or block" onPress={() => Alert.alert(athleteName(a), undefined, [
               { text: "Report player card", onPress: () => reportContent({ athleteId: a.id }, me) },
               { text: "Block account", style: "destructive", onPress: () => blockUser(a.owner_id, me, "this account", () => router.back()) },
               { text: "Cancel", style: "cancel" },
             ])} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" }}>
               <Flag size={20} color={colors.ink} />
-            </Pressable>
+            </Press>
           )}
         </View>
       )}
@@ -162,13 +162,13 @@ export default function AthleteScreen() {
               </View>
             ) : <View />}
             {isOwner && (
-              <Pressable hitSlop={8} onPress={async () => {
+              <Press hitSlop={8} onPress={async () => {
                 const next = c.id === a.featured_post_id ? null : c.id;
                 setA({ ...a, featured_post_id: next });
                 await supabase.from("athletes").update({ featured_post_id: next }).eq("id", id);
               }}>
                 <Text style={[s.semi, { color: colors.inkSoft, fontSize: 14 }]}>{c.id === a.featured_post_id ? "Unpin" : "Pin to top"}</Text>
-              </Pressable>
+              </Press>
             )}
           </View>
         )}
@@ -181,9 +181,9 @@ export default function AthleteScreen() {
             onRemoved={({ blockedOwner }) => (blockedOwner ? router.back() : setClips((cs) => cs.filter((x) => x.id !== c.id)))}
           />
           {playing !== c.id && (
-            <Pressable onPress={() => setPlaying(c.id)} accessibilityLabel="Play clip" style={{ position: "absolute", top: "42%", alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(0,0,0,0.4)", alignItems: "center", justifyContent: "center", paddingLeft: 4 }}>
+            <Press onPress={() => setPlaying(c.id)} accessibilityLabel="Play clip" style={{ position: "absolute", top: "42%", alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(0,0,0,0.4)", alignItems: "center", justifyContent: "center", paddingLeft: 4 }}>
               <Play size={34} color="#fff" fill="#fff" />
-            </Pressable>
+            </Press>
           )}
         </View>
         </View>

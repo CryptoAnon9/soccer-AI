@@ -47,18 +47,26 @@ body {
 .display-sm { font-family: var(--font-display); font-weight: 800; font-size: 1.375rem; line-height: 1.05; }
 .num { font-family: var(--font-display); font-weight: 850; font-variant-numeric: tabular-nums; }
 
+/* ---------- touch ----------
+   Taps register immediately (no double-tap-to-zoom wait on buttons and links),
+   without the grey flash mobile browsers add, and every control visibly reacts the
+   moment a finger lands on it. */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, summary, label, select, input, textarea, [role="button"] { touch-action: manipulation; }
+.press { @apply transition-[background-color,transform] duration-100 active:scale-[0.98] active:bg-field; }
+
 /* ---------- controls ---------- */
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full bg-kit px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-kit-deep disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-kit px-5 py-2.5 text-sm font-semibold text-white transition-[background-color,transform] duration-100 hover:bg-kit-deep active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
 }
 .btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-paper px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink/30;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-paper px-5 py-2.5 text-sm font-semibold text-ink transition-[border-color,background-color,transform] duration-100 hover:border-ink/30 active:scale-[0.96] active:bg-field;
 }
 .btn-danger {
-  @apply inline-flex items-center justify-center gap-2 rounded-full bg-red px-5 py-2.5 text-sm font-semibold text-white hover:brightness-95;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-red px-5 py-2.5 text-sm font-semibold text-white transition-transform duration-100 hover:brightness-95 active:scale-[0.96];
 }
 .icon-btn {
-  @apply inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-field hover:text-ink;
+  @apply inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-soft transition-[color,background-color,transform] duration-100 hover:bg-field hover:text-ink active:scale-90 active:bg-field;
 }
 
 /* surfaces: one panel style; rows inside panels use hairlines, not more boxes */

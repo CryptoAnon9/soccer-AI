@@ -13,7 +13,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   if (!user) redirect("/login");
   const tab = (await searchParams).tab === "requests" ? "requests" : "messages";
 
-  const { data, error } = await supabase.rpc("my_conversations");
+  // Both at once: the chat list, and (for a teen) whether a parent is linked.
+  const [{ data, error }, { data: links }] = await Promise.all([
+    supabase.rpc("my_conversations"),
+    profile?.role === "player" ? supabase.rpc("my_guardian_links") : Promise.resolve({ data: null }),
+  ]);
   if (messagingMissing(error)) {
     return (
       <div className="mx-auto max-w-xl py-10 text-center">
@@ -24,7 +28,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   }
   const rows = (data ?? []) as ConversationRow[];
   // A teen needs a linked parent before any recruiting messages can flow.
-  const { data: links } = profile?.role === "player" ? await supabase.rpc("my_guardian_links") : { data: null };
   const needsParent = profile?.role === "player" && !((links ?? []) as { status: string }[]).some((l) => l.status === "accepted");
   const chats = rows.filter((r) => r.status === "accepted");
   const requests = rows.filter((r) => r.status === "request");

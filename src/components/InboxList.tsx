@@ -28,7 +28,7 @@ export default function InboxList({ rows: shown, me, tab, isCoach, role }: { row
         <ul className="mt-2 divide-y divide-line/70">
           {shown.map((c) => (
             <li key={c.conversation_id}>
-              <Link href={`/messages/${c.conversation_id}`} className="-mx-3 flex items-center gap-3.5 rounded-2xl px-3 py-3.5 transition-colors hover:bg-field">
+              <Link href={`/messages/${c.conversation_id}`} className="-mx-3 flex items-center gap-3.5 rounded-2xl px-3 py-3.5 transition-colors duration-100 hover:bg-field active:bg-field">
                 <Avatar name={c.other_name} dark={c.other_role === "coach"} />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5">

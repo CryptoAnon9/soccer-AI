@@ -2,8 +2,8 @@ import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { AlertTriangle, ArrowUpRight, Check, Globe, Megaphone, Sparkles } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { Button, Choice, Field, Heading, Muted, Notice, Panel, Screen, Title, s } from "@/components/ui";
+import { Text, View } from "react-native";
+import { Button, Choice, Field, Heading, Muted, Notice, Panel, Screen, Title, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors, fonts } from "@/lib/constants";
 import { api, supabase } from "@/lib/supabase";
@@ -84,7 +84,7 @@ export default function MatchTab() {
           {result.advice ? <Text style={s.body}>{result.advice}</Text> : null}
           <Panel>
             {result.matches.map((m, i) => (
-              <Pressable key={m.key} onPress={() => (m.source === "web" && m.url ? WebBrowser.openBrowserAsync(m.url) : router.push(`/team/${m.team_id}`))} style={({ pressed }) => [{ flexDirection: "row", gap: 14, padding: 14, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
+              <Press key={m.key} onPress={() => (m.source === "web" && m.url ? WebBrowser.openBrowserAsync(m.url) : router.push(`/team/${m.team_id}`))} style={({ pressed }) => [{ flexDirection: "row", gap: 14, padding: 14, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
                 <View style={{ width: 62, borderRadius: 12, backgroundColor: colors.kit, alignItems: "center", justifyContent: "center", paddingVertical: 8 }}>
                   <Text style={{ fontFamily: fonts.displayBlack, fontSize: 30, lineHeight: 30, color: "#fff" }}>{m.score}</Text>
                   <Text style={{ fontFamily: fonts.semi, fontSize: 10, color: "rgba(255,255,255,0.8)" }}>fit score</Text>
@@ -120,7 +120,7 @@ export default function MatchTab() {
                           <Text style={[s.semi, { color: colors.inkSoft, fontSize: 14 }]}>We&apos;ll invite them to Pitchside</Text>
                         </View>
                       ) : (
-                        <Pressable
+                        <Press
                           hitSlop={6}
                           onPress={() => {
                             setRequested((r) => ({ ...r, [m.key]: true }));
@@ -130,12 +130,12 @@ export default function MatchTab() {
                         >
                           <Megaphone size={15} color={colors.ink} />
                           <Text style={[s.semi, { fontSize: 14 }]}>Bring this club to Pitchside</Text>
-                        </Pressable>
+                        </Press>
                       )}
                     </View>
                   ) : null}
                 </View>
-              </Pressable>
+              </Press>
             ))}
           </Panel>
         </View>

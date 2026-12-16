@@ -3,9 +3,9 @@ import { VideoView } from "expo-video";
 import { getThumbnailAsync } from "expo-video-thumbnails";
 import { Gauge, Palette, Scissors, Type, type LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
 import LookLayers from "@/components/LookLayers";
-import { Chip, ChipRow, Field, Muted, Notice, s } from "@/components/ui";
+import { Chip, ChipRow, Field, Muted, Notice, s, Press } from "@/components/ui";
 import { colors, fonts } from "@/lib/constants";
 import { fmtTime, LABEL_PRESETS, lookById, LOOKS, NO_EDITS, type ClipEdits, type LabelPos } from "@/lib/edits";
 import { useEditedPlayer } from "@/lib/useEditedPlayer";
@@ -57,11 +57,11 @@ export default function ClipEditor({ uri, durationMs, edits, onChange }: { uri: 
           {TABS.map(({ id, label, Icon }) => {
             const on = tab === id;
             return (
-              <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(id)}
+              <Press key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(id)}
                 style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 10, backgroundColor: on ? colors.kitWash : colors.paper }}>
                 <Icon size={20} color={on ? colors.kit : colors.inkSoft} />
                 <Text style={{ fontFamily: fonts.semi, fontSize: 12, color: on ? colors.kit : colors.inkSoft }}>{label}</Text>
-              </Pressable>
+              </Press>
             );
           })}
         </View>
@@ -90,13 +90,13 @@ export default function ClipEditor({ uri, durationMs, edits, onChange }: { uri: 
               {LOOKS.map((l) => {
                 const on = edits.look === l.id;
                 return (
-                  <Pressable key={l.id} onPress={() => set({ look: l.id })} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ alignItems: "center", gap: 6 }}>
+                  <Press key={l.id} onPress={() => set({ look: l.id })} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ alignItems: "center", gap: 6 }}>
                     <View style={{ width: 84, height: 112, borderRadius: 12, overflow: "hidden", backgroundColor: "#000", borderWidth: 3, borderColor: on ? colors.kit : "transparent" }}>
                       {thumb ? <Image source={{ uri: thumb }} style={[{ flex: 1 }, l.brightness !== 1 ? { filter: [{ brightness: l.brightness }] } : null]} /> : null}
                       <LookLayers edits={{ ...NO_EDITS, look: l.id }} />
                     </View>
                     <Text style={{ fontFamily: fonts.semi, fontSize: 12, color: on ? colors.kit : colors.ink }}>{l.name}</Text>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </ScrollView>
@@ -110,11 +110,11 @@ export default function ClipEditor({ uri, durationMs, edits, onChange }: { uri: 
               ] as const).map((o) => {
                 const on = edits.speed === o.v;
                 return (
-                  <Pressable key={o.v} onPress={() => set({ speed: o.v })} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                  <Press key={o.v} onPress={() => set({ speed: o.v })} accessibilityRole="radio" accessibilityState={{ selected: on }}
                     style={{ flex: 1, padding: 14, gap: 4, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.kit : colors.line, backgroundColor: on ? colors.kitWash : colors.paper }}>
                     <Text style={[s.bold, { fontSize: 16 }]}>{o.title}</Text>
                     <Muted style={{ fontSize: 13, lineHeight: 17 }}>{o.text}</Muted>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>

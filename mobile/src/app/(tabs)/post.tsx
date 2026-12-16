@@ -1,9 +1,9 @@
 import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { ChevronRight, Globe, Image as ImageIcon, Lock, Trophy, Video } from "lucide-react-native";
-import { Button, Choice, Field, Muted, Panel, Screen, Title, s } from "@/components/ui";
+import { Button, Choice, Field, Muted, Panel, Screen, Title, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -59,10 +59,10 @@ export default function Post() {
         {teams.length > 0 && (
           <Panel>
             {teams.map((t, i) => (
-              <Pressable key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", padding: 16, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
+              <Press key={t.id} onPress={() => router.push(`/team/${t.id}`)} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", padding: 16, backgroundColor: pressed ? colors.field : colors.paper }, i > 0 && s.row]}>
                 <Text style={[s.bold, { flex: 1, fontSize: 16 }]}>{t.club_name} {t.team_name}</Text>
                 <ChevronRight size={20} color={colors.inkSoft} />
-              </Pressable>
+              </Press>
             ))}
           </Panel>
         )}
@@ -131,11 +131,11 @@ export default function Post() {
       <Muted style={{ fontSize: 14 }}>Up to {MAX_CLIP_SECONDS} seconds after trimming. Avoid showing school names, home addresses or other kids up close.</Muted>
       <Field label="Caption" value={caption} onChangeText={setCaption} maxLength={500} multiline placeholder="Weak-foot finish against Massapequa" />
       {challenge && (
-        <Pressable onPress={() => setInChallenge(!inChallenge)} accessibilityRole="checkbox" accessibilityState={{ checked: inChallenge }}
+        <Press onPress={() => setInChallenge(!inChallenge)} accessibilityRole="checkbox" accessibilityState={{ checked: inChallenge }}
           style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: inChallenge ? colors.ink : colors.yellowWash }}>
           <Trophy size={20} color={inChallenge ? "#fff" : colors.ink} />
           <Text style={[s.body, { flex: 1, fontSize: 15 }, inChallenge && { color: "#fff" }]}>{inChallenge ? "Entered in " : "Enter this week's challenge: "}<Text style={s.bold}>{challenge.title}</Text></Text>
-        </Pressable>
+        </Press>
       )}
       <View style={{ gap: 8 }}>
         <Text style={s.label}>Who can see it</Text>
@@ -146,14 +146,14 @@ export default function Post() {
           ].map(({ v, Icon, title, text }) => {
             const on = isPrivate === v;
             return (
-              <Pressable key={title} onPress={() => setIsPrivate(v)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+              <Press key={title} onPress={() => setIsPrivate(v)} accessibilityRole="radio" accessibilityState={{ selected: on }}
                 style={{ flex: 1, gap: 4, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.kit : colors.line, backgroundColor: on ? colors.kitWash : colors.paper }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Icon size={16} color={colors.ink} />
                   <Text style={[s.bold, { fontSize: 15 }]}>{title}</Text>
                 </View>
                 <Muted style={{ fontSize: 13, lineHeight: 17 }}>{text}</Muted>
-              </Pressable>
+              </Press>
             );
           })}
         </View>

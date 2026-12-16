@@ -30,9 +30,9 @@ export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, 
   return items.filter(Boolean) as Item[];
 }
 
-export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdmin: boolean; unread: number; canMessage?: boolean; messages?: number }) {
+export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdmin: boolean; canMessage?: boolean; badges?: Record<string, React.ReactNode> }) {
   const path = usePathname();
-  const items = useItems(props.signedIn, props.isCoach, props.isAdmin, props.unread, props.canMessage, props.messages);
+  const items = useItems(props.signedIn, props.isCoach, props.isAdmin, 0, props.canMessage, 0);
   return (
     <nav className="flex flex-col gap-1">
       {items.map(({ href, label, icon: Icon, match, badge }) => {
@@ -48,7 +48,7 @@ export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdm
           >
             <Icon size={20} strokeWidth={active ? 2.4 : 2} className={active ? "text-kit" : ""} />
             {label}
-            {badge ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span> : null}
+            {props.badges?.[href] ?? (badge ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span> : null)}
           </Link>
         );
       })}
@@ -96,7 +96,7 @@ export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
           const tone = active ? (dark ? "text-white" : "text-kit") : dark ? "text-white/55" : "text-ink-soft";
           return (
             <Link key={label} href={href} aria-label={label.replace("Find a team", "Teams").replace("Post a clip", "Post")} aria-current={active ? "page" : undefined}
-              className="flex flex-col items-center justify-center gap-1">
+              className="flex flex-col items-center justify-center gap-1 transition-transform duration-100 active:scale-90">
               {center ? (
                 <span className={`grid h-9 w-12 place-items-center rounded-xl ${dark ? "bg-white text-ink" : "bg-kit text-white"}`}>
                   <Icon size={22} strokeWidth={2.4} />

@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
-import { Button, Field, Heading, Muted, Panel, s } from "@/components/ui";
+import { Alert, Text, View } from "react-native";
+import { Button, Field, Heading, Muted, Panel, s, Press } from "@/components/ui";
 import { colors } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 
@@ -68,11 +68,11 @@ export default function ParentLink({ role }: { role: "player" | "parent" | "coac
             <Text style={[s.body, { flex: 1 }]}><Text style={s.bold}>{l.other_name}</Text>{l.status === "pending" ? " wants to link you as their parent" : ""}</Text>
             {l.status === "pending" ? (
               <View style={{ flexDirection: "row", gap: 14 }}>
-                <Pressable hitSlop={8} onPress={async () => { await supabase.rpc("respond_guardian_link", { player: l.player_id, accept: false }); load(); }}><Text style={[s.semi, { color: colors.inkSoft }]}>Decline</Text></Pressable>
-                <Pressable hitSlop={8} onPress={async () => { await supabase.rpc("respond_guardian_link", { player: l.player_id, accept: true }); load(); }}><Text style={[s.bold, { color: colors.kit }]}>Accept</Text></Pressable>
+                <Press hitSlop={8} onPress={async () => { await supabase.rpc("respond_guardian_link", { player: l.player_id, accept: false }); load(); }}><Text style={[s.semi, { color: colors.inkSoft }]}>Decline</Text></Press>
+                <Press hitSlop={8} onPress={async () => { await supabase.rpc("respond_guardian_link", { player: l.player_id, accept: true }); load(); }}><Text style={[s.bold, { color: colors.kit }]}>Accept</Text></Press>
               </View>
             ) : (
-              <Pressable hitSlop={8} onPress={async () => { await supabase.rpc("remove_guardian_link", { other: l.player_id }); load(); }}><Text style={[s.semi, { color: colors.kit }]}>Remove</Text></Pressable>
+              <Press hitSlop={8} onPress={async () => { await supabase.rpc("remove_guardian_link", { other: l.player_id }); load(); }}><Text style={[s.semi, { color: colors.kit }]}>Remove</Text></Press>
             )}
           </View>
         ))}

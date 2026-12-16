@@ -15,22 +15,22 @@ export default async function ChatPage({ params, searchParams }: {
   const { supabase, user } = await getSessionProfile();
   if (!user) redirect("/login");
 
-  const { data: rows, error } = await supabase.rpc("my_conversations", { include_declined: true });
+  // The chat, its messages and who's in it all load together (members-only rules keep strangers out).
+  const [{ data: rows, error }, { data }, { data: people }] = await Promise.all([
+    supabase.rpc("my_conversations", { include_declined: true }),
+    supabase
+      .from("messages")
+      .select("id, conversation_id, sender_id, body, athlete_id, team_id, created_at")
+      .eq("conversation_id", id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase.rpc("conversation_people", { conv: id }), // migration 0012; null before it
+  ]);
   if (messagingMissing(error)) redirect("/messages");
   const conv = ((rows ?? []) as ConversationRow[]).find((r) => r.conversation_id === id);
   if (!conv) notFound();
-
-  const { data } = await supabase
-    .from("messages")
-    .select("id, conversation_id, sender_id, body, athlete_id, team_id, created_at")
-    .eq("conversation_id", id)
-    .order("created_at", { ascending: false })
-    .limit(200);
   const messages = ((data ?? []) as Message[]).reverse();
-  const [cards, { data: people }] = await Promise.all([
-    loadCards(supabase, messages, { athlete, team }),
-    supabase.rpc("conversation_people", { conv: id }), // migration 0012; null before it
-  ]);
+  const cards = await loadCards(supabase, messages, { athlete, team });
 
   return <ChatView conv={conv} me={user.id} initial={messages} cards={cards} pending={{ athlete: athlete ?? null, team: team ?? null }} people={(people ?? []) as ChatPerson[]} />;
 }

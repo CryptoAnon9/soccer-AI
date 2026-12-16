@@ -1,9 +1,9 @@
 import { useLocalSearchParams, router, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MessageCircle, Send } from "lucide-react-native";
-import { Button } from "@/components/ui";
+import { Button, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, fonts } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
@@ -114,11 +114,11 @@ export default function Comments() {
                   <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 3 }}>{item.body}</Text>
                   {(canRemove || canFlag) && (
                     <View style={{ flexDirection: "row", gap: 18, marginTop: 6 }}>
-                      {canRemove && <Pressable onPress={() => remove(item)} hitSlop={8}><Text style={actionText}>Remove</Text></Pressable>}
+                      {canRemove && <Press onPress={() => remove(item)} hitSlop={8}><Text style={actionText}>Remove</Text></Press>}
                       {canFlag && (
                         <>
-                          <Pressable onPress={() => reportContent({ commentId: item.id }, me!)} hitSlop={8}><Text style={actionText}>Report</Text></Pressable>
-                          <Pressable onPress={() => blockUser(item.user_id, me!, item.author, load)} hitSlop={8}><Text style={actionText}>Block</Text></Pressable>
+                          <Press onPress={() => reportContent({ commentId: item.id }, me!)} hitSlop={8}><Text style={actionText}>Report</Text></Press>
+                          <Press onPress={() => blockUser(item.user_id, me!, item.author, load)} hitSlop={8}><Text style={actionText}>Block</Text></Press>
                         </>
                       )}
                     </View>
@@ -143,10 +143,10 @@ export default function Comments() {
                   accessibilityLabel="Add a comment"
                   style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: colors.field, paddingHorizontal: 16, fontFamily: fonts.body, fontSize: 15, color: colors.ink }}
                 />
-                <Pressable onPress={send} disabled={!canSend} accessibilityLabel="Post comment"
+                <Press onPress={send} disabled={!canSend} accessibilityLabel="Post comment"
                   style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: canSend ? colors.kit : colors.line, alignItems: "center", justifyContent: "center" }}>
                   <Send size={19} color={canSend ? "#fff" : colors.inkSoft} />
-                </Pressable>
+                </Press>
               </View>
             ) : <Button title="Sign in to comment" onPress={() => router.push("/sign-in")} />
           ) : comments.length > 0 ? (

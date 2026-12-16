@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, fonts } from "@/lib/constants";
 
@@ -61,7 +61,7 @@ export function Button({
       accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       onPress={onPress}
       disabled={disabled || loading}
-      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 }, variant === "ghost" && s.ghost, style]}
+      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }] }, variant === "ghost" && s.ghost, style]}
     >
       {loading ? (
         <ActivityIndicator color={fg} />
@@ -157,3 +157,16 @@ export const s = StyleSheet.create({
   chipText: { fontFamily: fonts.semi, fontSize: 14 },
   notice: { backgroundColor: colors.yellowWash, borderLeftWidth: 4, borderLeftColor: colors.yellow, borderRadius: 12, padding: 14 },
 });
+
+/**
+ * Pressable that dims the moment a finger lands on it, so every tap gets instant feedback.
+ * Works with a plain style or a ({ pressed }) => style function.
+ */
+export function Press({ style, ...props }: PressableProps) {
+  return (
+    <Pressable
+      {...props}
+      style={(state) => [typeof style === "function" ? style(state) : style, state.pressed && !props.disabled && { opacity: 0.55 }]}
+    />
+  );
+}

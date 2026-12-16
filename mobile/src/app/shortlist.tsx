@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import PlayerSticker from "@/components/PlayerSticker";
-import { Muted, Screen, s } from "@/components/ui";
+import { Muted, Screen, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -28,12 +28,12 @@ export default function Shortlist() {
       {rows.length === 0 && <Muted>Nothing saved yet. Tap &ldquo;Save to shortlist&rdquo; on any player&apos;s page.</Muted>}
       {rows.map((r) => (
         <View key={r.athlete_id} style={{ gap: 6 }}>
-          <Pressable onPress={() => router.push(`/athlete/${r.athlete.id}`)} accessibilityRole="link" accessibilityLabel={athleteName(r.athlete)}>
+          <Press onPress={() => router.push(`/athlete/${r.athlete.id}`)} accessibilityRole="link" accessibilityLabel={athleteName(r.athlete)}>
             <PlayerSticker a={r.athlete} size="sm" />
-          </Pressable>
-          <Pressable style={{ alignSelf: "flex-end" }} hitSlop={8} onPress={async () => { await supabase.from("shortlists").delete().eq("coach_id", session!.user.id).eq("athlete_id", r.athlete_id); load(); }}>
+          </Press>
+          <Press style={{ alignSelf: "flex-end" }} hitSlop={8} onPress={async () => { await supabase.from("shortlists").delete().eq("coach_id", session!.user.id).eq("athlete_id", r.athlete_id); load(); }}>
             <Text style={[s.semi, { color: colors.inkSoft }]}>Remove</Text>
-          </Pressable>
+          </Press>
         </View>
       ))}
     </Screen>

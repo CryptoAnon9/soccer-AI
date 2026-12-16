@@ -18,28 +18,26 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const { error } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
-  const { data: a } = await supabase.from("athletes").select("*").eq("id", id).maybeSingle();
-  if (!a) notFound();
-
-  const [{ count: followers }, { data: myFollow }, clips] = await Promise.all([
+  const isCoach = profile?.role === "coach";
+  const verifiedCoach = isCoach && !!(profile?.coach_verified || profile?.college_verified);
+  // Everything that only needs the card id goes out at once.
+  const [{ data: a }, { count: followers }, { data: myFollow }, clips, { data: history }, { data: endorsements }, { data: saved }, { data: cardParent }] = await Promise.all([
+    supabase.from("athletes").select("*").eq("id", id).maybeSingle(),
     supabase.from("follows").select("*", { count: "exact", head: true }).eq("athlete_id", id),
     user
       ? supabase.from("follows").select("athlete_id").eq("athlete_id", id).eq("follower_id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
     fetchClips(supabase, user?.id ?? null, { athleteId: id }),
-  ]);
-  const isOwner = user?.id === a.owner_id;
-  const isCoach = profile?.role === "coach";
-  const [{ data: history }, { data: endorsements }, { data: saved }, { data: owner }] = await Promise.all([
     supabase.from("athlete_history").select("*").eq("athlete_id", id).order("season", { ascending: false }),
     supabase.from("endorsements").select("skill, coach_id, coach:profiles!endorsements_coach_id_fkey(display_name)").eq("athlete_id", id),
     isCoach && user ? supabase.from("shortlists").select("athlete_id").eq("coach_id", user.id).eq("athlete_id", id).maybeSingle() : Promise.resolve({ data: null }),
-    isCoach && !isOwner ? supabase.from("profiles").select("role").eq("id", a.owner_id).maybeSingle() : Promise.resolve({ data: null }),
+    // The parent to contact about this card (migration 0013); only used for teen-run cards below.
+    verifiedCoach ? supabase.rpc("card_parent", { athlete: id }) : Promise.resolve({ data: null }),
   ]);
-  // A teen-run card: verified coaches can reach the teen's linked parent (migration 0013).
-  const { data: teenParent } = owner?.role === "player" && (profile?.coach_verified || profile?.college_verified)
-    ? await supabase.rpc("card_parent", { athlete: id })
-    : { data: null };
+  if (!a) notFound();
+  const isOwner = user?.id === a.owner_id;
+  const { data: owner } = isCoach && !isOwner ? await supabase.from("profiles").select("role").eq("id", a.owner_id).maybeSingle() : { data: null };
+  const teenParent = owner?.role === "player" ? (cardParent as string | null) : null;
   // group endorsements by skill
   const bySkill = new Map<string, string[]>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

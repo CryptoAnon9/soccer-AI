@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
-import { Button, Choice, Field, Heading, Muted, Panel, s } from "@/components/ui";
+import { Alert, Text, View } from "react-native";
+import { Button, Choice, Field, Heading, Muted, Panel, s, Press } from "@/components/ui";
 import { colors, fonts, LEVELS, shortLevel } from "@/lib/constants";
 import { friendlyError, supabase } from "@/lib/supabase";
 
@@ -43,9 +43,9 @@ export default function CareerSection({ athleteId, seasons, isOwner, onChange }:
                 <Muted style={{ fontSize: 13 }}>{[h.level ? shortLevel(h.level) : null, h.honors].filter(Boolean).join(" · ")}</Muted>
               </View>
               {isOwner && (
-                <Pressable hitSlop={10} accessibilityLabel="Remove season" onPress={async () => { await supabase.from("athlete_history").delete().eq("id", h.id); onChange(); }}>
+                <Press hitSlop={10} accessibilityLabel="Remove season" onPress={async () => { await supabase.from("athlete_history").delete().eq("id", h.id); onChange(); }}>
                   <Trash2 size={18} color={colors.inkSoft} />
-                </Pressable>
+                </Press>
               )}
             </View>
           ))}
