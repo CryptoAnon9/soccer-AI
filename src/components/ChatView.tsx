@@ -42,6 +42,16 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
   const [error, setError] = useState<string | null>(null);
   const [about, setAbout] = useState(pending);
   const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // The options menu closes on a touch anywhere outside it, or Escape.
+  useEffect(() => {
+    if (!menu) return;
+    const away = (e: PointerEvent) => !menuRef.current?.contains(e.target as Node) && setMenu(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [menu]);
   const [picked, setPicked] = useState<number | null>(null);
   const [busy, start] = useTransition();
   const list = useRef<HTMLDivElement>(null);
@@ -152,7 +162,7 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
           </p>
           {group && conv.third_name && <p className="truncate text-xs font-semibold text-ink-soft">{meRole === "parent" ? `About ${conv.third_name}` : `${conv.third_name} (parent) included`}</p>}
         </div>
-        <div className="relative">
+        <div ref={menuRef} className="relative">
           <button className="icon-btn" aria-label="Chat options" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><MoreHorizontal size={20} /></button>
           {menu && (
             <div className="absolute right-0 top-11 z-20 w-56 overflow-hidden rounded-2xl border border-line bg-paper py-1 shadow-lg">

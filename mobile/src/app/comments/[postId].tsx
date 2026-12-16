@@ -2,7 +2,7 @@ import { useLocalSearchParams, router, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MessageCircle, Send } from "lucide-react-native";
+import { MessageCircle, Send, X } from "lucide-react-native";
 import { Button, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, fonts } from "@/lib/constants";
@@ -83,7 +83,14 @@ export default function Comments() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["bottom"]}>
       <Stack.Screen options={{ title: loaded ? title : "Comments" }} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
+      {/* The sheet's own header (the system grab handle sits above it). */}
+      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 20, paddingRight: 10, paddingTop: 18, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+        <Text style={{ flex: 1, fontFamily: fonts.display, fontSize: 22, color: colors.ink }}>{loaded ? title : "Comments"}</Text>
+        <Press onPress={() => router.back()} hitSlop={10} accessibilityLabel="Close comments" style={{ padding: 8 }}>
+          <X size={22} color={colors.ink} />
+        </Press>
+      </View>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={Platform.OS === "ios" ? 40 : 0}>
         <FlatList
           ref={list}
           data={comments}

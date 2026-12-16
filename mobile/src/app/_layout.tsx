@@ -61,7 +61,20 @@ function Gate() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)/sign-in" options={{ title: "", presentation: "modal" }} />
       <Stack.Screen name="onboarding" options={{ title: "Set up your account", headerBackVisible: false, gestureEnabled: false }} />
-      <Stack.Screen name="comments/[postId]" options={{ title: "Comments", presentation: "modal" }} />
+      {/* A real bottom sheet: covers ~3/4 of the screen over the clip, swipe down to close
+          (iPhone and Android), grows to full height when you scroll the comments up. */}
+      <Stack.Screen
+        name="comments/[postId]"
+        options={{
+          title: "Comments",
+          presentation: "formSheet",
+          headerShown: false,
+          sheetAllowedDetents: [0.75, 1],
+          sheetGrabberVisible: true,
+          sheetCornerRadius: 22,
+          gestureEnabled: true,
+        }}
+      />
       <Stack.Screen name="athlete/[id]" options={{ title: "" }} />
       <Stack.Screen name="athlete/new" options={{ title: "Player card" }} />
       <Stack.Screen name="team/[id]" options={{ title: "" }} />

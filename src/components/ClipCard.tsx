@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useContext, useEffect, useRef, useState, useTransition } from "react";
 import { FeedRoot } from "@/components/feedRoot";
 import { createPortal } from "react-dom";
+import { useSheetDrag } from "@/components/useSheetDrag";
 import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil, Play, Volume2, VolumeX, Target, X } from "lucide-react";
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
@@ -28,12 +29,13 @@ function Menu({ items, onDark = false }: { items: { label: string; icon: typeof 
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    // pointerdown fires the instant a finger touches anywhere else (mousedown arrives late on phones)
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
+    document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", esc);
     return () => {
-      document.removeEventListener("mousedown", close);
+      document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
@@ -122,6 +124,10 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
   const [showComments, setShowComments] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLButtonElement>(null);
+  // Drag down to close (and slide-away animation for every way of closing).
+  const closeSheet = useSheetDrag(feed && showComments, () => setShowComments(false), sheetRef, listRef, backdropRef);
 
   // Feed comments open as a sheet: lock page scroll, close on Escape, focus the close button.
   useEffect(() => {
@@ -129,10 +135,10 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setShowComments(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && closeSheet();
     document.addEventListener("keydown", esc);
     return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", esc); };
-  }, [feed, showComments]);
+  }, [feed, showComments, closeSheet]);
   const [draft, setDraft] = useState("");
   const [visibility, setVisibility] = useState(clip.visibility);
   const [gone, setGone] = useState(false);
@@ -277,14 +283,15 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
 
   const commentsSheet = showComments && feed && typeof document !== "undefined" && createPortal(
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Comments on ${athleteName(a)}'s clip`}>
-      <button type="button" aria-label="Close comments" tabIndex={-1} onClick={() => setShowComments(false)} className="sheet-fade absolute inset-0 cursor-default bg-black/55" />
-      <div className="sheet absolute inset-x-0 bottom-0 flex h-[78dvh] flex-col overflow-hidden rounded-t-3xl bg-paper text-ink lg:inset-y-0 lg:left-auto lg:h-full lg:w-[420px] lg:rounded-none lg:rounded-l-3xl">
-        <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line lg:hidden" />
+      <button ref={backdropRef} type="button" aria-label="Close comments" tabIndex={-1} onClick={closeSheet} className="sheet-fade absolute inset-0 cursor-default bg-black/55" />
+      <div ref={sheetRef} className="sheet absolute inset-x-0 bottom-0 flex h-[78dvh] flex-col overflow-hidden rounded-t-3xl bg-paper text-ink lg:inset-y-0 lg:left-auto lg:h-full lg:w-[420px] lg:rounded-none lg:rounded-l-3xl">
+        {/* grab handle: a taller invisible strip so it's easy to catch with a thumb */}
+        <div aria-hidden className="flex h-5 shrink-0 cursor-grab items-center justify-center lg:hidden"><span className="h-1 w-10 rounded-full bg-line" /></div>
         <header className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-3 lg:py-4">
           <h2 className="flex-1 font-display text-2xl font-extrabold leading-none">
             {comments.length === 1 ? "1 comment" : `${compact(comments.length)} comments`}
           </h2>
-          <button ref={closeRef} type="button" className="icon-btn" onClick={() => setShowComments(false)} aria-label="Close comments"><X size={20} /></button>
+          <button ref={closeRef} type="button" className="icon-btn" onClick={closeSheet} aria-label="Close comments"><X size={20} /></button>
         </header>
         <div ref={listRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5">{commentList}</div>
         {composer && <footer className="shrink-0 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{composer}</footer>}
