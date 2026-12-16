@@ -81,21 +81,8 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             }`}
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-center bg-gradient-to-b from-black/55 to-transparent px-4 pb-8 pt-3 md:bg-none md:pt-4">
-              {user ? (
-                <nav aria-label="Feed" className="pointer-events-auto flex gap-6 text-[15px] font-bold [text-shadow:0_1px_3px_rgba(0,0,0,0.5)]">
-                  {[
-                    { href: "/", label: "Latest", on: !following },
-                    { href: "/?feed=following", label: "Following", on: following },
-                  ].map((t) => (
-                    <Link key={t.label} href={t.href} aria-current={t.on ? "page" : undefined}
-                      className={`border-b-2 pb-1 transition-colors ${t.on ? "border-white text-white" : "border-transparent text-white/60 hover:text-white"}`}>
-                      {t.label}
-                    </Link>
-                  ))}
-                </nav>
-              ) : (
-                <h2 className="font-display text-2xl font-extrabold text-white">Latest highlights</h2>
-              )}
+              {/* Signed in, the feed draws its own Latest / Following tabs so switching is instant. */}
+              {!user && <h2 className="font-display text-2xl font-extrabold text-white">Latest highlights</h2>}
               {user && challenge && (
                 <Link href={`/challenges/${challenge.id}`} aria-label={`This week's challenge: ${challenge.title}`}
                   className="pointer-events-auto absolute left-3 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur md:hidden">
