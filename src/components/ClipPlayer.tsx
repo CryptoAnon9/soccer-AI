@@ -26,10 +26,12 @@ export function LookLayers({ edits, labelBottomOffset = 18 }: { edits: ClipEdits
 }
 
 /** <video> that honors trim (loops the chosen segment), slow-mo and the look. */
-export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false, active, warm = false, poster, preload = "metadata", onError }: {
+export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false, active, warm = false, poster, preload = "metadata", onError, priority = false }: {
   src: string; edits: ClipEdits; className?: string; controls?: boolean; autoPlay?: boolean; muted?: boolean;
   /** Still frame shown before the video loads. */
   poster?: string | null;
+  /** The first clip on screen: the browser starts downloading and playing it (muted) straight from the page. */
+  priority?: boolean;
   preload?: "auto" | "metadata" | "none";
   /** Called when the video can't load (for example, an expired link). */
   onError?: () => void;
@@ -48,7 +50,7 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
     if (!v) return;
     const start = edits.trimStart ?? 0;
     const apply = () => {
-      v.playbackRate = edits.speed;
+      v.playbackRate = Number.isFinite(edits.speed) && edits.speed > 0 ? edits.speed : 1;
       if (v.currentTime < start || (edits.trimEnd != null && v.currentTime > edits.trimEnd)) v.currentTime = start;
     };
     const onTime = () => {
@@ -117,10 +119,10 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
         src={src}
         controls={controls && !feed}
         playsInline
-        autoPlay={autoPlay}
+        autoPlay={autoPlay || priority}
         muted={feed ? muted : muted || autoPlay}
         loop={autoPlay || feed}
-        preload={preload}
+        preload={priority ? "auto" : preload}
         poster={poster ?? undefined}
         onError={onError}
         className={`h-full w-full ${feed && upright ? "object-cover" : "object-contain"}`}

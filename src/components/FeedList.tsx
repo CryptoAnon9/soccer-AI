@@ -357,7 +357,8 @@ function FeedColumn({ tab, box, initial, me, active, load, onSwitch }: {
             </div>
           </div>
         ) : (
-          clips.map((c) => <ClipCard key={c.id} clip={c} me={me} variant="feed" />)
+          // The first clip of the tab you land on starts loading from the page itself, before the app's code is ready.
+          clips.map((c, i) => <ClipCard key={c.id} clip={c} me={me} variant="feed" priority={i === 0 && active && initial !== null} />)
         )}
         {clips && clips.length > 0 && !done && (
           <div ref={sentinel} className="flex h-24 snap-end items-center justify-center" aria-live="polite">

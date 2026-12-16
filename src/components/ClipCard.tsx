@@ -65,11 +65,12 @@ function Menu({ items, onDark = false }: { items: { label: string; icon: typeof 
 }
 
 /** `visible`: most of the clip is on screen (it plays). `near`: within about a screen (start buffering). */
-function useOnScreen<T extends Element>(enabled: boolean) {
+function useOnScreen<T extends Element>(enabled: boolean, startVisible = false) {
   const ref = useRef<T>(null);
   const rootRef = useContext(FeedRoot)?.root;
-  const [visible, setVisible] = useState(false);
-  const [near, setNear] = useState(false);
+  // The first clip of the feed is on screen from the start, so it doesn't wait for the observer to say so.
+  const [visible, setVisible] = useState(startVisible);
+  const [near, setNear] = useState(startVisible);
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
@@ -106,9 +107,9 @@ type Burst = { id: number; x: number; y: number };
 // Sound choice carries across clips in the feed, like other video apps.
 let feedMuted = true;
 
-export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; me: string | null; variant?: "card" | "feed" }) {
+export default function ClipCard({ clip, me, variant = "card", priority = false }: { clip: Clip; me: string | null; variant?: "card" | "feed"; priority?: boolean }) {
   const feed = variant === "feed";
-  const [stageRef, onScreen, near] = useOnScreen<HTMLDivElement>(feed);
+  const [stageRef, onScreen, near] = useOnScreen<HTMLDivElement>(feed, priority);
   const feedCtx = useContext(FeedRoot);
   const [urls, refreshUrls] = useFreshUrls(clip);
   const [paused, setPaused] = useState(false);
@@ -325,7 +326,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
           <div ref={stageRef} className="relative h-full w-full overflow-hidden bg-black md:aspect-[9/16] md:w-auto md:max-w-full md:rounded-2xl">
             {urls.video ? (
               <button type="button" onClick={tapVideo} aria-label={paused ? "Play video. Double-tap to like" : "Pause video. Double-tap to like"} className="absolute inset-0 block cursor-pointer touch-manipulation select-none">
-                <ClipPlayer src={urls.video} poster={urls.poster} preload={near ? "auto" : "metadata"} warm={near && !onScreen && (feedCtx?.active ?? true)} onError={refreshUrls} edits={clip.edits} active={onScreen && !paused && (feedCtx?.active ?? true)} muted={muted} className="h-full w-full" />
+                <ClipPlayer src={urls.video} poster={urls.poster} priority={priority} preload={near ? "auto" : "metadata"} warm={near && !onScreen && (feedCtx?.active ?? true)} onError={refreshUrls} edits={clip.edits} active={onScreen && !paused && (feedCtx?.active ?? true)} muted={muted} className="h-full w-full" />
               </button>
             ) : (
               <div className="grid h-full place-items-center text-sm text-white/60">This video couldn&apos;t load. Refresh to try again.</div>

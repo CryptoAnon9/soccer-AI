@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { prefetchFeed } from "./clips";
 import { supabase } from "./supabase";
 
 export type Profile = {
@@ -39,6 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
+      prefetchFeed(data.session?.user.id ?? null); // clips load alongside the profile, not after it
       await loadProfile(data.session);
       setReady(true);
     });

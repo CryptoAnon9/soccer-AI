@@ -5,7 +5,7 @@ import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ClipView from "@/components/ClipView";
 import { useAuth } from "@/lib/auth";
-import { fetchClips, type Clip } from "@/lib/clips";
+import { fetchClips, takePrefetchedFeed, type Clip } from "@/lib/clips";
 import { Bell, MessageCircle, Search } from "lucide-react-native";
 import { colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -30,7 +30,8 @@ export default function Feed() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setClips(await fetchClips(me, mode === "following" && me ? { followingOf: me } : {}));
+    const early = mode !== "following" ? takePrefetchedFeed(me) : null; // started at launch
+    setClips(await (early ?? fetchClips(me, mode === "following" && me ? { followingOf: me } : {})));
     setActive(0);
     setLoading(false);
   }, [me, mode]);

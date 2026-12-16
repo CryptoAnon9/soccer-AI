@@ -105,11 +105,17 @@ export type SessionUser = { id: string; email?: string };
  * server check), instead of a round trip to Supabase on every page. The database also checks the
  * token on every query (RLS), and bans come from the profiles table, so they apply immediately.
  */
-export const getSessionProfile = cache(async function getSessionProfile() {
+/** Who's signed in (no profile). Fast: checked locally. Pages can start other queries right after this. */
+export const getSessionUser = cache(async function getSessionUser() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   const user: SessionUser | null = claims?.sub ? { id: claims.sub, email: typeof claims.email === "string" ? claims.email : undefined } : null;
+  return { supabase, user };
+});
+
+export const getSessionProfile = cache(async function getSessionProfile() {
+  const { supabase, user } = await getSessionUser();
   if (!user) return { supabase, user: null, profile: null };
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   return { supabase, user, profile: profile as Profile | null };

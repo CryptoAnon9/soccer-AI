@@ -75,3 +75,24 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     comment_count: p.comments?.[0]?.count ?? 0,
   }));
 }
+
+// ---------- start-up head start ----------
+// The first page of the feed starts loading the moment the saved sign-in is restored, at the same
+// time as the profile, instead of after the feed screen appears. The feed picks it up once.
+let headStart: { key: string; at: number; clips: Promise<Clip[]> } | null = null;
+
+export function prefetchFeed(userId: string | null) {
+  const key = userId ?? "anon";
+  if (headStart?.key === key) return;
+  const clips = fetchClips(userId);
+  clips.catch(() => {});
+  headStart = { key, at: Date.now(), clips };
+}
+
+/** The prefetched first page, if it's for this user and still fresh (under a minute old). Used once. */
+export function takePrefetchedFeed(userId: string | null): Promise<Clip[]> | null {
+  const h = headStart;
+  headStart = null;
+  if (!h || h.key !== (userId ?? "anon") || Date.now() - h.at > 60_000) return null;
+  return h.clips;
+}

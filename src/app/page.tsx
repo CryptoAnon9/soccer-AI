@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSessionProfile } from "@/lib/supabase/server";
+import { preconnect, preload } from "react-dom";
+import { getSessionProfile, getSessionUser } from "@/lib/supabase/server";
 import { fetchClips } from "@/lib/clips";
 import FeedList from "@/components/FeedList";
 import { FEED_PAGE } from "@/lib/constants";
@@ -43,10 +44,11 @@ function Hero() {
 export default async function FeedPage({ searchParams }: { searchParams: Promise<{ password?: string; feed?: string }> }) {
   const { password, feed } = await searchParams;
   const following = feed === "following";
-  const { supabase, user, profile } = await getSessionProfile();
-  if (user && !profile) redirect("/onboarding");
-
-  const [clips, { data: openings }, challenge] = await Promise.all([
+  // Who's signed in is a quick local check; the profile, clips and sidebar extras then load together
+  // (the clips used to wait for the profile).
+  const { supabase, user } = await getSessionUser();
+  const [{ profile }, clips, { data: openings }, challenge] = await Promise.all([
+    getSessionProfile(),
     fetchClips(supabase, user?.id ?? null, { limit: FEED_PAGE, ...(following && user ? { followingOf: user.id } : {}) }),
     supabase
       .from("openings")
@@ -56,7 +58,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       .limit(5),
     activeChallenge(supabase),
   ]);
+  if (user && !profile) redirect("/onboarding");
   const spots = (openings ?? []) as unknown as FixtureOpening[];
+  // Open the connection to video storage now, and fetch the first clip's preview image first,
+  // so there's a picture on screen while the video starts.
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  if (clips[0]?.poster_url) preload(clips[0].poster_url, { as: "image", fetchPriority: "high" });
 
   return (
     <>
