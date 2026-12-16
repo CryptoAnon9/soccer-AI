@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import ClipCard from "@/components/ClipCard";
 import { FeedRoot } from "@/components/feedRoot";
 import type { Clip } from "@/lib/clips";
@@ -63,21 +63,49 @@ function glideTo(b: HTMLElement, top: number) {
  * - Latest and Following sit side by side and both stay loaded, so swiping sideways
  *   (or ← →) switches instantly and each tab keeps your place.
  */
+// Your place in the feed, kept while you visit other tabs (like Instagram and TikTok): the clips
+// you'd loaded and the one you were on. Used if you come back within 15 minutes; otherwise fresh.
+type Saved = { clips: Clip[]; done: boolean; scrollTop: number };
+const KEEP_MS = 15 * 60 * 1000;
+let memory: { me: string | null; at: number; cols: Partial<Record<Tab, Saved>> } | null = null;
+let lastTab: Tab = "latest";
+const remembered = (me: string | null) => (memory && memory.me === me && Date.now() - memory.at < KEEP_MS ? memory : null);
+
 export default function FeedList({ initial, me, following }: { initial: Clip[]; me: string | null; following: boolean }) {
   const pathname = usePathname();
+  const router = useRouter();
   const canSwitch = !!me; // Following needs an account
   const tabs = canSwitch ? TABS : (["latest"] as Tab[]);
-  const startTab: Tab = following && canSwitch ? "following" : "latest";
+  const [mem] = useState(() => remembered(me));
+  const startTab: Tab = mem && tabs.includes(lastTab) && !following ? lastTab : following && canSwitch ? "following" : "latest";
 
   // A fresh first page from the server (for example, coming back to Highlights) starts over.
   const [gen, setGen] = useState(0);
   const [tab, setTab] = useState<Tab>(startTab);
   const [prevInitial, setPrevInitial] = useState(initial);
+  const [restore, setRestore] = useState(!!mem);
   if (initial !== prevInitial) {
+    // a refresh brought a new first page: start over from it
     setPrevInitial(initial);
-    setTab(startTab);
+    setTab(following && canSwitch ? "following" : "latest");
+    setRestore(false);
     setGen((g) => g + 1);
   }
+  useEffect(() => {
+    lastTab = tab;
+  }, [tab]);
+
+  // Tap the Clips tab while you're on it: back to the first clip; tap again at the top to refresh.
+  useEffect(() => {
+    const onReselect = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== "/") return;
+      const b = boxes[tabRef.current].current;
+      if (b && b.scrollTop > 4) glideTo(b, 0);
+      else { memory = null; router.refresh(); }
+    };
+    window.addEventListener("tab-reselect", onReselect);
+    return () => window.removeEventListener("tab-reselect", onReselect);
+  }, [router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const track = useRef<HTMLDivElement>(null);
   const latestBox = useRef<HTMLDivElement>(null);
@@ -238,6 +266,7 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
             tab={t}
             box={boxes[t]}
             initial={t === startTab ? initial : null}
+            saved={restore ? mem?.cols[t] ?? null : null}
             me={me}
             active={tab === t}
             load={warm || tab === t}
@@ -250,12 +279,35 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
 }
 
 /** One tab's clips: its own scroll position, paging, and "load more". */
-function FeedColumn({ tab, box, initial, me, active, load, onSwitch }: {
-  tab: Tab; box: RefObject<HTMLDivElement | null>; initial: Clip[] | null; me: string | null;
+function FeedColumn({ tab, box, initial, saved, me, active, load, onSwitch }: {
+  tab: Tab; box: RefObject<HTMLDivElement | null>; initial: Clip[] | null; saved: Saved | null; me: string | null;
   active: boolean; load: boolean; onSwitch?: () => void;
 }) {
-  const [clips, setClips] = useState<Clip[] | null>(initial);
-  const [done, setDone] = useState(initial ? initial.length < FEED_PAGE : false);
+  const [clips, setClips] = useState<Clip[] | null>(saved?.clips ?? initial);
+  const [done, setDone] = useState(saved ? saved.done : initial ? initial.length < FEED_PAGE : false);
+  const restored = !!saved;
+
+  // Back where you were: same clip, no jump.
+  useLayoutEffect(() => {
+    if (saved && box.current) box.current.scrollTop = saved.scrollTop;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Remember this tab's clips and position for when you come back. The position is noted as you
+  // scroll (by the time the page closes, the browser already reports 0).
+  const latest = useRef({ clips, done, scrollTop: saved?.scrollTop ?? 0 });
+  useEffect(() => { latest.current.clips = clips; latest.current.done = done; }, [clips, done]);
+  useEffect(() => {
+    const b = box.current;
+    const onScroll = () => { if (b) latest.current.scrollTop = b.scrollTop; };
+    b?.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      b?.removeEventListener("scroll", onScroll);
+      const { clips: cs, done: d, scrollTop } = latest.current;
+      if (!cs) return;
+      if (!memory || memory.me !== me) memory = { me, at: Date.now(), cols: {} };
+      memory.at = Date.now();
+      memory.cols[tab] = { clips: cs, done: d, scrollTop };
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [failed, setFailed] = useState(false);
   const busy = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -358,7 +410,7 @@ function FeedColumn({ tab, box, initial, me, active, load, onSwitch }: {
           </div>
         ) : (
           // The first clip of the tab you land on starts loading from the page itself, before the app's code is ready.
-          clips.map((c, i) => <ClipCard key={c.id} clip={c} me={me} variant="feed" priority={i === 0 && active && initial !== null} />)
+          clips.map((c, i) => <ClipCard key={c.id} clip={c} me={me} variant="feed" priority={i === 0 && active && initial !== null && !restored} />)
         )}
         {clips && clips.length > 0 && !done && (
           <div ref={sentinel} className="flex h-24 snap-end items-center justify-center" aria-live="polite">

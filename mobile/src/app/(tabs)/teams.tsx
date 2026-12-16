@@ -3,9 +3,12 @@ import { Sparkles } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import FixtureRow, { type FixtureOpening } from "@/components/FixtureRow";
+import WebFinds from "@/components/WebFinds";
 import { Choice, Field, Muted, Panel, Screen, Title, s, Press } from "@/components/ui";
 import { ageGroup, colors, GENDER_LABEL, GENDERS, LEVELS, shortLevel } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
+
+const KIND_LABEL: Record<string, string> = { tryout: "Tryouts", guest: "Guest play", roster: "Roster spots" };
 
 export default function Teams() {
   const thisYear = new Date().getFullYear();
@@ -13,6 +16,8 @@ export default function Teams() {
   const [gender, setGender] = useState<string>("");
   const [level, setLevel] = useState<string>("");
   const [town, setTown] = useState("");
+  const [kind, setKind] = useState<string>("");
+  const [searched, setSearched] = useState(""); // the town the web search uses (set when you search)
   const [rows, setRows] = useState<FixtureOpening[]>([]);
   const [loading, setLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -29,20 +34,23 @@ export default function Teams() {
     if (gender) q = q.eq("team.gender", gender);
     if (level) q = q.eq("team.level", level);
     if (town.trim()) q = q.ilike("team.town", `%${town.trim()}%`);
+    if (kind) q = q.eq("kind", kind);
     const { data } = await q;
     setRows((data ?? []) as unknown as FixtureOpening[]);
     setLoading(false);
-  }, [birthYear, gender, level, town]);
+  }, [birthYear, gender, level, town, kind]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  const active = [birthYear && `${birthYear}`, gender && GENDER_LABEL[gender], level && shortLevel(level), town.trim()].filter(Boolean);
+  const active = [kind && KIND_LABEL[kind], birthYear && `${birthYear}`, gender && GENDER_LABEL[gender], level && shortLevel(level), town.trim()].filter(Boolean);
 
   return (
     <Screen>
       <Title>Find a team</Title>
       <Muted>Open roster spots, tryouts and guest-player calls from local clubs.</Muted>
 
-      <Field placeholder="Search by town" value={town} onChangeText={setTown} onSubmitEditing={load} returnKeyType="search" />
+      <Choice label="Looking for" value={kind} onChange={(k) => { setKind(k); if (town.trim()) setSearched(town.trim()); }}
+        options={[{ value: "", label: "Anything" }, { value: "tryout", label: "Tryouts" }, { value: "guest", label: "Guest play" }, { value: "roster", label: "Roster spots" }]} />
+      <Field placeholder="Search by town" value={town} onChangeText={setTown} onSubmitEditing={() => { load(); setSearched(town.trim()); }} returnKeyType="search" />
       <Press onPress={() => setShowFilters((v) => !v)} accessibilityRole="button">
         <Text style={[s.semi, { color: colors.kit, fontSize: 15 }]}>
           {showFilters ? "Hide filters" : active.length ? `Filters: ${active.join(", ")}` : "Filter by age, team and level"}
@@ -77,6 +85,9 @@ export default function Teams() {
       ) : rows.length > 0 ? (
         <Panel>{rows.map((o, i) => <FixtureRow key={o.id} o={o} first={i === 0} />)}</Panel>
       ) : null}
+
+      {/* Tryouts, guest play and open spots posted elsewhere online; starts once you search a town. */}
+      <WebFinds params={{ kind, birth_year: birthYear, gender, level, town: searched }} autoStart={!!searched} />
     </Screen>
   );
 }

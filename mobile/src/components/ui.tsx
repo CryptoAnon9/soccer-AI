@@ -1,15 +1,20 @@
+import { useScrollToTop } from "expo-router";
+import { useRef } from "react";
 import type { LucideIcon } from "lucide-react-native";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type ScrollViewInstance, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, fonts } from "@/lib/constants";
 
 export function Screen({ children, scroll = true, style, edges = ["top"] }: {
   children: React.ReactNode; scroll?: boolean; style?: ViewStyle; edges?: ("top" | "bottom")[];
 }) {
+  // Tapping the tab you're already on scrolls back to the top (like every big app).
+  const scroller = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scroller);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.field }} edges={edges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[{ padding: 20, gap: 14, paddingBottom: 56 }, style]} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroller} contentContainerStyle={[{ padding: 20, gap: 14, paddingBottom: 56 }, style]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (

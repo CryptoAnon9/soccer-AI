@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { AlertTriangle, ArrowUpRight, Check, Globe, Megaphone, Sparkles } from "lucide-react-native";
-import { useCallback, useState } from "react";
-import { Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Text, View } from "react-native";
 import { Button, Choice, Field, Heading, Muted, Notice, Panel, Screen, Title, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors, fonts } from "@/lib/constants";
-import { api, supabase } from "@/lib/supabase";
+import { api, apiGet, supabase } from "@/lib/supabase";
 
 type Match = {
   source: "pitchside" | "web"; key: string; score: number; club: string; team?: string; age_group?: string; team_id?: string;
@@ -44,6 +44,42 @@ export default function MatchTab() {
     });
   }, [session, profile]));
 
+  // Your last search is saved on the server: reopening the app shows it (or keeps waiting for it).
+  type Saved = { status: "running" | "done" | "error" | "none"; result?: typeof result; request?: { description?: string; town?: string; athleteId?: string | null } };
+  const busyRef = useRef(false);
+  const restore = useCallback(async (fillForm: boolean) => {
+    // Checks every 3 seconds while the saved search is still running (for up to 3 minutes).
+    for (let i = 0; i < 60; i++) {
+      const saved = await apiGet<Saved>("/api/match");
+      if (!saved || saved.status === "none") return;
+      if (fillForm && i === 0 && saved.request) {
+        const req = saved.request;
+        setText((t) => t || req.description || "");
+        if (req.town) setTown(req.town);
+        if (req.athleteId) setAthleteId(req.athleteId);
+      }
+      if (saved.status !== "running") {
+        busyRef.current = false;
+        setBusy(false);
+        setResult(saved.result ?? null);
+        return;
+      }
+      busyRef.current = true;
+      setBusy(true);
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }, []);
+  useEffect(() => {
+    if (!session) return;
+    const t = setTimeout(() => restore(true), 0);
+    return () => clearTimeout(t);
+  }, [session, restore]);
+  // If the phone paused the app mid-search, check the saved result when it comes back.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => { if (st === "active" && busyRef.current) restore(false); });
+    return () => sub.remove();
+  }, [restore]);
+
   if (!session) {
     return (
       <Screen>
@@ -54,9 +90,13 @@ export default function MatchTab() {
   }
 
   async function run() {
+    busyRef.current = true;
     setBusy(true);
     setResult(null);
-    setResult(await api("/api/match", { athleteId: athleteId || undefined, description: text, town }));
+    const r = await api<NonNullable<typeof result>>("/api/match", { athleteId: athleteId || undefined, description: text, town });
+    if (r.error?.startsWith("Server error") || r.error === undefined && !r.matches && !r.note) return restore(false); // connection dropped: read the saved result
+    busyRef.current = false;
+    setResult(r);
     setBusy(false);
   }
 
@@ -74,7 +114,7 @@ export default function MatchTab() {
         placeholder="She played rec this year and is ready for travel. We're in Huntington, 25 minutes max, about $2,000. Mondays don't work. Real playing time matters more than the top team."
       />
       <Button title="Find the best fits" onPress={run} loading={busy} disabled={!town.trim()} />
-      <Muted style={{ fontSize: 13 }}>{busy ? "Searching clubs near you. This takes about 20–40 seconds." : "Suggestions can be wrong. Always confirm with the club."}</Muted>
+      <Muted style={{ fontSize: 13 }}>{busy ? "Searching clubs near you. This takes about 20–40 seconds; you can switch tabs." : "Suggestions can be wrong. Always confirm with the club."}</Muted>
 
       {result?.error && <Notice tone="red">{result.error}</Notice>}
       {result?.note && <Notice>{result.note}</Notice>}

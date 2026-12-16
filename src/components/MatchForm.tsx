@@ -1,32 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getJob, resumeJob, runJob, useJob } from "@/lib/bgJobs";
 import { AlertTriangle, ArrowUpRight, Check, Globe, Megaphone } from "lucide-react";
 import type { MatchResult } from "@/app/api/match/route";
 
 const EXAMPLE =
   "She played rec this year and is ready for travel. We can drive about 25 minutes. Budget around $2,000. Mondays don't work. She'd rather get real playing time than sit on the top team.";
 
-export default function MatchForm({ athletes, defaultTown }: { athletes: { id: string; name: string; town: string | null }[]; defaultTown: string }) {
-  const [athleteId, setAthleteId] = useState(athletes[0]?.id ?? "");
-  const [town, setTown] = useState(athletes[0]?.town || defaultTown);
-  const [description, setDescription] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [requested, setRequested] = useState<Record<string, "sending" | "done">>({});
-  const [result, setResult] = useState<{ matches?: MatchResult[]; advice?: string | null; note?: string; error?: string; town?: string } | null>(null);
+type Result = { matches?: MatchResult[]; advice?: string | null; note?: string; error?: string; town?: string };
+type Req = { athleteId?: string | null; description?: string; town?: string };
+const JOB = "match";
+// What you've typed, kept while you visit other tabs (like an unsent caption on Instagram).
+const draft: Req = {};
 
-  async function run(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setResult(null);
-    const res = await fetch("/api/match", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ athleteId: athleteId || undefined, description, town }),
+export default function MatchForm({ athletes, defaultTown }: { athletes: { id: string; name: string; town: string | null }[]; defaultTown: string }) {
+  // The search runs in the background: switch tabs mid-search and it keeps going; come back to it
+  // (or reopen the app later) and you see it still working, or the results, with your words filled in.
+  const job = useJob<Result>(JOB);
+  const startReq = getJob<Result>(JOB)?.request as Req | undefined;
+  const [athleteId, setAthleteIdRaw] = useState(draft.athleteId ?? startReq?.athleteId ?? athletes[0]?.id ?? "");
+  const [town, setTownRaw] = useState(draft.town ?? (startReq?.town || athletes[0]?.town || defaultTown));
+  const [description, setDescriptionRaw] = useState(draft.description ?? startReq?.description ?? "");
+  const setAthleteId = (v: string) => { draft.athleteId = v; setAthleteIdRaw(v); };
+  const setTown = (v: string | ((t: string) => string)) => setTownRaw((t) => (draft.town = typeof v === "function" ? v(t) : v));
+  const setDescription = (v: string | ((d: string) => string)) => setDescriptionRaw((d) => (draft.description = typeof v === "function" ? v(d) : v));
+  const [requested, setRequested] = useState<Record<string, "sending" | "done">>({});
+  const busy = job?.status === "running";
+  const result = job && job.status !== "running" ? job.result ?? null : null;
+
+  // After a refresh or reopening the app: pick up your last search from the server.
+  useEffect(() => {
+    resumeJob<Result>(JOB, "/api/match").then((found) => {
+      const r = getJob<Result>(JOB)?.request as Req | undefined;
+      if (found === "found" && r) {
+        if (r.description) setDescription((d) => d || r.description!);
+        if (r.town) setTown((t) => (t === (athletes[0]?.town || defaultTown) ? r.town! : t));
+        if (r.athleteId && athletes.some((a) => a.id === r.athleteId)) setAthleteId(r.athleteId);
+      }
     });
-    setResult(await res.json().catch(() => ({ error: "Something went wrong. Try again." })));
-    setBusy(false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function run(e: React.FormEvent) {
+    e.preventDefault();
+    const req = { athleteId: athleteId || null, description, town };
+    runJob<Result>(
+      JOB,
+      req,
+      () =>
+        fetch("/api/match", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...req, athleteId: athleteId || undefined }),
+        }).then((res) => res.json().catch(() => ({ error: "Something went wrong. Try again." }))),
+      (r) => !!r.error,
+    );
   }
 
   async function requestClub(m: MatchResult) {
@@ -66,7 +95,7 @@ export default function MatchForm({ athletes, defaultTown }: { athletes: { id: s
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn px-6" disabled={busy || !town.trim()}>{busy ? "Searching clubs near you…" : "Find the best fits"}</button>
-          <span className="text-xs text-ink-soft">{busy ? "This takes about 20–40 seconds." : "Suggestions can be wrong. Always confirm with the club."}</span>
+          <span className="text-xs text-ink-soft">{busy ? "This takes about 20–40 seconds. You can leave this tab; it keeps searching." : "Suggestions can be wrong. Always confirm with the club."}</span>
         </div>
       </form>
 

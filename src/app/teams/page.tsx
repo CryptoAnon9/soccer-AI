@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Sparkles, Plus } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import FixtureRow, { type FixtureOpening } from "@/components/FixtureRow";
+import WebFinds from "@/components/WebFinds";
 import { ageGroup, GENDERS, LEVELS, LEVEL_LABEL, OPENING_KIND_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Co
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { supabase, profile } = await getSessionProfile();
+  const { supabase, user, profile } = await getSessionProfile();
 
   let q = supabase
     .from("openings")
@@ -28,6 +29,8 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   const openings = (data ?? []) as unknown as FixtureOpening[];
   const thisYear = new Date().getFullYear();
   const filtered = Object.values(sp).some(Boolean);
+  // The web search uses the town you typed, or your profile's town.
+  const webTown = (sp.town || profile?.town || "").trim();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -83,8 +86,8 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         <span className="text-[15px]"><strong>Not sure what fits?</strong> Describe your player and what matters to you. AI Match ranks these spots with reasons.</span>
       </Link>
 
-      <section aria-label="Open spots">
-        <p className="mb-2 text-sm font-semibold text-ink-soft">{openings.length} open {openings.length === 1 ? "spot" : "spots"}</p>
+      <section aria-label="Open spots on the app">
+        <p className="mb-2 text-sm font-semibold text-ink-soft">{openings.length} open {openings.length === 1 ? "spot" : "spots"} on Pitchside</p>
         {openings.length ? (
           <div className="panel overflow-hidden">{openings.map((o) => <FixtureRow key={o.id} o={o} />)}</div>
         ) : (
@@ -94,6 +97,13 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
           </div>
         )}
       </section>
+
+      {/* Tryouts, guest play and open spots posted elsewhere online. Starts on its own once you've searched. */}
+      <WebFinds
+        params={{ kind: sp.kind ?? "", birth_year: sp.birth_year ?? "", gender: sp.gender ?? "", level: sp.level ?? "", town: webTown }}
+        signedIn={!!user}
+        autoStart={filtered}
+      />
     </div>
   );
 }

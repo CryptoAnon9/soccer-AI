@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { clientForRequest, serviceClient } from "@/lib/supabase/server";
+import { finishRun, latestRun, normalizeUrl, runsToday, startRun } from "@/lib/aiRuns";
 import { ageGroup, LEVEL_LABEL } from "@/lib/constants";
 
 export const runtime = "nodejs";
@@ -49,9 +50,7 @@ export async function POST(req: Request) {
 
   // ---- daily cap (web search costs money) ----
   const admin = serviceClient();
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count } = await admin.from("match_runs").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
-  if ((count ?? 0) >= DAILY_RUNS) {
+  if ((await runsToday(admin, user.id)) >= DAILY_RUNS) {
     return NextResponse.json({ error: `You've used AI Match ${DAILY_RUNS} times today. Try again tomorrow.` }, { status: 429 });
   }
 
@@ -113,6 +112,8 @@ export async function POST(req: Request) {
       }
     : null;
 
+  // Saved as 'running' now, so leaving the tab (or closing the app) doesn't lose it.
+  const runId = await startRun(admin, user.id, "match", { athleteId: body.athleteId ?? null, description, town });
   const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() });
   let msg: Anthropic.Message;
   try {
@@ -150,7 +151,9 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     console.error("match error", e);
-    return NextResponse.json({ error: explain(e) }, { status: 502 });
+    const out = { error: explain(e) };
+    await finishRun(admin, runId, user.id, out, 0, true);
+    return NextResponse.json(out, { status: 502 });
   }
 
   // URLs that genuinely came back from search (guards against made-up links)
@@ -162,7 +165,6 @@ export async function POST(req: Request) {
       for (const r of block.content) seen.set(normalize(r.url), r.title);
     }
   }
-  await admin.from("match_runs").insert({ user_id: user.id, web_searches: searches });
 
   // only the text written after the last search is the answer
   const lastSearch = msg.content.map((b) => b.type).lastIndexOf("web_search_tool_result");
@@ -172,7 +174,9 @@ export async function POST(req: Request) {
   try {
     parsed = JSON.parse(json);
   } catch {
-    return NextResponse.json({ error: "AI Match returned something unreadable. Try again." }, { status: 502 });
+    const out = { error: "AI Match returned something unreadable. Try again." };
+    await finishRun(admin, runId, user.id, out, searches, true);
+    return NextResponse.json(out, { status: 502 });
   }
 
   const byOpening = new Map(candidates.map((c) => [c.opening_id, c]));
@@ -191,12 +195,26 @@ export async function POST(req: Request) {
   }
   results.sort((a, b) => b.score - a.score);
 
-  return NextResponse.json({
+  const out = {
     matches: results,
     advice: parsed.advice ?? null,
     town,
     note: results.length === 0 ? "We couldn't find good matches nearby. Try adding more detail, like how far you'll drive." : undefined,
-  });
+  };
+  await finishRun(admin, runId, user.id, out, searches);
+  return NextResponse.json(out);
+}
+
+/**
+ * GET: your latest AI Match from the last day, so the page can pick up where you left off.
+ * { status: "running" | "done" | "error" | "none", request?, result? }
+ */
+export async function GET(req: Request) {
+  const { user } = await clientForRequest(req);
+  if (!user) return NextResponse.json({ status: "none" });
+  const run = await latestRun(serviceClient(), user.id, "match");
+  if (!run) return NextResponse.json({ status: "none" });
+  return NextResponse.json({ status: run.status, request: run.request, result: run.result, started: run.created_at });
 }
 
 /** Turns Anthropic API errors into a message the site owner can act on. */
@@ -221,11 +239,4 @@ function explain(e: unknown): string {
   return `AI Match couldn't finish (${err.status ?? "error"}: ${detail || "unknown"}). Try again in a minute.`;
 }
 
-function normalize(u: string) {
-  try {
-    const x = new URL(u);
-    return (x.hostname.replace(/^www\./, "") + x.pathname.replace(/\/$/, "")).toLowerCase();
-  } catch {
-    return u.toLowerCase();
-  }
-}
+const normalize = normalizeUrl;

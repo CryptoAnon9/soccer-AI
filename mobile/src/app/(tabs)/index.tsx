@@ -1,4 +1,4 @@
-import { useFocusEffect, router } from "expo-router";
+import { useFocusEffect, useNavigation, router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, FlatList, PanResponder, RefreshControl, Text, View, useWindowDimensions, type ListViewToken } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -101,6 +101,21 @@ export default function Feed() {
     onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(),
   }), [mode, session, slide, switchMode, width]);
 
+  // Tap Clips while you're on it: jump back to the first clip; tap again at the top to refresh.
+  const list = useRef<FlatList<Clip>>(null);
+  const navigation = useNavigation();
+  const activeRef = useRef(active);
+  useEffect(() => { activeRef.current = active; }, [active]);
+  useEffect(() => {
+    const off = (navigation as unknown as { addListener: (e: "tabPress", f: () => void) => () => void }).addListener("tabPress", () => {
+      if (!navigation.isFocused()) return;
+      Haptics.selectionAsync().catch(() => {});
+      if (activeRef.current > 0) list.current?.scrollToOffset({ offset: 0, animated: true });
+      else load();
+    });
+    return off;
+  }, [navigation, load]);
+
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     if (viewableItems[0]?.index != null) setActive(viewableItems[0].index);
   }, []);
@@ -118,6 +133,7 @@ export default function Feed() {
         </View>
       ) : height > 0 ? (
         <FlatList
+          ref={list}
           data={clips}
           keyExtractor={(c) => c.id}
           renderItem={({ item, index }) => (

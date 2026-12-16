@@ -34,3 +34,14 @@ export function friendlyError(e: { message?: string; code?: string } | null | un
   if (e.code === "P0001" && e.message) return e.message; // content filter message
   return fallback;
 }
+
+/** GET from the website's API, signed in as the current user. */
+export async function apiGet<T>(path: string): Promise<T | null> {
+  const { data } = await supabase.auth.getSession();
+  try {
+    const res = await fetch(`${API_URL}${path}`, { headers: { authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}

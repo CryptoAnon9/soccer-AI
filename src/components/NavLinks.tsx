@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Bell, Bookmark, Clapperboard, MessageCircle, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
 
 type Item = { href: string; label: string; icon: typeof Search; match: (p: string) => boolean; badge?: number };
@@ -63,6 +63,16 @@ export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
   const dark = path === "/";
   const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/challenges", "/shortlist", "/messages"].includes(i.href));
   const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+  // Each tab keeps its own place (Instagram-style): leaving Teams on a filtered list or a team
+  // page and coming back returns you there. Saved the moment you switch away.
+  const [lastUrl, setLastUrl] = useState<Record<string, string>>({});
+  const current = items.find((it) => it.match(path));
+  const hrefFor = (href: string) => (current?.href === href ? href : lastUrl[href] ?? href);
+  const leaving = () => {
+    if (!current || current.href === "/" || current.href === "/upload") return;
+    const here = window.location.pathname + window.location.search;
+    setLastUrl((m) => ({ ...m, [current.href]: here }));
+  };
 
   // Swipe left or right along the bar to move to the next or previous tab (skipping the center Post button).
   function onTouchEnd(e: React.TouchEvent) {
@@ -79,7 +89,7 @@ export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
     i += step;
     if (i === 2) i += step;
     const next = items[i];
-    if (next) router.push(next.href);
+    if (next) { leaving(); router.push(hrefFor(next.href)); }
   }
 
   return (
@@ -95,7 +105,16 @@ export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
           const center = i === 2;
           const tone = active ? (dark ? "text-white" : "text-kit") : dark ? "text-white/55" : "text-ink-soft";
           return (
-            <Link key={label} href={href} aria-label={label.replace("Find a team", "Teams").replace("Post a clip", "Post")} aria-current={active ? "page" : undefined}
+            <Link key={label} href={hrefFor(href)} aria-label={label.replace("Find a team", "Teams").replace("Post a clip", "Post")} aria-current={active ? "page" : undefined}
+              onClick={(e) => {
+                if (!active) return leaving();
+                // Tapping the tab you're on: from inside it (a team page, say) back to its main page;
+                // on its main page, back to the top (the clip feed also refreshes on a second tap).
+                if (center || path !== href) return;
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                window.dispatchEvent(new CustomEvent("tab-reselect", { detail: href }));
+              }}
               className="flex flex-col items-center justify-center gap-1 transition-transform duration-100 active:scale-90">
               {center ? (
                 <span className={`grid h-9 w-12 place-items-center rounded-xl ${dark ? "bg-white text-ink" : "bg-kit text-white"}`}>
