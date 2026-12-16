@@ -23,6 +23,41 @@ function fetchFeed(tab: Tab, before?: string): Promise<Clip[]> {
 const pageOf = (box: HTMLElement) => Math.round(box.scrollTop / box.clientHeight);
 
 /**
+ * Our own glide to a clip: quick start, soft landing, about a quarter second. The browser's
+ * smooth scroll is slow to start on iPhones, which made swipes feel sticky. The browser's own
+ * momentum and snapping are off during the glide so they can't fight it or skip clips.
+ */
+const glides = new WeakMap<HTMLElement, number>();
+function stopGlide(b: HTMLElement) {
+  const id = glides.get(b);
+  if (id !== undefined) cancelAnimationFrame(id);
+  glides.delete(b);
+  b.style.overflowY = "";
+  b.style.scrollSnapType = "";
+}
+function glideTo(b: HTMLElement, top: number) {
+  stopGlide(b);
+  const from = b.scrollTop;
+  const to = Math.max(0, Math.min(top, b.scrollHeight - b.clientHeight));
+  const dist = to - from;
+  if (Math.abs(dist) < 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    b.scrollTop = to;
+    return;
+  }
+  const dur = Math.min(300, 150 + (160 * Math.abs(dist)) / b.clientHeight);
+  b.style.overflowY = "hidden";
+  b.style.scrollSnapType = "none";
+  const t0 = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / dur);
+    b.scrollTop = from + dist * (1 - Math.pow(1 - t, 3)); // ease-out
+    if (t < 1) glides.set(b, requestAnimationFrame(step));
+    else stopGlide(b);
+  };
+  glides.set(b, requestAnimationFrame(step));
+}
+
+/**
  * The highlights feed, like TikTok:
  * - one clip per screen; each swipe, wheel gesture or arrow key moves exactly one clip;
  * - Latest and Following sit side by side and both stay loaded, so swiping sideways
@@ -88,17 +123,11 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
     let startPage = 0;
     let axis: "x" | "y" | null = null;
     let dx = 0;
-    let settle: number | undefined;
     const box = () => boxes[tabRef.current].current;
-    const release = (b: HTMLElement) => {
-      b.style.overflowY = "";
-      b.style.scrollSnapType = "";
-      settle = undefined;
-    };
     const onStart = (e: TouchEvent) => {
       const b = box();
       if (!b) return;
-      if (settle) { window.clearTimeout(settle); release(b); }
+      stopGlide(b); // a new swipe mid-glide takes over right away
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       startT = performance.now();
@@ -137,11 +166,7 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
       const far = Math.abs(dy) > h * 0.18;
       const lastPage = Math.ceil((b.scrollHeight - h) / h);
       const target = Math.min(lastPage, Math.max(0, startPage + (fast || far ? Math.sign(dy) : 0)));
-      b.style.overflowY = "hidden"; // stops the browser's own glide, so a hard flick never skips clips
-      b.style.scrollSnapType = "none";
-      b.scrollTo({ top: target * h, behavior: "smooth" });
-      b.addEventListener("scrollend", () => { window.clearTimeout(settle); release(b); }, { once: true });
-      settle = window.setTimeout(() => release(b), 700);
+      glideTo(b, target * h);
     };
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchmove", onMove, { passive: true });
@@ -152,7 +177,6 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
       el.removeEventListener("touchmove", onMove);
       el.removeEventListener("touchend", onEnd);
       el.removeEventListener("touchcancel", onEnd);
-      window.clearTimeout(settle);
     };
   }, [canSwitch, tabs.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -172,7 +196,7 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
       const dir = ["ArrowDown", "PageDown", "j"].includes(e.key) ? 1 : ["ArrowUp", "PageUp", "k"].includes(e.key) ? -1 : 0;
       if (!dir) return;
       e.preventDefault();
-      b.scrollTo({ top: (pageOf(b) + dir) * b.clientHeight, behavior: "smooth" });
+      glideTo(b, (pageOf(b) + dir) * b.clientHeight);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -271,8 +295,8 @@ function FeedColumn({ tab, box, initial, me, active, load, onSwitch }: {
       if (Math.abs(acc) < 20) return;
       const page = pageOf(b) + Math.sign(acc);
       acc = 0;
-      b.scrollTo({ top: page * b.clientHeight, behavior: "smooth" });
-      lockUntil = now + 600;
+      glideTo(b, page * b.clientHeight);
+      lockUntil = now + 450;
     };
     b.addEventListener("wheel", onWheel, { passive: false });
     return () => { b.removeEventListener("wheel", onWheel); window.clearTimeout(reset); };

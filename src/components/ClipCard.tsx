@@ -318,7 +318,7 @@ export default function ClipCard({ clip, me, variant = "card" }: { clip: Clip; m
           <div ref={stageRef} className="relative h-full w-full overflow-hidden bg-black md:aspect-[9/16] md:w-auto md:max-w-full md:rounded-2xl">
             {urls.video ? (
               <button type="button" onClick={tapVideo} aria-label={paused ? "Play video. Double-tap to like" : "Pause video. Double-tap to like"} className="absolute inset-0 block cursor-pointer touch-manipulation select-none">
-                <ClipPlayer src={urls.video} poster={urls.poster} preload={near ? "auto" : "metadata"} onError={refreshUrls} edits={clip.edits} active={onScreen && !paused && (feedCtx?.active ?? true)} muted={muted} className="h-full w-full" />
+                <ClipPlayer src={urls.video} poster={urls.poster} preload={near ? "auto" : "metadata"} warm={near && !onScreen && (feedCtx?.active ?? true)} onError={refreshUrls} edits={clip.edits} active={onScreen && !paused && (feedCtx?.active ?? true)} muted={muted} className="h-full w-full" />
               </button>
             ) : (
               <div className="grid h-full place-items-center text-sm text-white/60">This video couldn&apos;t load. Refresh to try again.</div>

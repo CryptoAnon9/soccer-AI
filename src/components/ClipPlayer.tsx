@@ -26,7 +26,7 @@ export function LookLayers({ edits, labelBottomOffset = 18 }: { edits: ClipEdits
 }
 
 /** <video> that honors trim (loops the chosen segment), slow-mo and the look. */
-export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false, active, poster, preload = "metadata", onError }: {
+export default function ClipPlayer({ src, edits, className = "", controls = true, autoPlay = false, muted = false, active, warm = false, poster, preload = "metadata", onError }: {
   src: string; edits: ClipEdits; className?: string; controls?: boolean; autoPlay?: boolean; muted?: boolean;
   /** Still frame shown before the video loads. */
   poster?: string | null;
@@ -35,6 +35,8 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
   onError?: () => void;
   /** Feed mode: when set, the parent decides play/pause (no native controls, loops). */
   active?: boolean;
+  /** Feed mode: this clip is next, so start downloading it now (iPhones ignore preload). */
+  warm?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   // In the feed, upright videos fill the screen like TikTok; sideways ones stay letterboxed.
@@ -73,12 +75,38 @@ export default function ClipPlayer({ src, edits, className = "", controls = true
     };
   }, [edits.trimStart, edits.trimEnd, edits.speed, autoPlay]);
 
+  const activeRef = useRef(active);
   useEffect(() => {
+    activeRef.current = active;
     const v = ref.current;
     if (!v || active === undefined) return;
-    if (active) v.play().catch(() => {});
-    else v.pause();
-  }, [active]);
+    if (active) {
+      v.muted = muted; // undo the silent warm-up below
+      v.play().catch(() => {});
+    } else v.pause();
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const v = ref.current;
+    if (v && active) v.muted = muted;
+  }, [muted, active]);
+
+  // iPhones only download a video once it plays, so the next clip starts late. Play it silently
+  // for a moment while it's still off screen, then pause: by the time you swipe, it's buffered.
+  const warmed = useRef(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !warm || active || warmed.current) return;
+    warmed.current = true;
+    if (v.readyState >= 3) return; // already has enough
+    v.muted = true;
+    v.play()
+      .then(() => {
+        if (activeRef.current) return;
+        v.pause();
+        v.currentTime = edits.trimStart ?? 0;
+      })
+      .catch(() => {});
+  }, [warm, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const feed = active !== undefined;
 
