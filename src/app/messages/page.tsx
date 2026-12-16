@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { messagingMissing, type ConversationRow } from "@/lib/messages";
-import InboxList from "@/components/InboxList";
+import InboxTabs from "@/components/InboxTabs";
 import LiveRefresh from "@/components/LiveRefresh";
 
 export const dynamic = "force-dynamic";
@@ -36,30 +35,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const rows = (data ?? []) as ConversationRow[];
   const chats = rows.filter((r) => r.status === "accepted");
   const requests = rows.filter((r) => r.status === "request");
-  const shown = tab === "requests" ? requests : chats;
 
   return (
     <div className="mx-auto max-w-2xl">
       <LiveRefresh channel="inbox" />
       <h1 className="display-lg">Messages</h1>
-      <nav aria-label="Inbox" className="mt-4 flex gap-6 border-b border-line text-[15px] font-bold">
-        {[
-          { key: "messages", href: "/messages", label: "Chats", n: chats.filter((c) => c.unread).length },
-          { key: "requests", href: "/messages?tab=requests", label: "Requests", n: requests.length },
-        ].map((t) => (
-          <Link key={t.key} href={t.href} aria-current={tab === t.key ? "page" : undefined}
-            className={`-mb-px flex items-center gap-2 border-b-2 pb-2.5 ${tab === t.key ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
-            {t.label}
-            {t.n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] text-white">{t.n}</span>}
-          </Link>
-        ))}
-      </nav>
-
-      {tab === "requests" && requests.length > 0 && (
-        <p className="mt-4 text-sm text-ink-soft">People you haven&apos;t talked to yet. They won&apos;t know you&apos;ve seen their message unless you reply.</p>
-      )}
-
-      <InboxList rows={shown} me={user.id} tab={tab} isCoach={profile?.role === "coach"} />
+      <InboxTabs chats={chats} requests={requests} me={user.id} isCoach={profile?.role === "coach"} initial={tab} />
     </div>
   );
 }
