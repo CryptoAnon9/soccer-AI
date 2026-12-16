@@ -30,6 +30,7 @@ export default function AthleteScreen() {
   const [mySkills, setMySkills] = useState<string[]>([]);
   const [shortlisted, setShortlisted] = useState(false);
   const [ownerRole, setOwnerRole] = useState<string | null>(null);
+  const [teenParent, setTeenParent] = useState<string | null>(null);
   const clipHeight = Math.round(Dimensions.get("window").height * 0.7);
 
   const load = useCallback(async () => {
@@ -59,8 +60,12 @@ export default function AthleteScreen() {
     if (profile?.role === "coach") {
       const { data: o } = await supabase.from("profiles").select("role").eq("id", data.owner_id).maybeSingle();
       setOwnerRole(o?.role ?? null);
+      if (o?.role === "player" && (profile.coach_verified || profile.college_verified)) {
+        const { data: tp } = await supabase.rpc("card_parent", { athlete: id }); // migration 0013
+        setTeenParent((tp as string | null) ?? null);
+      }
     }
-  }, [id, me, profile?.role]);
+  }, [id, me, profile?.role, profile?.coach_verified, profile?.college_verified]);
   useFocusEffect(useCallback(() => { load(); return () => setPlaying(null); }, [load]));
 
   if (a === undefined) return <Screen><Muted>Loading…</Muted></Screen>;
@@ -120,6 +125,10 @@ export default function AthleteScreen() {
           {profile?.role === "coach" && ownerRole === "player" && profile.college_verified && (
             <Button title="Message player" icon={MessageCircle} variant="ghost" style={{ flex: 1 }}
               onPress={() => router.push(`/messages/new?to=${a.owner_id}&athlete=${a.id}`)} />
+          )}
+          {profile?.role === "coach" && ownerRole === "player" && teenParent && (
+            <Button title="Message parent" icon={MessageCircle} variant="ghost" style={{ flex: 1 }}
+              onPress={() => router.push(`/messages/new?to=${teenParent}&athlete=${a.id}`)} />
           )}
           {profile?.role === "coach" && ownerRole === "parent" && (
             <Button

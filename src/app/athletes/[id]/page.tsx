@@ -36,6 +36,10 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     isCoach && user ? supabase.from("shortlists").select("athlete_id").eq("coach_id", user.id).eq("athlete_id", id).maybeSingle() : Promise.resolve({ data: null }),
     isCoach && !isOwner ? supabase.from("profiles").select("role").eq("id", a.owner_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  // A teen-run card: verified coaches can reach the teen's linked parent (migration 0013).
+  const { data: teenParent } = owner?.role === "player" && (profile?.coach_verified || profile?.college_verified)
+    ? await supabase.rpc("card_parent", { athlete: id })
+    : { data: null };
   // group endorsements by skill
   const bySkill = new Map<string, string[]>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -81,8 +85,15 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   <p className="text-center text-xs text-ink-soft">Their parent is included in the chat.</p>
                 </>
               )}
-              {owner?.role === "player" && !profile?.college_verified && (
-                <p className="text-center text-xs text-ink-soft">This player runs their own profile. Only verified college coaches can message players, with a parent included.</p>
+              {owner?.role === "player" && teenParent && (
+                <Link href={`/messages/new?to=${teenParent}&athlete=${id}`} className={profile?.college_verified ? "btn-ghost w-full" : "btn w-full"}><MessageCircle size={17} /> Message parent</Link>
+              )}
+              {owner?.role === "player" && !teenParent && !profile?.college_verified && (
+                <p className="text-center text-xs text-ink-soft">
+                  {profile?.coach_verified
+                    ? "This player runs their own profile and hasn't linked a parent yet, so there's no one to message. Coaches reach teens through a parent."
+                    : "Verified coaches can message this player's parent once they've linked one."}
+                </p>
               )}
               <ShortlistButton athleteId={id} saved={!!saved} />
               {profile?.coach_verified && <EndorsePanel athleteId={id} mine={myEndorsements} />}
