@@ -103,17 +103,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                 </Link>
               )}
             </div>
-            {clips.length === 0 ? (
-              <div className="grid h-full place-items-center px-6 text-center text-white">
-                <div className="max-w-[460px]">
-                  <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
-                  <p className="mt-2 text-white/65">{following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}</p>
-                  {following ? <Link href="/search" className="btn mt-5 bg-white text-ink hover:bg-white/85">Find players</Link> : <Link href={user ? "/upload" : "/login?mode=signup"} className="btn mt-5 bg-white text-ink hover:bg-white/85">Post a clip</Link>}
-                </div>
-              </div>
-            ) : (
-              <FeedList initial={clips} me={user?.id ?? null} following={following} />
-            )}
+            <FeedList initial={clips} me={user?.id ?? null} following={following} />
           </section>
         </div>
 

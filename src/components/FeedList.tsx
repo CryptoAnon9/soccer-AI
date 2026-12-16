@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import ClipCard from "@/components/ClipCard";
 import { FeedRoot } from "@/components/feedRoot";
@@ -231,6 +232,23 @@ export default function FeedList({ initial, me, following }: { initial: Clip[]; 
         ref={scroller}
         className="h-full touch-pan-y snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        {clips.length === 0 && (
+          // Lives inside the swipeable feed so you can still swipe between tabs from here.
+          <div className="grid h-full snap-start place-items-center px-6 text-center text-white">
+            <div className="max-w-[460px]">
+              <p className="display-sm">{following ? "Nothing from players you follow yet" : "No highlights yet"}</p>
+              <p className="mt-2 text-white/65">
+                {following ? "Follow players from their profile and their new clips show up here." : "Post the first clip and it shows up here for everyone."}
+              </p>
+              {following ? (
+                <Link href="/search" className="btn mt-5 bg-white text-ink hover:bg-white/85">Find players</Link>
+              ) : (
+                <Link href={me ? "/upload" : "/login?mode=signup"} className="btn mt-5 bg-white text-ink hover:bg-white/85">Post a clip</Link>
+              )}
+              {following && <p className="mt-6 text-sm text-white/55">Swipe right for Latest</p>}
+            </div>
+          </div>
+        )}
         {clips.map((c) => <ClipCard key={c.id} clip={c} me={me} variant="feed" />)}
         {!done && (
           <div ref={sentinel} className="flex h-24 snap-end items-center justify-center" aria-live="polite">
