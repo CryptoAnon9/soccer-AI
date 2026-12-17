@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Bell, Bookmark, Clapperboard, MessageCircle, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
+import { Bell, Bookmark, Clapperboard, GraduationCap, MessageCircle, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
 
 type Item = { href: string; label: string; icon: typeof Search; match: (p: string) => boolean; badge?: number };
 
@@ -13,6 +13,7 @@ export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, 
     { href: "/search", label: "Search", icon: Search, match: (p) => p.startsWith("/search") },
     { href: "/teams", label: "Find a team", icon: Users, match: (p) => p.startsWith("/teams") && p !== "/teams/new" },
     { href: "/clubs", label: "Clubs", icon: Shield, match: (p) => p.startsWith("/clubs") },
+    { href: "/colleges", label: "College programs", icon: GraduationCap, match: (p) => p.startsWith("/colleges") },
     {
       href: !signedIn ? "/login" : isCoach ? "/teams/new" : "/upload",
       label: isCoach ? "Add team" : "Post a clip",
@@ -61,7 +62,7 @@ export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
   const router = useRouter();
   // The clip feed is the one dark screen; the tab bar goes dark with it.
   const dark = path === "/";
-  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/challenges", "/shortlist", "/messages"].includes(i.href));
+  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/colleges", "/challenges", "/shortlist", "/messages"].includes(i.href));
   const touch = useRef<{ x: number; y: number; t: number } | null>(null);
   // Each tab keeps its own place (Instagram-style): leaving Teams on a filtered list or a team
   // page and coming back returns you there. Saved the moment you switch away.

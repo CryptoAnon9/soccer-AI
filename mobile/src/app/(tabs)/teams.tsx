@@ -47,6 +47,9 @@ export default function Teams() {
     <Screen>
       <Title>Find a team</Title>
       <Muted>Open roster spots, tryouts and guest-player calls from local clubs.</Muted>
+      <Press onPress={() => router.push("/colleges")} style={{ alignSelf: "flex-start", paddingVertical: 2 }}>
+        <Text style={[s.semi, { textDecorationLine: "underline" }]}>See college programs</Text>
+      </Press>
 
       <Choice label="Looking for" value={kind} onChange={(k) => { setKind(k); if (town.trim()) setSearched(town.trim()); }}
         options={[{ value: "", label: "Anything" }, { value: "tryout", label: "Tryouts" }, { value: "guest", label: "Guest play" }, { value: "roster", label: "Roster spots" }]} />

@@ -37,7 +37,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display-lg">Find a team</h1>
-          <p className="mt-1 text-ink-soft">Open roster spots, tryouts and guest-player calls from local clubs.</p>
+          <p className="mt-1 text-ink-soft">Open roster spots, tryouts and guest-player calls from local clubs. Looking at college? <Link href="/colleges" className="font-semibold text-ink underline underline-offset-4">See college programs</Link>.</p>
         </div>
         {profile?.role === "coach" && <Link href="/teams/new" className="btn"><Plus size={18} /> Add team</Link>}
       </div>
