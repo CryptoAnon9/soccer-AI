@@ -8,6 +8,7 @@ import { useFonts } from "expo-font";
 import { BigShouldersDisplay_800ExtraBold, BigShouldersDisplay_900Black } from "@expo-google-fonts/big-shoulders-display";
 import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { Sentry } from "@/lib/sentry";
 import { registerForPush } from "@/lib/push";
 import { colors, fonts } from "@/lib/constants";
 
@@ -94,7 +95,7 @@ function Gate() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded] = useFonts({
     BigShouldersDisplay_800ExtraBold, BigShouldersDisplay_900Black,
     Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold,
@@ -109,3 +110,6 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+// Reports crashes to Sentry once it is set up (see lib/sentry.ts).
+export default Sentry.wrap(RootLayout);

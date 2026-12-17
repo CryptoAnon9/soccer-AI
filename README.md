@@ -42,6 +42,14 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 Deploy: push to GitHub, import the repo in Vercel, and add the same env vars.
 
+## Error tracking (Sentry)
+
+Off until you add a key. Create a free project at sentry.io (platform: Next.js), copy its DSN, then:
+- **Website:** in Vercel → Settings → Environment Variables add `NEXT_PUBLIC_SENTRY_DSN` and redeploy.
+- **App:** add `EXPO_PUBLIC_SENTRY_DSN` (same DSN is fine, or a separate React Native project) to the EAS build env.
+
+Privacy: crash reports only. No session replay; no IPs, names, emails, cookies or request bodies are sent.
+
 ## Social features (v0.5)
 - **Activity inbox** (`/activity`): likes, comments, follows, interest, invites, endorsements, RSVPs and club announcements, written by database triggers; unread badge
 - **Quiet hours**: no push notifications to player (13–17) accounts midnight–6am New York time (NY SAFE for Kids Act); the inbox still records them
