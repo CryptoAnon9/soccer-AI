@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Avatar from "@/components/Avatar";
+import ClipShareCard from "@/components/ClipShareCard";
+import { clipLink } from "@/lib/clipLinks";
 import { Button, Muted, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts } from "@/lib/constants";
@@ -172,22 +174,28 @@ export default function Chat() {
             const prev = msgs[i - 1], next = msgs[i + 1];
             const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
             const firstOfGroup = !prev || prev.sender_id !== m.sender_id || newDay;
+            const clip = clipLink(m.body);
+            const report = () => !mine && m.id > 0 && Alert.alert("Message", undefined, [
+              { text: "Report this message", style: "destructive", onPress: () => reportContent({ messageId: m.id }, me) },
+              { text: "Cancel", style: "cancel" },
+            ]);
             const lastOfGroup = !next || next.sender_id !== m.sender_id || new Date(next.created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60e3;
             return (
               <View>
                 {newDay && <Muted style={{ textAlign: "center", fontSize: 12, fontFamily: fonts.semi, marginVertical: 10 }}>{dayLabel(m.created_at)}</Muted>}
                 {group && !mine && firstOfGroup && nameOf(m.sender_id) ? <Muted style={{ fontSize: 12, fontFamily: fonts.semi, marginLeft: 12, marginBottom: 3 }}>{nameOf(m.sender_id)}</Muted> : null}
+                {/* A shared clip shows as a card (tap to watch); any note sent with it shows as a bubble below. */}
+                {clip ? <ClipShareCard id={clip.id} mine={mine} onLongPress={report} /> : null}
+                {!clip || clip.rest || m.athlete_id || m.team_id ? (
                 <Press
-                  onLongPress={() => !mine && m.id > 0 && Alert.alert("Message", undefined, [
-                    { text: "Report this message", style: "destructive", onPress: () => reportContent({ messageId: m.id }, me) },
-                    { text: "Cancel", style: "cancel" },
-                  ])}
+                  onLongPress={report}
                   onPress={() => m.failed && send(m)}
-                  style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "80%", backgroundColor: mine ? colors.ink : colors.field, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, opacity: m.pending ? 0.6 : 1 }}
+                  style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "80%", backgroundColor: mine ? colors.ink : colors.field, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, opacity: m.pending ? 0.6 : 1, marginTop: clip ? 4 : 0 }}
                 >
                   <Card m={m} mine={mine} />
-                  <Text style={{ color: mine ? "#fff" : colors.ink, fontFamily: fonts.body, fontSize: 16, lineHeight: 22 }}>{m.body}</Text>
+                  <Text style={{ color: mine ? "#fff" : colors.ink, fontFamily: fonts.body, fontSize: 16, lineHeight: 22 }}>{clip ? clip.rest : m.body}</Text>
                 </Press>
+                ) : null}
                 {m.failed ? (
                   <Text style={{ alignSelf: "flex-end", color: colors.red, fontFamily: fonts.semi, fontSize: 12, marginTop: 2 }}>Not sent. Tap to retry.</Text>
                 ) : lastOfGroup ? (

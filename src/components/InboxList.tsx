@@ -2,6 +2,14 @@ import Link from "next/link";
 import { BadgeCheck, MessageCircle } from "lucide-react";
 import { shortTime, type ConversationRow } from "@/lib/messages";
 import Avatar from "@/components/Avatar";
+import { clipLink } from "@/lib/clipLinks";
+
+/** Inbox preview: a shared clip reads "Sent a clip" (plus any note) instead of a long link. */
+const previewText = (b: string | null) => {
+  if (!b) return "";
+  const c = clipLink(b);
+  return c ? (c.rest ? `Sent a clip: ${c.rest}` : "Sent a clip") : b;
+};
 
 /** The list of chats (or requests) in the inbox. */
 export default function InboxList({ rows: shown, me, tab, isCoach, role }: { rows: ConversationRow[]; me: string; tab: "messages" | "requests"; isCoach: boolean; role?: string }) {
@@ -43,7 +51,7 @@ export default function InboxList({ rows: shown, me, tab, isCoach, role }: { row
                     <p className="truncate text-xs text-ink-soft">{c.other_role === "coach" && profile.role === "parent" ? `About ${c.third_name}` : `${c.third_name} included`}</p>
                   )}
                   <p className={`truncate text-sm ${c.unread ? "font-semibold text-ink" : "text-ink-soft"}`}>
-                    {c.last_sender === user.id ? "You: " : ""}{c.last_body ?? ""}
+                    {c.last_sender === user.id ? "You: " : ""}{previewText(c.last_body)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">

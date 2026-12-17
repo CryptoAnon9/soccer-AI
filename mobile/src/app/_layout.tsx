@@ -64,6 +64,11 @@ function Gate() {
       <Stack.Screen name="onboarding" options={{ title: "Set up your account", headerBackVisible: false, gestureEnabled: false }} />
       {/* A real bottom sheet: covers ~3/4 of the screen over the clip, swipe down to close
           (iPhone and Android), grows to full height when you scroll the comments up. */}
+      <Stack.Screen name="clip/[id]" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="share-clip/[postId]"
+        options={{ title: "Share", presentation: "formSheet", headerShown: false, sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, sheetCornerRadius: 22 }}
+      />
       <Stack.Screen
         name="comments/[postId]"
         options={{

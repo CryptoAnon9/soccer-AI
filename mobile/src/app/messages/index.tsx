@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import { Muted, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors, fonts } from "@/lib/constants";
+import { previewText } from "@/lib/clipLinks";
 import { messagingMissing, shortTime, type ConversationRow } from "@/lib/messages";
 import { supabase } from "@/lib/supabase";
 
@@ -110,7 +111,7 @@ export default function Inbox() {
                   <Muted style={{ fontSize: 12 }} numberOfLines={1}>{profile?.role === "parent" ? `About ${r.third_name}` : `${r.third_name} included`}</Muted>
                 ) : null}
                 <Text numberOfLines={1} style={{ fontFamily: r.unread ? fonts.bold : fonts.body, color: r.unread ? colors.ink : colors.inkSoft, fontSize: 15 }}>
-                      {r.last_sender === me ? "You: " : ""}{r.last_body ?? ""}
+                      {r.last_sender === me ? "You: " : ""}{previewText(r.last_body)}
                     </Text>
                   </View>
                   <View style={{ alignItems: "flex-end", gap: 6 }}>

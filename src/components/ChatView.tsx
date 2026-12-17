@@ -9,6 +9,8 @@ import { blockUser, reportMessage, respondToRequest } from "@/app/actions";
 import { ageGroup } from "@/lib/constants";
 import type { ChatPerson, ContextCards, ConversationRow, Message } from "@/lib/messages";
 import Avatar from "@/components/Avatar";
+import ClipShareCard from "@/components/ClipShareCard";
+import { clipLink } from "@/lib/clipLinks";
 
 type Local = Message & { pending?: boolean; failed?: boolean };
 
@@ -19,6 +21,12 @@ const dayLabel = (iso: string) => {
   if (that === today) return "Today";
   if (today - that === 86400000) return "Yesterday";
   return d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+};
+const clipCache = new Map<string, ReturnType<typeof clipLink>>();
+/** The clip linked in a message, if any (cached per message body). */
+const clipOf = (m: { body: string }) => {
+  if (!clipCache.has(m.body)) clipCache.set(m.body, clipLink(m.body));
+  return clipCache.get(m.body)!;
 };
 const newDayOf = (a: { created_at: string }, b: { created_at: string }) => new Date(a.created_at).toDateString() !== new Date(b.created_at).toDateString();
 const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -201,6 +209,16 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
                   {group && !mine && firstOfGroup && nameOf(m.sender_id) && (
                     <span className="mb-1 px-3 text-xs font-semibold text-ink-soft">{nameOf(m.sender_id)}</span>
                   )}
+                  {/* A shared clip shows as a card; any note sent with it shows as a bubble below. */}
+                  {clipOf(m) && (
+                    <div className={`flex items-end gap-1.5 ${mine ? "flex-row-reverse" : ""} ${clipOf(m)!.rest ? "mb-1" : ""}`}>
+                      <ClipShareCard id={clipOf(m)!.id} mine={mine} />
+                      {!mine && !clipOf(m)!.rest && (
+                        <button type="button" onClick={() => setPicked(picked === m.id ? null : m.id)} aria-label="Message options" className="icon-btn h-8 w-8"><MoreHorizontal size={16} /></button>
+                      )}
+                    </div>
+                  )}
+                  {(!clipOf(m) || clipOf(m)!.rest || m.athlete_id || m.team_id) && (
                   <button
                     type="button"
                     onClick={() => !mine && setPicked(picked === m.id ? null : m.id)}
@@ -209,8 +227,9 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
                     } ${m.pending ? "opacity-60" : ""} ${mine ? "cursor-default" : ""}`}
                   >
                     {aboutCard(m.athlete_id, m.team_id, mine)}
-                    {m.body}
+                    {clipOf(m) ? clipOf(m)!.rest : m.body}
                   </button>
+                  )}
                   {m.failed ? (
                     <button type="button" onClick={() => send(m.body, m.id)} className="mt-1 text-xs font-semibold text-red">Not sent. Tap to try again</button>
                   ) : lastOfGroup ? (
