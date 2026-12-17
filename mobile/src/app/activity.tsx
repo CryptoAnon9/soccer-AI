@@ -33,6 +33,7 @@ function describe(n: N): { text: string; go: () => void } {
     case "endorsement": return { text: `${who} endorsed ${player}: ${n.body ?? ""}`, go: () => router.push(`/athlete/${n.athlete_id}`) };
     case "rsvp": return { text: `${player} is going to ${team}'s tryout`, go: () => router.push(`/team/${n.team_id}`) };
     case "guardian": return { text: `${who} ${n.body ?? ""}`, go: () => router.push("/settings") };
+    case "view": return { text: `${who}${n.body ?? ""}`, go: () => router.push(`/athlete/${n.athlete_id}`) };
     default: return { text: n.body ?? "", go: () => {} };
   }
 }

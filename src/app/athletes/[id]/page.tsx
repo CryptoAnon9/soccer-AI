@@ -9,6 +9,7 @@ import PlayerSticker from "@/components/PlayerSticker";
 import ShareButton from "@/components/ShareButton";
 import { athleteName, LEVELS, LEVEL_LABEL, SKILLS } from "@/lib/constants";
 import EndorsePanel from "@/components/EndorsePanel";
+import CardViewTracker from "@/components/CardViewTracker";
 import ShortlistButton from "@/components/ShortlistButton";
 import { addHistory, deleteHistory, pinPost } from "@/app/actions";
 
@@ -38,6 +39,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const isOwner = user?.id === a.owner_id;
   const { data: owner } = isCoach && !isOwner ? await supabase.from("profiles").select("role").eq("id", a.owner_id).maybeSingle() : { data: null };
   const teenParent = owner?.role === "player" ? (cardParent as string | null) : null;
+  // Whoever runs the card sees which verified coaches looked at it (migration 0016; empty before it).
+  const { data: viewerRows } = isOwner ? await supabase.rpc("card_viewers", { athlete: id }) : { data: null };
+  const viewers = (viewerRows ?? []) as { viewer_id: string; display_name: string; school: string | null; division: string | null; last_viewed: string; views: number }[];
   // group endorsements by skill
   const bySkill = new Map<string, string[]>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -95,6 +99,23 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
               )}
               <ShortlistButton athleteId={id} saved={!!saved} />
               {profile?.coach_verified && <EndorsePanel athleteId={id} mine={myEndorsements} />}
+              {(profile?.coach_verified || profile?.college_verified) && (
+                <p className="text-center text-xs text-ink-soft">The family can see that you viewed this card.</p>
+              )}
+            </div>
+          )}
+          {isCoach && !isOwner && <CardViewTracker athleteId={id} />}
+          {isOwner && viewers.length > 0 && (
+            <div className="panel space-y-2 p-4">
+              <p className="text-sm font-bold">Coaches who viewed this card <span className="font-normal text-ink-soft">· last 30 days</span></p>
+              <ul className="space-y-1.5">
+                {viewers.map((v) => (
+                  <li key={v.viewer_id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate"><span className="font-semibold">{v.display_name}</span>{v.school ? <span className="text-ink-soft"> · {v.school}{v.division ? ` (${v.division})` : ""}</span> : null}</span>
+                    <span className="shrink-0 text-xs text-ink-soft">{new Date(v.last_viewed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}{v.views > 1 ? ` · ${v.views}×` : ""}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {isOwner && <Link href={`/athletes/${id}/edit`} className="btn-ghost w-full"><Pencil size={16} /> Edit player card</Link>}

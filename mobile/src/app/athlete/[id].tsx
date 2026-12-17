@@ -31,6 +31,7 @@ export default function AthleteScreen() {
   const [shortlisted, setShortlisted] = useState(false);
   const [ownerRole, setOwnerRole] = useState<string | null>(null);
   const [teenParent, setTeenParent] = useState<string | null>(null);
+  const [viewers, setViewers] = useState<{ viewer_id: string; display_name: string; school: string | null; division: string | null; last_viewed: string; views: number }[]>([]);
   const canReachParents = !!(profile?.coach_verified || profile?.college_verified);
   const clipHeight = Math.round(Dimensions.get("window").height * 0.7);
 
@@ -58,6 +59,14 @@ export default function AthleteScreen() {
     setBySkill([...m.entries()].sort((x, y) => y[1].length - x[1].length));
     setMySkills((ends ?? []).filter((e) => e.coach_id === me).map((e) => e.skill as string));
     setShortlisted(!!sl.data);
+    // A verified coach opening the card is recorded (the database ignores everyone else);
+    // whoever runs the card sees which coaches looked (migration 0016).
+    if (me && data.owner_id === me) {
+      const { data: v } = await supabase.rpc("card_viewers", { athlete: id });
+      setViewers((v ?? []) as typeof viewers);
+    } else if (profile?.role === "coach") {
+      supabase.rpc("record_card_view", { athlete: id }).then(() => {});
+    }
     if (profile?.role === "coach") {
       const { data: o } = await supabase.from("profiles").select("role").eq("id", data.owner_id).maybeSingle();
       setOwnerRole(o?.role ?? null);
@@ -105,6 +114,20 @@ export default function AthleteScreen() {
         <Share2 size={18} color={colors.kit} />
         <Text style={[s.semi, { color: colors.kit, fontSize: 15 }]}>Share profile</Text>
       </Press>
+      {isOwner && viewers.length > 0 && (
+        <Panel style={{ padding: 14, gap: 6 }}>
+          <Text style={s.bold}>Coaches who viewed this card <Text style={{ fontFamily: fonts.body, color: colors.inkSoft }}>· last 30 days</Text></Text>
+          {viewers.map((v) => (
+            <View key={v.viewer_id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+              <Text numberOfLines={1} style={[s.body, { flex: 1 }]}><Text style={s.semi}>{v.display_name}</Text>{v.school ? <Text style={{ color: colors.inkSoft }}> · {v.school}{v.division ? ` (${v.division})` : ""}</Text> : null}</Text>
+              <Muted style={{ fontSize: 12 }}>{new Date(v.last_viewed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}{v.views > 1 ? ` · ${v.views}×` : ""}</Muted>
+            </View>
+          ))}
+        </Panel>
+      )}
+      {profile?.role === "coach" && !isOwner && canReachParents && (
+        <Muted style={{ textAlign: "center", fontSize: 12 }}>The family can see that you viewed this card.</Muted>
+      )}
       {isOwner ? (
         <View style={{ gap: 10 }}>
           <Button title="Post a clip" icon={Plus} onPress={() => router.push("/post")} />

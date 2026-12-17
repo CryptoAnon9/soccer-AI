@@ -33,6 +33,7 @@ function describe(n: any): { text: React.ReactNode; href: string } {
     case "rsvp": return { text: <>{player} is going to {team}&apos;s tryout</>, href: `/teams/${n.team_id}` };
     case "challenge": return { text: <>{n.body}</>, href: "/challenges" };
     case "guardian": return { text: <>{who} {n.body}</>, href: "/me#parent" };
+    case "view": return { text: <>{who}{n.body}</>, href: `/athletes/${n.athlete_id}` };
     default: return { text: <>{n.body}</>, href: "/" };
   }
 }
