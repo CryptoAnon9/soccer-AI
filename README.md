@@ -1,4 +1,4 @@
-# Pitchside ⚽
+# Wazza ⚽
 
 A social app for youth soccer. Players post highlight clips. Coaches and clubs post teams, open roster spots, tryouts and guest-player needs. AI helps families find teams that fit.
 
@@ -12,7 +12,7 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 - **Clip privacy**: clips are public by default. Any clip can be set to private, which means only the owner plus coaches of teams the player has sent interest to can see it.
 - **Team finder**: filter open spots by birth year, boys/girls, level, town and type (roster / tryout / guest)
 - **Interest flow**: a family taps "I'm interested", and the coach replies with Invite or Decline plus a note
-- **AI Match**: family describes needs (drive time, budget, nights, playing time vs. competition). Claude searches the web for real clubs and tryouts near their town, ranks them together with spots posted on Pitchside, and explains each fit. Only links that actually came back from search are shown. Capped at `MATCH_DAILY_LIMIT` runs per account per day (default 10)
+- **AI Match**: family describes needs (drive time, budget, nights, playing time vs. competition). Claude searches the web for real clubs and tryouts near their town, ranks them together with spots posted on Wazza, and explains each fit. Only links that actually came back from search are shown. Capped at `MATCH_DAILY_LIMIT` runs per account per day (default 10)
 - **Coach dashboard**: teams, openings, incoming interest
 
 ## Kid-safety rules (enforced in the database, not just the UI)
@@ -71,7 +71,7 @@ Privacy: crash reports only. No session replay; no IPs, names, emails, cookies o
 ## Accounts & email (v0.3)
 - Forgot password: `/forgot-password` sends a reset link; `/reset-password` sets the new one (app links to the website)
 - Email alerts through Resend: coaches get an email when a family sends interest; families get one when a coach invites or declines. Sent by the database (`interests_email_hook` → `/api/hooks/interest`), so it works from the website and the app. Each person can turn alerts off in Settings
-- "Bring this club to Pitchside" on AI Match web results; `/admin` lists the most-requested clubs
+- "Bring this club to Wazza" on AI Match web results; `/admin` lists the most-requested clubs
 
 ## Safety & moderation (v0.2)
 - Every clip is AI-screened (caption + 4 frames) before it's saved; only the server can create clips

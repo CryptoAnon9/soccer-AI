@@ -130,7 +130,7 @@ export async function POST(req: Request) {
       ],
       system: [
         "You help youth soccer families find a good-fit team. You have two sources:",
-        "1) PITCHSIDE candidates (open spots posted on our app), given in the user message.",
+        "1) WAZZA candidates (open spots posted on our app), given in the user message.",
         "2) The web: use web_search to find real youth soccer clubs, travel teams and upcoming tryouts near the family's town",
         "   for the player's age group and gender. Prefer official club websites and league sites (e.g. club pages, league club directories).",
         "Privacy: never put the child's name or bio details in a search query. Search only with town, age group/birth year, boys/girls, level.",
