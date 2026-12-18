@@ -5,12 +5,13 @@ import { useContext, useEffect, useRef, useState, useTransition } from "react";
 import { FeedRoot } from "@/components/feedRoot";
 import { createPortal } from "react-dom";
 import { useSheetDrag } from "@/components/useSheetDrag";
-import { Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil, Play, Volume2, VolumeX, Target, X } from "lucide-react";
+import { Bookmark, Check, Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil, Play, Plus, Volume2, VolumeX, Target, X } from "lucide-react";
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
 import ClipPlayer from "@/components/ClipPlayer";
 import ShareButton from "@/components/ShareButton";
-import { addComment, blockUser, deleteComment, deletePost, report, setPostVisibility, toggleLike } from "@/app/actions";
+import { addComment, blockUser, deleteComment, deletePost, followFromClip, report, setPostVisibility, toggleLike, toggleSave } from "@/app/actions";
+import { setFollowing, useFollowing } from "@/lib/followState";
 
 function compact(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n);
@@ -121,6 +122,11 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   const [liked, setLiked] = useState(clip.liked_by_me);
   const [likes, setLikes] = useState(clip.like_count);
   const [popKey, setPopKey] = useState(0);
+  const [saved, setSaved] = useState(clip.saved_by_me);
+  const [savePop, setSavePop] = useState(0);
+  const following = useFollowing(clip.athlete.id, clip.following);
+  // The "+" turns into a tick for a moment after you follow, then goes away (TikTok does the same).
+  const [justFollowed, setJustFollowed] = useState(false);
   const [comments, setComments] = useState(clip.comments);
   const [showComments, setShowComments] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -199,6 +205,35 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
     setLikes((n) => n + (next ? 1 : -1));
     if (next) setPopKey((k) => k + 1);
     start(() => toggleLike(clip.id, next));
+  };
+
+  const save = () => {
+    if (needLogin()) return;
+    const next = !saved;
+    setSaved(next);
+    if (next) setSavePop((k) => k + 1);
+    start(async () => {
+      const res = await toggleSave(clip.id, next);
+      if (res.error) { setSaved(!next); alert(res.error); }
+    });
+  };
+
+  const follow = () => {
+    if (needLogin()) return;
+    setFollowing(a.id, true);
+    setJustFollowed(true);
+    window.setTimeout(() => setJustFollowed(false), 900);
+    start(async () => {
+      const res = await followFromClip(a.id, true);
+      if (res.error) { setFollowing(a.id, false); setJustFollowed(false); alert(res.error); }
+    });
+  };
+  const unfollow = () => {
+    setFollowing(a.id, false);
+    start(async () => {
+      const res = await followFromClip(a.id, false);
+      if (res.error) setFollowing(a.id, true);
+    });
   };
 
   const removeComment = (id: string) => { setComments((cs) => cs.filter((x) => x.id !== id)); start(() => deleteComment(id)); };
@@ -319,7 +354,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
       tapTimer.current = window.setTimeout(() => setPaused((p) => !p), 240);
     };
     const railBtn = "group flex flex-col items-center gap-1 text-xs font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.5)]";
-    const railIcon = "grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20";
+    const railIcon = "grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20 [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:w-10";
     return (
       <article className="mx-auto h-full w-full max-w-[560px] snap-start snap-always">
         <div className="relative flex h-full items-center justify-center gap-3 md:pb-5 md:pt-14">
@@ -345,13 +380,10 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
               <Menu items={isOwner ? ownerMenu : viewerMenu} onDark />
             </div>
             <div className="absolute bottom-4 left-4 right-20 text-white md:right-4">
-              <Link href={`/athletes/${a.id}`} className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white font-display text-lg font-extrabold text-ink">{ageGroup(a.birth_year)}</span>
-                <span className="min-w-0 leading-tight">
-                  <span className="block font-display text-2xl font-extrabold hover:underline">{athleteName(a)}</span>
-                  <span className="block truncate text-sm text-white/85">
-                    {LEVEL_LABEL[a.level]?.replace(/ \(.*\)/, "")}{a.positions.length ? `, ${a.positions.slice(0, 2).join("/")}` : ""} · {timeAgo(clip.created_at)}
-                  </span>
+              <Link href={`/athletes/${a.id}`} className="block min-w-0 leading-tight">
+                <span className="block font-display text-2xl font-extrabold hover:underline">{athleteName(a)}</span>
+                <span className="block truncate text-sm text-white/85">
+                  {ageGroup(a.birth_year)} · {LEVEL_LABEL[a.level]?.replace(/ \(.*\)/, "")}{a.positions.length ? `, ${a.positions.slice(0, 2).join("/")}` : ""} · {timeAgo(clip.created_at)}
                 </span>
               </Link>
               {clip.caption && <p className="mt-2 line-clamp-3 text-[15px] leading-snug">{clip.caption}</p>}
@@ -361,7 +393,20 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
             </div>
           </div>
 
-          <div className="absolute bottom-24 right-2 flex shrink-0 flex-col items-center gap-4 md:static md:self-end md:pb-6">
+          <div className="absolute bottom-24 right-2 flex shrink-0 flex-col items-center gap-4 md:static md:self-end md:pb-6 [@media(max-height:760px)]:bottom-3 [@media(max-height:760px)]:gap-2.5">
+            {/* The player's badge with a follow "+" under it, like the profile picture on TikTok */}
+            <div className="relative mb-2.5">
+              <Link href={`/athletes/${a.id}`} aria-label={`${athleteName(a)}'s profile`}
+                className="grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-white font-display text-lg font-extrabold text-ink shadow-[0_2px_8px_rgba(0,0,0,0.35)] transition-transform active:scale-90">
+                {ageGroup(a.birth_year)}
+              </Link>
+              {!isOwner && (!following || justFollowed) && (
+                <button type="button" onClick={following ? undefined : follow} aria-label={following ? `Following ${athleteName(a)}` : `Follow ${athleteName(a)}`}
+                  className={`absolute -bottom-2.5 left-1/2 grid h-6 w-6 -translate-x-1/2 place-items-center rounded-full border-2 border-white bg-ink text-white transition-all duration-300 active:scale-90 ${justFollowed ? "pop" : ""}`}>
+                  {following ? <Check size={13} strokeWidth={3.2} /> : <Plus size={14} strokeWidth={3.2} />}
+                </button>
+              )}
+            </div>
             <button onClick={like} aria-pressed={liked} aria-label={liked ? "Unlike" : "Like"} className={railBtn}>
               <span className={railIcon}><Heart key={popKey} size={24} className={liked ? "pop fill-white text-white" : ""} /></span>
               <span>{compact(likes)}</span>
@@ -369,6 +414,10 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
             <button onClick={() => setShowComments(true)} aria-haspopup="dialog" aria-label="Comments" className={railBtn}>
               <span className={railIcon}><MessageCircle size={24} /></span>
               <span>{compact(comments.length)}</span>
+            </button>
+            <button onClick={save} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save clip"} className={railBtn}>
+              <span className={railIcon}><Bookmark key={savePop} size={23} className={saved ? "pop fill-white text-white" : ""} /></span>
+              <span>{saved ? "Saved" : "Save"}</span>
             </button>
             {visibility === "public" && (
               <ShareButton variant="rail" signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Wazza`} text={clip.caption ?? undefined} />
@@ -396,6 +445,12 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
             {LEVEL_LABEL[a.level]?.replace(/ \(.*\)/, "")}{a.positions.length ? `, ${a.positions.slice(0, 2).join("/")}` : ""} · {timeAgo(clip.created_at)}
           </p>
         </div>
+        {!isOwner && (
+          <button type="button" onClick={following ? unfollow : follow} aria-pressed={following}
+            className={`h-8 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors active:scale-95 ${following ? "border border-line bg-paper text-ink-soft" : "bg-ink text-white"}`}>
+            {following ? "Following" : "Follow"}
+          </button>
+        )}
         {visibility === "private" && <span className="chip"><Lock size={12} /> Private</span>}
         <Menu items={isOwner ? ownerMenu : viewerMenu} />
       </header>
@@ -427,6 +482,10 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
           <span className="num text-base">{comments.length}</span>
         </button>
         {visibility === "public" && <ShareButton signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Wazza`} text={clip.caption ?? undefined} />}
+        <button onClick={save} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save clip"}
+          className="ml-auto flex items-center rounded-full px-2.5 py-2 hover:bg-paper">
+          <Bookmark key={savePop} size={22} className={saved ? "pop fill-ink text-ink" : "text-ink"} />
+        </button>
       </div>
 
       {clip.caption && <p className="px-1 text-[15px]"><Link href={`/athletes/${a.id}`} className="font-bold">{athleteName(a)}</Link> {clip.caption}</p>}

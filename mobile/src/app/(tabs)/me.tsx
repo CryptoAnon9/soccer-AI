@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Bookmark, ChevronRight, Plus, Settings as SettingsIcon, Shield, Trophy, type LucideIcon } from "lucide-react-native";
+import { Bookmark, ChevronRight, ClipboardList, Plus, Settings as SettingsIcon, Shield, Trophy, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import PlayerSticker from "@/components/PlayerSticker";
@@ -58,8 +58,9 @@ export default function Me() {
   );
   const moreLinks = (
     <Panel style={{ marginTop: 8 }}>
-      {profile?.role === "coach" ? linkRow(Bookmark, "Your shortlist", () => router.push("/shortlist"), true) : null}
-      {linkRow(Shield, "Clubs", () => WebBrowser.openBrowserAsync(`${WEB_URL}/clubs`), profile?.role !== "coach")}
+      {linkRow(Bookmark, "Saved clips", () => router.push("/saved"), true)}
+      {profile?.role === "coach" ? linkRow(ClipboardList, "Your shortlist", () => router.push("/shortlist")) : null}
+      {linkRow(Shield, "Clubs", () => WebBrowser.openBrowserAsync(`${WEB_URL}/clubs`))}
       {linkRow(Trophy, "Weekly challenges", () => WebBrowser.openBrowserAsync(`${WEB_URL}/challenges`))}
     </Panel>
   );

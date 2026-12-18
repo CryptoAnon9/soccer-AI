@@ -23,6 +23,10 @@ export type Clip = {
   };
   like_count: number;
   liked_by_me: boolean;
+  /** In your Saved list (bookmark). */
+  saved_by_me: boolean;
+  /** You follow this player. */
+  following: boolean;
   comments: { id: string; body: string; user_id: string; author: string; created_at: string }[];
 };
 
@@ -30,7 +34,7 @@ export type Clip = {
 export async function fetchClips(
   supabase: SupabaseClient,
   userId: string | null,
-  opts: { athleteId?: string; postId?: string; followingOf?: string; limit?: number; before?: string } = {},
+  opts: { athleteId?: string; postId?: string; postIds?: string[]; followingOf?: string; limit?: number; before?: string } = {},
 ): Promise<Clip[]> {
   let q = supabase
     .from("posts")
@@ -44,6 +48,7 @@ export async function fetchClips(
     .limit(opts.limit ?? 30);
   if (opts.athleteId) q = q.eq("athlete_id", opts.athleteId);
   if (opts.postId) q = q.eq("id", opts.postId);
+  if (opts.postIds) q = q.in("id", opts.postIds.length ? opts.postIds : ["00000000-0000-0000-0000-000000000000"]);
   if (opts.before) q = q.lt("created_at", opts.before);
   if (opts.followingOf) {
     const { data: f } = await supabase.from("follows").select("athlete_id").eq("follower_id", opts.followingOf);
@@ -56,7 +61,7 @@ export async function fetchClips(
   if (error || !data) return [];
 
   const paths = data.map((p) => p.video_path as string);
-  const [urls, posters] = await Promise.all([signClipUrls(paths), signPosterUrls(paths)]);
+  const [urls, posters, mine] = await Promise.all([signClipUrls(paths), signPosterUrls(paths), myMarks(supabase, userId, data)]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return data.map((p: any) => ({
@@ -70,6 +75,8 @@ export async function fetchClips(
     athlete: p.athlete,
     like_count: p.likes?.length ?? 0,
     liked_by_me: !!userId && p.likes?.some((l: { user_id: string }) => l.user_id === userId),
+    saved_by_me: mine.saved.has(p.id),
+    following: mine.following.has(p.athlete?.id),
     comments: (p.comments ?? [])
       .map((c: { id: string; body: string; user_id: string; created_at: string; author: { display_name: string } | null }) => ({
         id: c.id,
@@ -80,4 +87,22 @@ export async function fetchClips(
       }))
       .sort((a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at)),
   }));
+}
+
+/**
+ * Which of these clips you saved and which players you follow. Looked up separately (not joined into
+ * the clip query) so the feed keeps working even before the saved-clips migration has been run.
+ */
+async function myMarks(supabase: SupabaseClient, userId: string | null, rows: { id: string; athlete: unknown }[]) {
+  const none = { saved: new Set<string>(), following: new Set<string>() };
+  if (!userId || rows.length === 0) return none;
+  const athleteIds = [...new Set(rows.map((r) => (r.athlete as { id: string } | null)?.id).filter(Boolean) as string[])];
+  const [saved, follows] = await Promise.all([
+    supabase.from("saved_clips").select("post_id").eq("user_id", userId).in("post_id", rows.map((r) => r.id)),
+    supabase.from("follows").select("athlete_id").eq("follower_id", userId).in("athlete_id", athleteIds),
+  ]);
+  return {
+    saved: new Set((saved.data ?? []).map((r) => r.post_id as string)),
+    following: new Set((follows.data ?? []).map((r) => r.athlete_id as string)),
+  };
 }

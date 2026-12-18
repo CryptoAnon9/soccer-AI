@@ -117,6 +117,25 @@ export async function toggleLike(postId: string, like: boolean) {
   else await supabase.from("likes").delete().eq("post_id", postId).eq("user_id", user.id);
 }
 
+/** Bookmark a clip into your private Saved list (or take it out). */
+export async function toggleSave(postId: string, save: boolean): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  const { error } = save
+    ? await supabase.from("saved_clips").upsert({ post_id: postId, user_id: user.id }, { onConflict: "user_id,post_id", ignoreDuplicates: true })
+    : await supabase.from("saved_clips").delete().eq("post_id", postId).eq("user_id", user.id);
+  if (error) return { error: error.code === "42P01" ? "Saving clips needs a database update (migration 0017)." : "Couldn't save this clip." };
+  return {};
+}
+
+/** Follow from the clip feed. Unlike toggleFollow it doesn't refresh the page, so the feed keeps its place. */
+export async function followFromClip(athleteId: string, follow: boolean): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  const { error } = follow
+    ? await supabase.from("follows").upsert({ follower_id: user.id, athlete_id: athleteId }, { onConflict: "follower_id,athlete_id", ignoreDuplicates: true })
+    : await supabase.from("follows").delete().eq("follower_id", user.id).eq("athlete_id", athleteId);
+  return error ? { error: "Couldn't follow right now." } : {};
+}
+
 export async function addComment(postId: string, body: string): Promise<{ error?: string }> {
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("comments").insert({ post_id: postId, user_id: user.id, body: body.slice(0, 300) });

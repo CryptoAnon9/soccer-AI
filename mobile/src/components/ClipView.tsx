@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { Heart, Lock, MessageCircle, MoreHorizontal, Play, Share2, Target } from "lucide-react-native";
+import { Bookmark, Check, Heart, Lock, MessageCircle, MoreHorizontal, Play, Plus, Share2, Target } from "lucide-react-native";
 import { VideoView } from "expo-video";
 import { useEvent } from "expo";
 import * as Haptics from "expo-haptics";
@@ -14,6 +14,7 @@ import { ageGroup, athleteName, colors, fonts, shortLevel, WEB_URL } from "@/lib
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
 import { Press } from "@/components/ui";
+import { setFollowing, useFollowing } from "@/lib/followState";
 
 /** Full-height video card used in the swipe feed and on player profiles. */
 export default function ClipView({ clip, me, active, height, onRemoved }: {
@@ -35,6 +36,10 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   const [liked, setLiked] = useState(clip.liked_by_me);
   const [likes, setLikes] = useState(clip.like_count);
   const [visibility, setVisibility] = useState(clip.visibility);
+  const [saved, setSaved] = useState(clip.saved_by_me);
+  const following = useFollowing(clip.athlete.id, clip.following);
+  // The "+" becomes a tick for a moment after you follow, then disappears (like TikTok).
+  const [justFollowed, setJustFollowed] = useState(false);
   const isOwner = me === clip.athlete.owner_id;
 
   useEffect(() => {
@@ -55,6 +60,34 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
     setLikes((n) => n + (next ? 1 : -1));
     if (next) await supabase.from("likes").insert({ post_id: clip.id, user_id: me });
     else await supabase.from("likes").delete().eq("post_id", clip.id).eq("user_id", me!);
+  }
+
+  async function toggleSave() {
+    if (needLogin()) return;
+    const next = !saved;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setSaved(next);
+    const { error } = next
+      ? await supabase.from("saved_clips").upsert({ post_id: clip.id, user_id: me }, { onConflict: "user_id,post_id", ignoreDuplicates: true })
+      : await supabase.from("saved_clips").delete().eq("post_id", clip.id).eq("user_id", me!);
+    if (error) {
+      setSaved(!next);
+      Alert.alert("Couldn't save this clip", error.code === "42P01" ? "Saving clips needs a database update (migration 0017)." : "Try again in a moment.");
+    }
+  }
+
+  async function follow() {
+    if (needLogin()) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setFollowing(clip.athlete.id, true);
+    setJustFollowed(true);
+    setTimeout(() => setJustFollowed(false), 900);
+    const { error } = await supabase.from("follows").upsert({ follower_id: me, athlete_id: clip.athlete.id }, { onConflict: "follower_id,athlete_id", ignoreDuplicates: true });
+    if (error) {
+      setFollowing(clip.athlete.id, false);
+      setJustFollowed(false);
+      Alert.alert("Couldn't follow right now", "Try again in a moment.");
+    }
   }
 
   // One tap pauses or plays; a quick second tap likes (never un-likes) with a heart where you tapped.
@@ -135,6 +168,17 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
       )}
 
       <View style={styles.rail}>
+        {/* The player's badge with a follow "+" under it, like the profile picture on TikTok */}
+        <View style={{ marginBottom: 6 }}>
+          <Press onPress={() => router.push(`/athlete/${clip.athlete.id}`)} style={styles.avatar} accessibilityRole="link" accessibilityLabel={`${athleteName(clip.athlete)}'s profile`}>
+            <Text style={styles.avatarText}>{ageGroup(clip.athlete.birth_year)}</Text>
+          </Press>
+          {!isOwner && (!following || justFollowed) ? (
+            <Press onPress={following ? undefined : follow} hitSlop={10} style={styles.plus} accessibilityLabel={following ? `Following ${athleteName(clip.athlete)}` : `Follow ${athleteName(clip.athlete)}`}>
+              {following ? <Check size={13} color="#fff" strokeWidth={3.2} /> : <Plus size={14} color="#fff" strokeWidth={3.2} />}
+            </Press>
+          ) : null}
+        </View>
         <Press onPress={toggleLike} style={styles.railBtn} accessibilityLabel={liked ? "Unlike" : "Like"} accessibilityState={{ selected: liked }}>
           <Heart size={32} color="#fff" fill={liked ? "#fff" : "transparent"} strokeWidth={2} />
           <Text style={styles.count}>{likes}</Text>
@@ -142,6 +186,10 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
         <Press onPress={() => router.push(`/comments/${clip.id}`)} style={styles.railBtn} accessibilityLabel="Comments">
           <MessageCircle size={30} color="#fff" strokeWidth={2} />
           <Text style={styles.count}>{clip.comment_count}</Text>
+        </Press>
+        <Press onPress={toggleSave} style={styles.railBtn} accessibilityLabel={saved ? "Remove from saved" : "Save clip"} accessibilityState={{ selected: saved }}>
+          <Bookmark size={29} color="#fff" fill={saved ? "#fff" : "transparent"} strokeWidth={2} />
+          <Text style={styles.label}>{saved ? "Saved" : "Save"}</Text>
         </Press>
         {visibility === "public" && (
           <Press
@@ -164,11 +212,10 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
 
       <View style={styles.meta} pointerEvents="box-none">
         <Press onPress={() => router.push(`/athlete/${clip.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <View style={styles.badge}><Text style={styles.badgeText}>{ageGroup(clip.athlete.birth_year)}</Text></View>
           <View>
             <Text style={styles.name}>{athleteName(clip.athlete)}</Text>
             <Text style={styles.tags}>
-              {[shortLevel(clip.athlete.level), clip.athlete.positions.slice(0, 2).join("/")].filter(Boolean).join(", ")}
+              {[ageGroup(clip.athlete.birth_year), [shortLevel(clip.athlete.level), clip.athlete.positions.slice(0, 2).join("/")].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
             </Text>
           </View>
           {visibility === "private" && (
@@ -210,8 +257,10 @@ const styles = StyleSheet.create({
   railBtn: { alignItems: "center", minWidth: 48, minHeight: 48, gap: 2 },
   count: { color: "#fff", fontFamily: fonts.displayBlack, fontSize: 16, ...shadow },
   meta: { position: "absolute", left: 16, right: 84, bottom: 26, gap: 10 },
-  badge: { width: 46, height: 46, borderRadius: 12, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  badgeText: { color: colors.ink, fontFamily: fonts.displayBlack, fontSize: 20 },
+  avatar: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, borderColor: "#fff", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  avatarText: { color: colors.ink, fontFamily: fonts.displayBlack, fontSize: 19 },
+  plus: { position: "absolute", bottom: -10, alignSelf: "center", width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: "#fff", backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  label: { color: "#fff", fontFamily: fonts.bold, fontSize: 12, ...shadow },
   name: { color: "#fff", fontFamily: fonts.display, fontSize: 24, lineHeight: 26, ...shadow },
   tags: { color: "rgba(255,255,255,0.88)", fontFamily: fonts.semi, fontSize: 13, ...shadow },
   looking: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },

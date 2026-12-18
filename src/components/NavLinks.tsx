@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Bell, Bookmark, Clapperboard, GraduationCap, MessageCircle, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
+import { Bell, Bookmark, ClipboardList, Clapperboard, GraduationCap, MessageCircle, Search, PlusCircle, Shield, Sparkles, Trophy, UserRound, ShieldCheck, LogIn, Users } from "lucide-react";
 
 type Item = { href: string; label: string; icon: typeof Search; match: (p: string) => boolean; badge?: number };
 
@@ -22,7 +22,8 @@ export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, 
     },
     { href: "/match", label: "AI Match", icon: Sparkles, match: (p) => p.startsWith("/match") },
     { href: "/challenges", label: "Challenges", icon: Trophy, match: (p) => p.startsWith("/challenges") },
-    isCoach && { href: "/shortlist", label: "Shortlist", icon: Bookmark, match: (p) => p.startsWith("/shortlist") },
+    signedIn && { href: "/saved", label: "Saved", icon: Bookmark, match: (p) => p.startsWith("/saved") },
+    isCoach && { href: "/shortlist", label: "Shortlist", icon: ClipboardList, match: (p) => p.startsWith("/shortlist") },
     canMessage && { href: "/messages", label: "Messages", icon: MessageCircle, match: (p) => p.startsWith("/messages"), badge: messages },
     signedIn && { href: "/activity", label: "Activity", icon: Bell, match: (p) => p.startsWith("/activity"), badge: unread },
     { href: signedIn ? "/me" : "/login", label: signedIn ? "You" : "Sign in", icon: signedIn ? UserRound : LogIn, match: (p) => p.startsWith("/me") || p === "/login" },
@@ -62,7 +63,7 @@ export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
   const router = useRouter();
   // The clip feed is the one dark screen; the tab bar goes dark with it.
   const dark = path === "/";
-  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/colleges", "/challenges", "/shortlist", "/messages"].includes(i.href));
+  const items = useItems(props.signedIn, props.isCoach, false).filter((i) => !["/search", "/activity", "/clubs", "/colleges", "/challenges", "/shortlist", "/saved", "/messages"].includes(i.href));
   const touch = useRef<{ x: number; y: number; t: number } | null>(null);
   // Each tab keeps its own place (Instagram-style): leaving Teams on a filtered list or a team
   // page and coming back returns you there. Saved the moment you switch away.

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Bookmark, ChevronRight, Plus } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { ageGroup, athleteName, OPENING_KIND_LABEL } from "@/lib/constants";
 import Settings from "@/components/Settings";
@@ -21,6 +21,9 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     <div>
       <h1 className="display-lg">{profile.display_name}</h1>
       <p className="mt-1 text-ink-soft">{profile.role === "coach" ? "Coach" : profile.role === "parent" ? "Parent" : "Player"}{profile.town ? `, ${profile.town}` : ""}</p>
+      <Link href="/saved" className="panel mt-4 flex items-center gap-3 p-4 font-semibold transition-colors hover:bg-field/60 active:bg-field">
+        <Bookmark size={20} className="text-ink-soft" /> <span className="flex-1">Saved clips</span> <ChevronRight size={18} className="text-ink-soft" />
+      </Link>
     </div>
   );
 

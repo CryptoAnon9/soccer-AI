@@ -41,7 +41,7 @@ export default function ShareButton({ path, title, text, variant = "icon", signe
   if (variant === "rail") {
     return (
       <>{sheetEl}<button type="button" onClick={share} aria-label={copied ? "Link copied" : "Share"} className="group flex flex-col items-center gap-1 text-xs font-bold text-white">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20">
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20 [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:w-10">
           {copied ? <Check size={22} /> : <Share2 size={22} />}
         </span>
         {copied ? "Copied" : "Share"}

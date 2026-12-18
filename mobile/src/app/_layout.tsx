@@ -93,6 +93,7 @@ function Gate() {
       <Stack.Screen name="search" options={{ title: "Search" }} />
       <Stack.Screen name="colleges" options={{ title: "College programs" }} />
       <Stack.Screen name="shortlist" options={{ title: "Your shortlist" }} />
+      <Stack.Screen name="saved" options={{ title: "Saved" }} />
       <Stack.Screen name="club/[id]" options={{ title: "" }} />
       <Stack.Screen name="athlete-edit/[id]" options={{ title: "Edit player card" }} />
       <Stack.Screen name="team-edit/[id]" options={{ title: "Edit team" }} />
