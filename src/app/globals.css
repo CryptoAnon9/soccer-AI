@@ -3,7 +3,7 @@
 @import "@fontsource-variable/figtree";
 
 /*
-  Pitchside design tokens
+  Wazza design tokens
   - Black and white: near-black ink for text and actions, neutral grays, a pure
     black clip feed. Red is kept only for errors and report/delete.
     (Token names kit/yellow are legacy: kit = primary black, yellow = highlight black.)
@@ -158,6 +158,10 @@ select.input {
 .mobile-head[data-dark="true"] .icon-btn { color: rgba(255, 255, 255, 0.8); }
 .mobile-head[data-dark="true"] .icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .mobile-head[data-dark="true"] .btn { background: #fff; color: #0a0a0a; }
+/* the logo square flips to white on the black clip-feed header */
+.mobile-head[data-dark="true"] .wz-mark rect { fill: #fff; }
+.mobile-head[data-dark="true"] .wz-mark path { stroke: #0a0a0a; }
+.mobile-head[data-dark="true"] .wz-mark circle { fill: #0a0a0a; }
 
 /* Double-tap to like: heart pops where you tapped, then floats up and fades. */
 @keyframes heart-burst {

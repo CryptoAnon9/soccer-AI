@@ -141,7 +141,7 @@ export default function Post() {
         <Text style={s.label}>Who can see it</Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {[
-            { v: false, Icon: Globe, title: "Public", text: "Anyone on Pitchside" },
+            { v: false, Icon: Globe, title: "Public", text: "Anyone on Wazza" },
             { v: true, Icon: Lock, title: "Private", text: "You and coaches you've contacted" },
           ].map(({ v, Icon, title, text }) => {
             const on = isPrivate === v;

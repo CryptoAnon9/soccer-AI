@@ -108,7 +108,7 @@ export default function UploadForm(props: {
     }
     if (frames.length === 0) {
       setBusy(false);
-      return setStatus("This browser couldn't read frames from that video. Try a regular (non-HDR) export, or post it from the Pitchside app.");
+      return setStatus("This browser couldn't read frames from that video. Try a regular (non-HDR) export, or post it from the Wazza app.");
     }
     setStatus("Uploading…");
     const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
@@ -264,7 +264,7 @@ export default function UploadForm(props: {
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="label">Who can see it</legend>
         {[
-          { v: false, icon: Globe, title: "Public", text: "Anyone on Pitchside" },
+          { v: false, icon: Globe, title: "Public", text: "Anyone on Wazza" },
           { v: true, icon: Lock, title: "Private", text: "You and coaches you've contacted" },
         ].map(({ v, icon: Icon, title, text }) => (
           <label key={title} className="flex cursor-pointer flex-col gap-1 rounded-2xl border-2 border-line bg-paper p-3.5 has-[:checked]:border-kit has-[:checked]:bg-kit-wash">

@@ -62,7 +62,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           <input type="checkbox" name="accept_terms" required className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-kit)]" />
           <span>
             I agree to the <a href="/terms" target="_blank" className="font-semibold text-kit underline">Terms of Use</a> and{" "}
-            <a href="/privacy" target="_blank" className="font-semibold text-kit underline">Privacy Policy</a>. Pitchside has zero tolerance for objectionable content or abusive users. Violating content is removed and the account banned.
+            <a href="/privacy" target="_blank" className="font-semibold text-kit underline">Privacy Policy</a>. Wazza has zero tolerance for objectionable content or abusive users. Violating content is removed and the account banned.
           </span>
         </label>
 

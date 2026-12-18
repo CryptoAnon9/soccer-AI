@@ -65,7 +65,7 @@ function LoginForm() {
         {msg && <p role="status" className="notice">{msg}</p>}
       </form>
       <p className="mt-5 text-center text-sm text-ink-soft">
-        {mode === "signup" ? "Already have an account?" : "New to Pitchside?"}{" "}
+        {mode === "signup" ? "Already have an account?" : "New to Wazza?"}{" "}
         <button className="font-semibold text-kit hover:underline" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setMsg(null); }}>
           {mode === "signup" ? "Sign in" : "Create an account"}
         </button>

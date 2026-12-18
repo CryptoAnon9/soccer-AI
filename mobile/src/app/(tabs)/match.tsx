@@ -9,7 +9,7 @@ import { athleteName, colors, fonts } from "@/lib/constants";
 import { api, apiGet, supabase } from "@/lib/supabase";
 
 type Match = {
-  source: "pitchside" | "web"; key: string; score: number; club: string; team?: string; age_group?: string; team_id?: string;
+  source: "wazza" | "web"; key: string; score: number; club: string; team?: string; age_group?: string; team_id?: string;
   url?: string; domain?: string; reasons: string[]; watch_out?: string; next_step?: string;
 };
 
@@ -20,7 +20,7 @@ function Header() {
         <Sparkles size={24} color="#fff" />
       </View>
       <Title>AI Match</Title>
-      <Muted>Tell us what matters: drive time, budget, practice nights, playing time or the toughest competition. We search clubs and tryouts near you, plus spots on Pitchside, and explain the best fits.</Muted>
+      <Muted>Tell us what matters: drive time, budget, practice nights, playing time or the toughest competition. We search clubs and tryouts near you, plus spots on Wazza, and explain the best fits.</Muted>
     </View>
   );
 }
@@ -133,7 +133,7 @@ export default function MatchTab() {
                   <Text style={[s.bold, { fontSize: 16 }]}>{m.club}{m.team ? ` ${m.team}` : ""}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                     {m.source === "web" ? <Globe size={13} color={colors.inkSoft} /> : null}
-                    <Muted style={{ fontSize: 13 }}>{m.source === "web" ? `From ${m.domain}, not on Pitchside yet` : `On Pitchside${m.age_group ? ` · ${m.age_group}` : ""}`}</Muted>
+                    <Muted style={{ fontSize: 13 }}>{m.source === "web" ? `From ${m.domain}, not on Wazza yet` : `On Wazza${m.age_group ? ` · ${m.age_group}` : ""}`}</Muted>
                   </View>
                   {m.reasons.map((r, k) => (
                     <View key={k} style={{ flexDirection: "row", gap: 6 }}>
@@ -157,7 +157,7 @@ export default function MatchTab() {
                       {requested[m.key] ? (
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                           <Check size={15} color={colors.inkSoft} />
-                          <Text style={[s.semi, { color: colors.inkSoft, fontSize: 14 }]}>We&apos;ll invite them to Pitchside</Text>
+                          <Text style={[s.semi, { color: colors.inkSoft, fontSize: 14 }]}>We&apos;ll invite them to Wazza</Text>
                         </View>
                       ) : (
                         <Press
@@ -169,7 +169,7 @@ export default function MatchTab() {
                           style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
                         >
                           <Megaphone size={15} color={colors.ink} />
-                          <Text style={[s.semi, { fontSize: 14 }]}>Bring this club to Pitchside</Text>
+                          <Text style={[s.semi, { fontSize: 14 }]}>Bring this club to Wazza</Text>
                         </Press>
                       )}
                     </View>

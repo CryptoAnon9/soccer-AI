@@ -53,7 +53,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <header className="space-y-2">
         <h1 className="display-lg flex items-center gap-3"><GraduationCap size={34} /> College programs</h1>
-        <p className="max-w-2xl text-ink-soft">College coaches verified on Pitchside. Players can message them directly, and a linked parent is always included in the chat.</p>
+        <p className="max-w-2xl text-ink-soft">College coaches verified on Wazza. Players can message them directly, and a linked parent is always included in the chat.</p>
       </header>
 
       {profile?.role === "player" && (

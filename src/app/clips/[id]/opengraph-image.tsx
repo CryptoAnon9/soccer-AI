@@ -8,7 +8,7 @@ import { lookById } from "@/lib/edits";
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Youth soccer highlight on Pitchside";
+export const alt = "Youth soccer highlight on Wazza";
 
 // Branded card (no video frame, so no child's face in link previews).
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +22,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const a = (data as any)?.athlete;
   const font = await readFile(join(process.cwd(), "assets/BigShouldersDisplay-900.woff"));
-  const name = a ? athleteName(a) : "Pitchside";
+  const name = a ? athleteName(a) : "Wazza";
   const age = a ? ageGroup(a.birth_year) : "";
   const look = lookById(data?.look);
   return new ImageResponse(
@@ -43,14 +43,14 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <span style={{ display: "flex", alignSelf: "flex-start", background: "#0a0a0a", color: "#ffffff", fontSize: 64, padding: "6px 20px", borderRadius: 14, transform: "rotate(-2deg)", marginBottom: 28 }}>{data.label_text}</span>
           ) : null}
           <span style={{ fontSize: 76, color: "#0a0a0a", lineHeight: 0.95 }}>New highlight</span>
-          <span style={{ fontSize: 36, color: "#6b6b6b", marginTop: 18 }}>{look.id !== "original" ? `${look.name} · ` : ""}Watch it on Pitchside</span>
+          <span style={{ fontSize: 36, color: "#6b6b6b", marginTop: 18 }}>{look.id !== "original" ? `${look.name} · ` : ""}Watch it on Wazza</span>
           <div style={{ display: "flex", alignItems: "center", marginTop: 40 }}>
             <div style={{ width: 54, height: 54, borderRadius: 14, background: "#111111", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <div style={{ width: 22, height: 22, borderRadius: 11, border: "4px solid #fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <div style={{ width: 8, height: 8, borderRadius: 4, background: "#ffffff" }} />
               </div>
             </div>
-            <span style={{ fontSize: 44, color: "#0a0a0a", marginLeft: 14 }}>Pitchside</span>
+            <span style={{ fontSize: 44, color: "#0a0a0a", marginLeft: 14 }}>Wazza</span>
           </div>
         </div>
       </div>

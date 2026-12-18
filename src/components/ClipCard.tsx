@@ -371,7 +371,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
               <span>{compact(comments.length)}</span>
             </button>
             {visibility === "public" && (
-              <ShareButton variant="rail" signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Pitchside`} text={clip.caption ?? undefined} />
+              <ShareButton variant="rail" signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Wazza`} text={clip.caption ?? undefined} />
             )}
             <button onClick={() => { feedMuted = !muted; setMuted(!muted); }} aria-label={muted ? "Turn sound on" : "Mute"} className={railBtn}>
               <span className={railIcon}>{muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</span>
@@ -426,7 +426,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
           <MessageCircle size={22} />
           <span className="num text-base">{comments.length}</span>
         </button>
-        {visibility === "public" && <ShareButton signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Pitchside`} text={clip.caption ?? undefined} />}
+        {visibility === "public" && <ShareButton signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Wazza`} text={clip.caption ?? undefined} />}
       </div>
 
       {clip.caption && <p className="px-1 text-[15px]"><Link href={`/athletes/${a.id}`} className="font-bold">{athleteName(a)}</Link> {clip.caption}</p>}

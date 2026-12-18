@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   const to = u?.user?.email;
   if (!to) return NextResponse.json({ ok: true, skipped: "no email" });
 
-  const footer = "You're getting this because of activity on your Pitchside account. Turn off email alerts anytime in Settings.";
+  const footer = "You're getting this because of activity on your Wazza account. Turn off email alerts anytime in Settings.";
   let subject: string;
   let body: { html: string; text: string };
 

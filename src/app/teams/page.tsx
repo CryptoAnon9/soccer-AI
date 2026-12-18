@@ -87,7 +87,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
       </Link>
 
       <section aria-label="Open spots on the app">
-        <p className="mb-2 text-sm font-semibold text-ink-soft">{openings.length} open {openings.length === 1 ? "spot" : "spots"} on Pitchside</p>
+        <p className="mb-2 text-sm font-semibold text-ink-soft">{openings.length} open {openings.length === 1 ? "spot" : "spots"} on Wazza</p>
         {openings.length ? (
           <div className="panel overflow-hidden">{openings.map((o) => <FixtureRow key={o.id} o={o} />)}</div>
         ) : (

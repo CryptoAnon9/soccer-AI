@@ -13,7 +13,7 @@ export default async function MatchPage() {
       <span className="grid h-12 w-12 place-items-center rounded-2xl bg-kit text-white"><Sparkles size={24} /></span>
       <h1 className="display-lg mt-4">AI Match</h1>
       <p className="mt-2 max-w-md text-ink-soft">
-        Tell us what matters: drive time, budget, practice nights, playing time or the toughest competition. We search clubs and tryouts near you, plus spots posted on Pitchside, and explain the best fits.
+        Tell us what matters: drive time, budget, practice nights, playing time or the toughest competition. We search clubs and tryouts near you, plus spots posted on Wazza, and explain the best fits.
       </p>
     </div>
   );

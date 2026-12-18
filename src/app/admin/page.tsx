@@ -129,8 +129,8 @@ export default async function AdminPage() {
         <button className="btn sm:col-span-2">Create challenge</button>
       </form>
 
-      <h2 className="display-md pt-4">Clubs families want on Pitchside</h2>
-      <p className="text-sm text-ink-soft">From the &ldquo;Bring this club to Pitchside&rdquo; button in AI Match. Pitch the top ones first.</p>
+      <h2 className="display-md pt-4">Clubs families want on Wazza</h2>
+      <p className="text-sm text-ink-soft">From the &ldquo;Bring this club to Wazza&rdquo; button in AI Match. Pitch the top ones first.</p>
       {!wanted?.length ? (
         <p className="text-sm text-ink-soft">No requests yet.</p>
       ) : (

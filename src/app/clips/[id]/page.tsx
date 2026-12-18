@@ -17,8 +17,8 @@ async function load(id: string) {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const { clip } = await load(id);
-  if (!clip) return { title: "Clip not available · Pitchside" };
-  const title = `${athleteName(clip.athlete)} · ${ageGroup(clip.athlete.birth_year)} highlight on Pitchside`;
+  if (!clip) return { title: "Clip not available · Wazza" };
+  const title = `${athleteName(clip.athlete)} · ${ageGroup(clip.athlete.birth_year)} highlight on Wazza`;
   const description = clip.caption || "Youth soccer highlights and team finder.";
   return { title, description, openGraph: { title, description, type: "video.other" }, twitter: { card: "summary_large_image", title, description } };
 }
@@ -32,7 +32,7 @@ export default async function ClipPage({ params }: { params: Promise<{ id: strin
       <ClipCard clip={clip} me={user?.id ?? null} />
       <div className="mx-auto flex max-w-[460px] flex-wrap gap-3">
         <Link href={`/athletes/${clip.athlete.id}`} className="btn-ghost">More from {athleteName(clip.athlete)}</Link>
-        {!user && <Link href="/login?mode=signup" className="btn">Join Pitchside free</Link>}
+        {!user && <Link href="/login?mode=signup" className="btn">Join Wazza free</Link>}
       </div>
     </div>
   );

@@ -62,7 +62,7 @@ export async function ParentLinkCard({ supabase, role, msg, err }: { supabase: S
           </>
         ) : (
           <>
-            <p className="text-sm text-ink-soft">College coaches can message you once a parent or guardian is linked. They&apos;re included in every chat. Your parent needs their own Pitchside account set up as a parent.</p>
+            <p className="text-sm text-ink-soft">College coaches can message you once a parent or guardian is linked. They&apos;re included in every chat. Your parent needs their own Wazza account set up as a parent.</p>
             {mine?.status === "pending" && <p className="notice">Request sent. Waiting for your parent to accept it from their account.</p>}
             {msg === "linked" && !mine && <p className="notice">If that email belongs to a parent account, they&apos;ll get a request to accept. Check the spelling, or ask them to sign up as a parent first.</p>}
             {err && <p className="notice-red">{err}</p>}

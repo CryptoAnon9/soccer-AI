@@ -27,8 +27,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     ? `DTSTART;TZID=America/New_York:${d}T${pad(t[0])}${pad(t[1])}00\r\nDTEND;TZID=America/New_York:${d}T${pad((t[0] + 2) % 24)}${pad(t[1])}00`
     : `DTSTART;VALUE=DATE:${d}`;
   const ics = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pitchside//Tryouts//EN", "BEGIN:VEVENT",
-    `UID:${o.id}@pitchside`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`, when,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wazza//Tryouts//EN", "BEGIN:VEVENT",
+    `UID:${o.id}@wazza`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`, when,
     `SUMMARY:${esc(`Tryout: ${team?.club_name ?? ""} ${team?.team_name ?? ""}`.trim())}`,
     o.location ? `LOCATION:${esc(o.location)}` : "",
     o.details ? `DESCRIPTION:${esc(o.details)}` : "",

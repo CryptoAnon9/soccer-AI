@@ -109,7 +109,7 @@ export default function AthleteScreen() {
         athleteId={id} me={me} isCoach={profile?.role === "coach"} isVerified={!!profile?.coach_verified} isOwner={isOwner}
         bySkill={bySkill} mine={mySkills} shortlisted={shortlisted} onChange={load}
       />
-      <Press onPress={() => { const url = `${WEB_URL}/athletes/${id}`; Share.share({ message: `${athleteName(a)} on Pitchside: ${url}`, url }); }}
+      <Press onPress={() => { const url = `${WEB_URL}/athletes/${id}`; Share.share({ message: `${athleteName(a)} on Wazza: ${url}`, url }); }}
         style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", padding: 6 }} accessibilityRole="button">
         <Share2 size={18} color={colors.kit} />
         <Text style={[s.semi, { color: colors.kit, fontSize: 15 }]}>Share profile</Text>

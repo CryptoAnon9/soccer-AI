@@ -1,21 +1,21 @@
-/** Center-circle mark + condensed wordmark. */
-export function Mark({ size = 28 }: { size?: number }) {
+/** The Wazza mark: a W with a dot above it, which reads as a player celebrating, arms up. */
+export function Mark({ size = 28, inverted = false }: { size?: number; inverted?: boolean }) {
+  const bg = inverted ? "#fff" : "var(--color-ink, #111)";
+  const fg = inverted ? "var(--color-ink, #111)" : "#fff";
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="var(--color-kit)" />
-      <rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#fff" strokeWidth="1.8" />
-      <line x1="6" y1="16" x2="26" y2="16" stroke="#fff" strokeWidth="1.8" />
-      <circle cx="16" cy="16" r="4.2" fill="none" stroke="#fff" strokeWidth="1.8" />
-      <circle cx="16" cy="16" r="1.6" fill="#fff" />
+    <svg className="wz-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill={bg} />
+      <path d="M6.2 11.2 L10.6 23.6 L16 15.4 L21.4 23.6 L25.8 11.2" fill="none" stroke={fg} strokeWidth="3.3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="16" cy="9.2" r="2.6" fill={fg} />
     </svg>
   );
 }
 
-export default function Logo({ size = 28 }: { size?: number }) {
+export default function Logo({ size = 28, inverted = false }: { size?: number; inverted?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <Mark size={size} />
-      <span className="font-display text-[26px] font-extrabold leading-none tracking-tight text-ink">Pitchside</span>
+      <Mark size={size} inverted={inverted} />
+      <span className={`font-display text-[28px] font-black uppercase leading-none tracking-wide ${inverted ? "text-white" : "text-ink"}`} style={{ transform: "skewX(-8deg)" }}>Wazza</span>
     </span>
   );
 }

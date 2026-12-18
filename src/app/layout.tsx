@@ -3,10 +3,10 @@ import "./globals.css";
 import { MobileBars, Sidebar } from "@/components/Nav";
 
 export const metadata: Metadata = {
-  title: "Pitchside: youth soccer highlights and team finder",
+  title: "Wazza: youth soccer highlights and team finder",
   description: "Players post highlights. Coaches post open spots. Families find the right team.",
   // Opens full-screen, without Safari's address bar, when added to the home screen.
-  appleWebApp: { capable: true, title: "Pitchside", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Wazza", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1, viewportFit: "cover" };

@@ -31,7 +31,7 @@ export default function Privacy() {
       <ul className="list-disc space-y-1 pl-5">
         <li>To run the app: show clips, connect families with teams, and send notifications you&apos;ve turned on.</li>
         <li><strong>Safety:</strong> every uploaded clip&apos;s caption and a few still frames are checked by an AI model before posting, and reports are reviewed by people.</li>
-        <li><strong>AI Match:</strong> when you use it, your player card details (not the player&apos;s name), your town and what you type are sent to an AI model to rank team spots on Pitchside and to search the web for nearby clubs and tryouts. Web searches use only general details like town, age group and level.</li>
+        <li><strong>AI Match:</strong> when you use it, your player card details (not the player&apos;s name), your town and what you type are sent to an AI model to rank team spots on Wazza and to search the web for nearby clubs and tryouts. Web searches use only general details like town, age group and level.</li>
       </ul>
 
       <h2 className="display-sm pt-4">Who can see what</h2>

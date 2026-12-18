@@ -149,7 +149,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
               // Signed in: send it to your chats (or share elsewhere from there). Signed out: system share.
               if (me) return router.push({ pathname: "/share-clip/[postId]", params: { postId: clip.id, title: athleteName(clip.athlete) } });
               const url = `${WEB_URL}/clips/${clip.id}`;
-              Share.share({ message: `${athleteName(clip.athlete)} on Pitchside: ${url}`, url });
+              Share.share({ message: `${athleteName(clip.athlete)} on Wazza: ${url}`, url });
             }}
             style={styles.railBtn}
             accessibilityLabel="Share"

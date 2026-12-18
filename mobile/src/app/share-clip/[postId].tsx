@@ -72,7 +72,7 @@ export default function ShareClip() {
         />
       )}
       <View style={{ borderTopWidth: 1, borderColor: colors.line, padding: 14, paddingBottom: 28 }}>
-        <Press onPress={() => Share.share({ message: `${title ?? "A clip"} on Pitchside: ${url}`, url })}
+        <Press onPress={() => Share.share({ message: `${title ?? "A clip"} on Wazza: ${url}`, url })}
           style={{ alignItems: "center", paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.line }}>
           <Text style={s.semi}>Share elsewhere…</Text>
         </Press>

@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Lets families "Add to Home Screen" and open the site full-screen like an app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Pitchside",
-    short_name: "Pitchside",
+    name: "Wazza",
+    short_name: "Wazza",
     description: "Youth soccer highlights and team finder.",
     start_url: "/",
     display: "standalone",

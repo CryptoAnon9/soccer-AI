@@ -11,7 +11,7 @@ const DAILY_RUNS = Number(process.env.MATCH_DAILY_LIMIT || 10);
 const MAX_SEARCHES = 5;
 
 type RawMatch = {
-  source: "pitchside" | "web";
+  source: "wazza" | "web";
   opening_id?: string;
   club: string;
   team?: string;
@@ -23,7 +23,7 @@ type RawMatch = {
 };
 
 export type MatchResult = {
-  source: "pitchside" | "web";
+  source: "wazza" | "web";
   key: string;
   score: number;
   club: string;
@@ -39,7 +39,7 @@ export type MatchResult = {
 
 /**
  * POST { athleteId?: string, description: string, town?: string }
- * Ranks (1) open spots posted on Pitchside and (2) real clubs/tryouts Claude finds
+ * Ranks (1) open spots posted on Wazza and (2) real clubs/tryouts Claude finds
  * with web search near the family's town. Web results are only returned with a URL
  * that actually came back from a search, so links can't be made up.
  */
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Add your town (or describe where you are) so we can search nearby clubs." }, { status: 400 });
   }
 
-  // ---- Pitchside candidates ----
+  // ---- Wazza candidates ----
   let q = supabase
     .from("openings")
     .select("id, kind, positions, details, event_date, team:teams!inner(id, club_name, team_name, birth_year, gender, level, league, town, practice_schedule, annual_cost, description)")
@@ -138,14 +138,14 @@ export async function POST(req: Request) {
         "two is unrealistic), positions, drive time from the town, cost/schedule limits the family mentions, and playing-time philosophy.",
         "Be honest: if something is a weak fit, score it low. Never invent tryout dates, prices or contacts; if the web page doesn't say, say so in watch_out.",
         "For web results, url MUST be a page you actually got back from web_search. Don't list a club twice.",
-        'Reply with ONLY JSON, no prose: {"matches":[{"source":"pitchside"|"web","opening_id":"(pitchside only)","club":"...","team":"(if known)",',
+        'Reply with ONLY JSON, no prose: {"matches":[{"source":"wazza"|"web","opening_id":"(wazza only)","club":"...","team":"(if known)",',
         '"url":"(web only)","score":0-100,"reasons":["..."],"watch_out":"...","next_step":"(e.g. Tryouts listed for May; register on the club site)"}],',
         '"advice":"one or two sentences"}. Return at most 8 matches, best first.',
       ].join("\n"),
       messages: [
         {
           role: "user",
-          content: JSON.stringify({ town, player, family_says: description, pitchside_candidates: candidates }),
+          content: JSON.stringify({ town, player, family_says: description, wazza_candidates: candidates }),
         },
       ],
     });
@@ -184,9 +184,9 @@ export async function POST(req: Request) {
   for (const m of parsed.matches ?? []) {
     const score = Math.max(0, Math.min(100, Math.round(Number(m.score) || 0)));
     const reasons = (m.reasons ?? []).filter((r) => typeof r === "string").slice(0, 4);
-    if (m.source === "pitchside" && m.opening_id && byOpening.has(m.opening_id)) {
+    if (m.source === "wazza" && m.opening_id && byOpening.has(m.opening_id)) {
       const c = byOpening.get(m.opening_id)!;
-      results.push({ source: "pitchside", key: c.opening_id, score, club: c.club, team: c.team, age_group: c.age_group, team_id: c.team_id, reasons, watch_out: m.watch_out, next_step: m.next_step });
+      results.push({ source: "wazza", key: c.opening_id, score, club: c.club, team: c.team, age_group: c.age_group, team_id: c.team_id, reasons, watch_out: m.watch_out, next_step: m.next_step });
     } else if (m.source === "web" && m.url && seen.has(normalize(m.url))) {
       let domain: string | undefined;
       try { domain = new URL(m.url).hostname.replace(/^www\./, ""); } catch { continue; }

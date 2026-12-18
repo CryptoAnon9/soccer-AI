@@ -54,7 +54,7 @@ export default function Colleges() {
 
   return (
     <Screen edges={[]}>
-      <Muted>College coaches verified on Pitchside. Players can message them directly; a linked parent is always included.</Muted>
+      <Muted>College coaches verified on Wazza. Players can message them directly; a linked parent is always included.</Muted>
       {profile?.role === "player" && (
         <Notice>{needsParent ? "Link a parent in Settings first. " : ""}NCAA: you can write anytime, but D1 and D2 coaches can only reply from June 15 after your sophomore year.</Notice>
       )}

@@ -24,8 +24,8 @@ export function athleteName(a: { first_name: string; last_initial: string }) {
   return `${a.first_name} ${a.last_initial}.`;
 }
 
-export const APP_NAME = "Pitchside";
-export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || "support@pitchside.app";
+export const APP_NAME = "Wazza";
+export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || "support@wazza.app";
 export const WEB_URL = (process.env.EXPO_PUBLIC_API_URL || "").replace(/\/$/, "");
 
 /** Matchday palette, shared with the website. */

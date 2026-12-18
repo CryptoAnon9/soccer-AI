@@ -93,7 +93,7 @@ export default function Onboarding() {
             <Text style={{ color: colors.kit, fontFamily: fonts.semi, textDecorationLine: "underline" }} onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/terms`)}>Terms of Use</Text>
             {" "}and{" "}
             <Text style={{ color: colors.kit, fontFamily: fonts.semi, textDecorationLine: "underline" }} onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/privacy`)}>Privacy Policy</Text>.
-            {" "}Pitchside has <Text style={s.bold}>zero tolerance</Text> for objectionable content or abusive users. Violations are removed and accounts banned.
+            {" "}Wazza has <Text style={s.bold}>zero tolerance</Text> for objectionable content or abusive users. Violations are removed and accounts banned.
           </Text>
         </View>
       </View>

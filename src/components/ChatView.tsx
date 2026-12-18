@@ -127,7 +127,7 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
     if (reason === null) return;
     start(async () => {
       const res = await reportMessage(m.id, reason);
-      alert(res.error ? `Couldn't send the report: ${res.error}` : "Reported. Thanks for helping keep Pitchside safe.");
+      alert(res.error ? `Couldn't send the report: ${res.error}` : "Reported. Thanks for helping keep Wazza safe.");
       setPicked(null);
     });
   }

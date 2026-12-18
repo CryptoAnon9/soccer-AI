@@ -18,7 +18,7 @@ export default function Logo({ size = 28, light = false }: { size?: number; ligh
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <Mark size={size} />
-      <Text style={{ fontFamily: fonts.display, fontSize: size * 0.95, color: light ? "#fff" : colors.ink }}>Pitchside</Text>
+      <Text style={{ fontFamily: fonts.display, fontSize: size * 0.95, color: light ? "#fff" : colors.ink }}>Wazza</Text>
     </View>
   );
 }

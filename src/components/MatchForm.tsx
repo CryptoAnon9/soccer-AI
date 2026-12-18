@@ -106,7 +106,7 @@ export default function MatchForm({ athletes, defaultTown }: { athletes: { id: s
         <section className="space-y-4">
           <div>
             <h2 className="display-md">Best fits near {result.town}</h2>
-            {webCount > 0 && <p className="mt-1 text-sm text-ink-soft">Includes {webCount} {webCount === 1 ? "club" : "clubs"} found on the web that {webCount === 1 ? "isn't" : "aren't"} on Pitchside yet. Check details on their site.</p>}
+            {webCount > 0 && <p className="mt-1 text-sm text-ink-soft">Includes {webCount} {webCount === 1 ? "club" : "clubs"} found on the web that {webCount === 1 ? "isn't" : "aren't"} on Wazza yet. Check details on their site.</p>}
           </div>
           {result.advice && <p className="text-[15px]">{result.advice}</p>}
           <ol className="panel overflow-hidden">
@@ -123,7 +123,7 @@ export default function MatchForm({ athletes, defaultTown }: { athletes: { id: s
                       {m.source === "web" ? (
                         <span className="chip"><Globe size={12} /> {m.domain}</span>
                       ) : (
-                        <span className="chip-kit">On Pitchside</span>
+                        <span className="chip-kit">On Wazza</span>
                       )}
                     </div>
                     {m.age_group && <p className="text-sm text-ink-soft">{m.age_group}</p>}
@@ -136,10 +136,10 @@ export default function MatchForm({ athletes, defaultTown }: { athletes: { id: s
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
                         <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm font-semibold text-kit hover:underline">Visit club site <ArrowUpRight size={15} /></a>
                         {requested[m.key] === "done" ? (
-                          <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-soft"><Check size={15} /> We&apos;ll invite them to Pitchside</span>
+                          <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-soft"><Check size={15} /> We&apos;ll invite them to Wazza</span>
                         ) : (
                           <button type="button" onClick={() => requestClub(m)} disabled={requested[m.key] === "sending"} className="flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-kit">
-                            <Megaphone size={15} /> Bring this club to Pitchside
+                            <Megaphone size={15} /> Bring this club to Wazza
                           </button>
                         )}
                       </div>

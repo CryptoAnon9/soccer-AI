@@ -119,7 +119,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </div>
           )}
           {isOwner && <Link href={`/athletes/${id}/edit`} className="btn-ghost w-full"><Pencil size={16} /> Edit player card</Link>}
-          <div className="flex justify-center"><ShareButton variant="button" path={`/athletes/${id}`} title={`${athleteName(a)} on Pitchside`} /></div>
+          <div className="flex justify-center"><ShareButton variant="button" path={`/athletes/${id}`} title={`${athleteName(a)} on Wazza`} /></div>
           <AthleteControls
             athleteId={id}
             ownerId={a.owner_id}
