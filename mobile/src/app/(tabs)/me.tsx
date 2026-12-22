@@ -93,7 +93,6 @@ export default function Me() {
         <Title>{profile.display_name}</Title>
         <Muted>{profile.role === "coach" ? "Coach" : profile.role === "parent" ? "Parent" : "Player"}{profile.town ? `, ${profile.town}` : ""}</Muted>
       </View>
-      {steps && session ? <GetSetUp userId={session.user.id} steps={steps} /> : null}
       {profile.banned && <Notice tone="red">Your account is suspended for breaking the Terms. Contact support if you think this is a mistake.</Notice>}
 
       {profile.role === "coach" ? (
@@ -152,6 +151,7 @@ export default function Me() {
         </>
       )}
       {moreLinks}
+      {steps && session ? <GetSetUp userId={session.user.id} steps={steps} /> : null}
       {settingsLink}
     </Screen>
   );

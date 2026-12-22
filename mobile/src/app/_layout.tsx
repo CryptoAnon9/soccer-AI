@@ -94,7 +94,6 @@ function Gate() {
       <Stack.Screen name="colleges" options={{ title: "College programs" }} />
       <Stack.Screen name="shortlist" options={{ title: "Your shortlist" }} />
       <Stack.Screen name="saved" options={{ title: "Saved" }} />
-      <Stack.Screen name="welcome" options={{ title: "", headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="join/index" options={{ title: "Join a team" }} />
       <Stack.Screen name="join/[code]" options={{ title: "Join a team" }} />
       <Stack.Screen name="club/[id]" options={{ title: "" }} />

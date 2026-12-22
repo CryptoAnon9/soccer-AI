@@ -82,9 +82,7 @@ export async function createAthlete(fd: FormData) {
   // Came from a coach's invite link: go back to it to finish joining the team.
   const pending = (await cookies()).get(JOIN_COOKIE)?.value;
   if (isInviteCode(pending)) redirect(`/join/${pending}`);
-  // A family's first card: show them what they can do next. Later cards go straight to the card.
-  const { count } = await supabase.from("athletes").select("id", { count: "exact", head: true }).eq("owner_id", user.id);
-  redirect(count === 1 ? "/welcome" : `/athletes/${data.id}`);
+  redirect(`/athletes/${data.id}`);
 }
 
 export async function updateAthleteSettings(athleteId: string, patch: { looking_for_team?: boolean; comments_enabled?: boolean }) {

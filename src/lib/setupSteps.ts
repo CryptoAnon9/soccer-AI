@@ -8,7 +8,7 @@ const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) =
 };
 
 /**
- * The "Get set up" checklist for a new account, worked out from what they've actually done.
+ * "Ideas to try" for a new account (bottom of the You page) for a new account, worked out from what they've actually done.
  * Returns null once the account is over 30 days old (by then it's noise).
  */
 export async function setupSteps(supabase: SupabaseClient, user: { id: string }, profile: { role: string; created_at?: string | null }): Promise<SetupStep[] | null> {
@@ -47,8 +47,8 @@ export async function setupSteps(supabase: SupabaseClient, user: { id: string },
   ]);
   return [
     { key: "card", title: profile.role === "parent" ? "Add your player" : "Make your player card", text: "First name and last initial only", href: "/athletes/new", done: cardIds.length > 0 },
-    { key: "clip", title: "Post a first highlight", text: "A goal, a save, a skill. Even 10 seconds works", href: "/upload", done: clips > 0 },
-    { key: "follow", title: "Follow 3 players", text: "Fills your Following feed with clips you care about", href: "/?feed=following", done: follows >= 3 },
+    { key: "clip", title: "Post a highlight", text: "A goal, a save, a skill. Even 10 seconds works", href: "/upload", done: clips > 0 },
+    { key: "follow", title: "Follow a few players", text: "Their new clips show up in your Following feed", href: "/?feed=following", done: follows >= 3 },
     { key: "team", title: "Join your team", text: "Use your coach's link or code, or find a new team", href: "/join", done: teams > 0 },
   ];
 }

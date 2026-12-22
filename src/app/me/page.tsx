@@ -43,7 +43,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     return (
       <div className="mx-auto max-w-3xl space-y-8">
         {header}
-        {setup}
         {!profile.coach_verified && (
           <p className="notice">Your coach account isn&apos;t verified yet. Email your club affiliation and a current SafeSport certificate to support to get the verified badge.</p>
         )}
@@ -66,6 +65,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
             <p className="text-ink-soft">Add your first team, then post open spots and tryouts.</p>
           )}
         </section>
+        {setup}
         <Settings userId={user.id} isAdmin={profile.is_admin} isCoach={profile.role === "coach"} askConfirm={!!confirm} />
       </div>
     );
@@ -83,7 +83,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   return (
     <div className="mx-auto max-w-3xl space-y-10">
       {header}
-      {setup}
       <ParentLinkCard supabase={supabase} role={profile.role === "player" ? "player" : "parent"} msg={msg} err={err} />
       <section className="space-y-4">
         <div className="flex items-center justify-between">
@@ -123,6 +122,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           </div>
         )}
       </section>
+      {setup}
       <Settings userId={user.id} isAdmin={profile.is_admin} askConfirm={!!confirm} />
     </div>
   );
