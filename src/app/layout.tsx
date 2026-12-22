@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Suspense } from "react";
 import { MobileBars, Sidebar } from "@/components/Nav";
+import AnalyticsUser from "@/components/AnalyticsUser";
 
 export const metadata: Metadata = {
   title: "Wazza: youth soccer highlights and team finder",
@@ -20,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Sidebar />
           <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8">{children}</main>
         </div>
+        <Suspense fallback={null}><AnalyticsUser /></Suspense>
       </body>
     </html>
   );

@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import { useSheetDrag } from "@/components/useSheetDrag";
 import { createClient } from "@/lib/supabase/client";
 import type { ConversationRow } from "@/lib/messages";
+import { trackClient } from "@/components/Analytics";
 
 /**
  * Share sheet for a clip (Instagram-style): send it to people you already chat with, with an
@@ -39,6 +40,7 @@ export default function SendClipSheet({ url, title, text, onClose }: { url: stri
     const body = note.trim() ? `${note.trim()}\n${url}` : url;
     const { error } = await supabase.rpc("send_message", { conv: c.conversation_id, body, p_athlete: null, p_team: null });
     setSent((s) => ({ ...s, [c.conversation_id]: error ? "error" : "sent" }));
+    if (!error) trackClient("clip_shared", { to: "chat" });
   }
 
   const shown = (chats ?? []).filter((c) => c.other_name.toLowerCase().includes(q.trim().toLowerCase()));

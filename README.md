@@ -42,6 +42,20 @@ A social app for youth soccer. Players post highlight clips. Coaches and clubs p
 
 Deploy: push to GitHub, import the repo in Vercel, and add the same env vars.
 
+## Usage tracking (PostHog)
+
+Optional, free tier is plenty. Counts page views and key moments (account created, clip posted,
+team joined, AI Match run, and so on) so you can see what pilot families actually use.
+Kept minimal on purpose: no click autocapture, no session recording, no IP address, invite codes
+scrubbed from addresses, "Do Not Track" respected.
+
+1. Sign up at posthog.com, create a project (US or EU), and copy the **Project API key** (starts with `phc_`).
+2. In PostHog project settings, turn on **Discard client IP data**.
+3. In Vercel, add `NEXT_PUBLIC_POSTHOG_KEY` = that key. For an EU project also add
+   `NEXT_PUBLIC_POSTHOG_HOST` = `https://eu.i.posthog.com`. Redeploy.
+
+Without the key, nothing is sent.
+
 ## Error tracking (Sentry)
 
 Off until you add a key. Create a free project at sentry.io (platform: Next.js), copy its DSN, then:

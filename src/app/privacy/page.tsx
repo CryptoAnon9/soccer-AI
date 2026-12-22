@@ -34,19 +34,20 @@ export default function Privacy() {
         <li>To run the app: show clips, connect families with teams, and send notifications you&apos;ve turned on.</li>
         <li><strong>Safety:</strong> every uploaded clip&apos;s caption and a few still frames are checked by an AI model before posting, and reports are reviewed by people.</li>
         <li><strong>AI Match:</strong> when you use it, your player card details (not the player&apos;s name), your town and what you type are sent to an AI model to rank team spots on Wazza and to search the web for nearby clubs and tryouts. Web searches use only general details like town, age group and level.</li>
+        <li><strong>Improving the app:</strong> we count which pages are visited and when key things happen (for example, an account is created, a clip is posted, a family joins a team), tied to your account&apos;s random ID. We don&apos;t record your name, email, messages, what you type, your IP address, or recordings of your screen, and this isn&apos;t used for ads or shared to build profiles. If your browser sends &quot;Do Not Track&quot;, page visits aren&apos;t counted.</li>
       </ul>
 
       <h2 className="display-sm pt-4">Who can see what</h2>
       <ul className="list-disc space-y-1 pl-5">
         <li>Public clips and player cards (first name + last initial) are visible to anyone, including people without an account.</li>
-        <li>Private clips are visible only to the account owner and to coaches of teams you&apos;ve sent interest to.</li>
+        <li>Private clips are visible only to the account owner, to coaches of teams you&apos;ve sent interest to, and to the coach of a team your player is on.</li>
         <li>Interest messages are visible only to you and that team&apos;s coach.</li>
         <li>Direct messages are between coaches and parents. Players 13 and older can message only verified college coaches, and only after linking a parent account; that parent is automatically included in every such chat and sees every message. Club and youth coaches contact players through a parent. A chat is visible only to the two people in it. If someone reports a message, our moderators can read that chat to review the report. Messages are checked against a list of banned words, and we don&apos;t sell or advertise based on them.</li>
         <li>Blocked accounts can&apos;t see your players, clips or comments.</li>
       </ul>
 
       <h2 className="display-sm pt-4">Service providers</h2>
-      <p>We use Supabase (database, login, video storage), Vercel (website hosting), Anthropic (AI moderation and matching; it doesn&apos;t use our data to train its models under its commercial terms), and Expo/Apple/Google (push notifications). They process data only to provide their service to us.</p>
+      <p>We use Supabase (database, login, video storage), Vercel (website hosting), Anthropic (AI moderation and matching; it doesn&apos;t use our data to train its models under its commercial terms), PostHog (usage counts, as described above), Sentry (error reports), and Expo/Apple/Google (push notifications). They process data only to provide their service to us.</p>
 
       <h2 className="display-sm pt-4">Retention & deletion</h2>
       <p>We keep your data while your account is open. You can delete any clip at any time. Me → Settings → Delete account permanently deletes your account, player cards, clips and comments right away. Backups roll off within 7 days. Parents can review or delete their child&apos;s information at any time this way, or by emailing us.</p>

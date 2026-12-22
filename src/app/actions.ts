@@ -7,6 +7,7 @@ import { createClient, deleteAccount, fastPathFor, getSessionProfile, serviceCli
 import { requestFastVersion } from "@/lib/fastVideoRequest";
 import { createModeratedPost, type NewPost } from "@/lib/posts";
 import { isInviteCode, JOIN_COOKIE } from "@/lib/teamInvite";
+import { track } from "@/lib/analytics";
 
 function str(fd: FormData, k: string) {
   const v = fd.get(k);
@@ -46,6 +47,7 @@ export async function createProfile(fd: FormData) {
     terms_accepted_at: new Date().toISOString(),
   });
   if (error) redirect(`/onboarding?error=${encodeURIComponent(error.message)}`);
+  track(user.id, "account_created", { role, from_invite: isInviteCode((await cookies()).get(JOIN_COOKIE)?.value) });
   redirect(role === "coach" ? "/teams/new" : "/athletes/new");
 }
 
@@ -76,6 +78,7 @@ export async function createAthlete(fd: FormData) {
     .select("id")
     .single();
   if (error) throw new Error(error.message);
+  track(user.id, "player_card_created");
   // Came from a coach's invite link: go back to it to finish joining the team.
   const pending = (await cookies()).get(JOIN_COOKIE)?.value;
   if (isInviteCode(pending)) redirect(`/join/${pending}`);
@@ -90,7 +93,10 @@ export async function updateAthleteSettings(athleteId: string, patch: { looking_
 
 export async function toggleFollow(athleteId: string, follow: boolean) {
   const { supabase, user } = await requireUser();
-  if (follow) await supabase.from("follows").insert({ follower_id: user.id, athlete_id: athleteId });
+  if (follow) {
+    await supabase.from("follows").insert({ follower_id: user.id, athlete_id: athleteId });
+    track(user.id, "player_followed", { where: "profile" });
+  }
   else await supabase.from("follows").delete().eq("follower_id", user.id).eq("athlete_id", athleteId);
   revalidatePath(`/athletes/${athleteId}`);
 }
@@ -100,6 +106,7 @@ export async function createPost(input: NewPost): Promise<{ error?: string }> {
   const { supabase, user } = await requireUser();
   const res = await createModeratedPost(supabase, user.id, input);
   if (!res.error) revalidatePath("/");
+  track(user.id, res.error ? "clip_rejected" : "clip_posted", { app: "web", visibility: input.visibility, in_challenge: !!input.challengeId });
   return res;
 }
 
@@ -119,7 +126,10 @@ export async function deletePost(postId: string) {
 
 export async function toggleLike(postId: string, like: boolean) {
   const { supabase, user } = await requireUser();
-  if (like) await supabase.from("likes").insert({ post_id: postId, user_id: user.id });
+  if (like) {
+    await supabase.from("likes").insert({ post_id: postId, user_id: user.id });
+    track(user.id, "clip_liked");
+  }
   else await supabase.from("likes").delete().eq("post_id", postId).eq("user_id", user.id);
 }
 
@@ -130,6 +140,7 @@ export async function toggleSave(postId: string, save: boolean): Promise<{ error
     ? await supabase.from("saved_clips").upsert({ post_id: postId, user_id: user.id }, { onConflict: "user_id,post_id", ignoreDuplicates: true })
     : await supabase.from("saved_clips").delete().eq("post_id", postId).eq("user_id", user.id);
   if (error) return { error: error.code === "42P01" ? "Saving clips needs a database update (migration 0017)." : "Couldn't save this clip." };
+  if (save) track(user.id, "clip_saved");
   return {};
 }
 
@@ -139,6 +150,7 @@ export async function followFromClip(athleteId: string, follow: boolean): Promis
   const { error } = follow
     ? await supabase.from("follows").upsert({ follower_id: user.id, athlete_id: athleteId }, { onConflict: "follower_id,athlete_id", ignoreDuplicates: true })
     : await supabase.from("follows").delete().eq("follower_id", user.id).eq("athlete_id", athleteId);
+  if (!error && follow) track(user.id, "player_followed", { where: "clip" });
   return error ? { error: "Couldn't follow right now." } : {};
 }
 
@@ -146,6 +158,7 @@ export async function addComment(postId: string, body: string): Promise<{ error?
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("comments").insert({ post_id: postId, user_id: user.id, body: body.slice(0, 300) });
   if (error) return { error: error.code === "P0001" ? error.message : "You can't comment on this clip." };
+  track(user.id, "comment_posted");
   return {};
 }
 
@@ -166,7 +179,7 @@ export async function report(target: { postId?: string; commentId?: string }, re
 
 // ---------- messages ----------
 export async function startConversation(_prev: { error?: string } | undefined, fd: FormData): Promise<{ error?: string }> {
-  const { supabase } = await requireUser();
+  const { supabase, user, profile } = await requireUser();
   const to = str(fd, "to");
   const body = String(fd.get("body") ?? "").trim();
   if (!body) return { error: "Write a message first." };
@@ -177,6 +190,7 @@ export async function startConversation(_prev: { error?: string } | undefined, f
     p_team: str(fd, "team") || null,
   });
   if (error) return { error: error.message };
+  track(user.id, "chat_started", { role: profile?.role ?? null, about_player: !!str(fd, "athlete"), about_team: !!str(fd, "team") });
   revalidatePath("/messages");
   redirect(`/messages/${data}`);
 }
@@ -216,11 +230,12 @@ export async function createTeam(fd: FormData) {
     .select("id")
     .single();
   if (error) throw new Error(error.message);
+  track(user.id, "team_created", { level: str(fd, "level") });
   redirect(`/teams/${data.id}`);
 }
 
 export async function createOpening(teamId: string, fd: FormData) {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const { error } = await supabase.from("openings").insert({
     team_id: teamId,
     kind: str(fd, "kind") || "roster",
@@ -231,6 +246,7 @@ export async function createOpening(teamId: string, fd: FormData) {
     location: str(fd, "location") || null,
   });
   if (error) throw new Error(error.message);
+  track(user.id, "opening_posted", { kind: str(fd, "kind") || "roster" });
   revalidatePath(`/teams/${teamId}`);
 }
 
@@ -249,6 +265,7 @@ export async function sendInterest(openingId: string, teamId: string, fd: FormDa
     note: str(fd, "note") || null,
   });
   if (error && !error.message.includes("duplicate")) throw new Error(error.message);
+  if (!error) track(user.id, "interest_sent");
   revalidatePath(`/teams/${teamId}`);
 }
 
@@ -618,9 +635,10 @@ const missing0019 = (e: { code?: string; message?: string } | null) =>
 const UPDATE_DB = "Teams need a database update first (migration 0019).";
 
 export async function joinTeam(code: string, athleteIds: string[]): Promise<{ error?: string; teamId?: string }> {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const { data, error } = await supabase.rpc("join_team", { p_code: code, p_athletes: athleteIds });
   if (error) return { error: missing0019(error) ? UPDATE_DB : error.code === "P0001" ? error.message : "Couldn't join the team. Try again." };
+  track(user.id, "team_joined", { players: athleteIds.length });
   (await cookies()).delete(JOIN_COOKIE);
   revalidatePath(`/teams/${data}`);
   return { teamId: data as string };
@@ -649,6 +667,7 @@ export async function postTeamUpdate(teamId: string, body: string): Promise<{ er
   if (!text) return { error: "Write something first." };
   const { error } = await supabase.from("team_posts").insert({ team_id: teamId, author_id: user.id, body: text });
   if (error) return { error: missing0019(error) ? UPDATE_DB : error.code === "P0001" ? error.message : error.code === "42501" ? "Only the team's coach can post updates." : "Couldn't post the update." };
+  track(user.id, "team_update_posted");
   revalidatePath(`/teams/${teamId}`);
   return {};
 }

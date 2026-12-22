@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { clientForRequest, serviceClient } from "@/lib/supabase/server";
+import { track } from "@/lib/analytics";
 import { finishRun, latestRun, normalizeUrl, runsToday, startRun } from "@/lib/aiRuns";
 import { ageGroup, LEVEL_LABEL } from "@/lib/constants";
 
@@ -114,6 +115,7 @@ export async function POST(req: Request) {
 
   // Saved as 'running' now, so leaving the tab (or closing the app) doesn't lose it.
   const runId = await startRun(admin, user.id, "match", { athleteId: body.athleteId ?? null, description, town });
+  track(user.id, "ai_match_run", { for_player: !!body.athleteId });
   const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() });
   let msg: Anthropic.Message;
   try {

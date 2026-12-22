@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { clientForRequest, serviceClient } from "@/lib/supabase/server";
+import { track } from "@/lib/analytics";
 import { finishRun, latestRun, normalizeUrl, runsToday, sharedResult, startRun } from "@/lib/aiRuns";
 import { ageGroup, LEVEL_LABEL } from "@/lib/constants";
 
@@ -87,6 +88,7 @@ export async function POST(req: Request) {
   }
 
   const runId = await startRun(admin, user.id, "find", p, key);
+  track(user.id, "web_search_run", { kind: p.kind ?? "any" });
   const today = new Date().toISOString().slice(0, 10);
   const who = [
     p.gender ? (p.gender === "coed" ? "coed" : p.gender) : "boys or girls",

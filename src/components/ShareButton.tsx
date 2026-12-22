@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Check, Share2 } from "lucide-react";
 import { shareUrl } from "@/lib/share";
+import { trackClient } from "@/components/Analytics";
 
 // Loaded only when someone opens it.
 const SendClipSheet = dynamic(() => import("@/components/SendClipSheet"), { ssr: false });
@@ -21,6 +22,7 @@ export default function ShareButton({ path, title, text, variant = "icon", signe
     if (navigator.share) {
       try {
         await navigator.share({ title, text, url });
+        trackClient("clip_shared", { to: "outside" });
         return;
       } catch {
         // cancelled or unsupported: fall back to copy

@@ -11,6 +11,7 @@ import type { ChatPerson, ContextCards, ConversationRow, Message } from "@/lib/m
 import Avatar from "@/components/Avatar";
 import ClipShareCard from "@/components/ClipShareCard";
 import { clipLink } from "@/lib/clipLinks";
+import { trackClient } from "@/components/Analytics";
 
 type Local = Message & { pending?: boolean; failed?: boolean };
 
@@ -113,6 +114,7 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
       setMessages((ms) => ms.map((m) => (m.id === temp ? { ...m, pending: false, failed: true } : m)));
       return;
     }
+    trackClient("message_sent", { with_card: !!(about.athlete || about.team) });
     setAbout({ athlete: null, team: null });
     // Swap the temporary bubble for the real one (unless the live update already added it).
     setMessages((ms) => {

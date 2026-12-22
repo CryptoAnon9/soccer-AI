@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Download, RefreshCw, Share2 } from "lucide-react";
 import { resetTeamInvite } from "@/app/actions";
+import { trackClient } from "@/components/Analytics";
 
 /** Coach only: the team's invite link and QR code. */
 export default function TeamInvite({ teamId, teamName, url, qrSvg }: { teamId: string; teamName: string; url: string; qrSvg: string }) {
@@ -15,6 +16,7 @@ export default function TeamInvite({ teamId, teamName, url, qrSvg }: { teamId: s
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      trackClient("invite_link_shared", { how: "copy" });
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -25,7 +27,10 @@ export default function TeamInvite({ teamId, teamName, url, qrSvg }: { teamId: s
   async function share() {
     const text = `Join ${teamName} on Wazza: ${url}`;
     if (navigator.share) {
-      try { await navigator.share({ title: `Join ${teamName}`, text: `Join ${teamName} on Wazza`, url }); } catch { /* closed the share sheet */ }
+      try {
+        await navigator.share({ title: `Join ${teamName}`, text: `Join ${teamName} on Wazza`, url });
+        trackClient("invite_link_shared", { how: "share" });
+      } catch { /* closed the share sheet */ }
     } else {
       await navigator.clipboard.writeText(text).catch(() => {});
       setCopied(true);
@@ -55,7 +60,7 @@ export default function TeamInvite({ teamId, teamName, url, qrSvg }: { teamId: s
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={share} className="btn"><Share2 size={17} /> Share link</button>
             <button type="button" onClick={copy} className="btn-ghost">{copied ? <><Check size={17} /> Copied</> : <><Copy size={17} /> Copy</>}</button>
-            <a href={`/api/teams/${teamId}/qr`} className="btn-ghost"><Download size={17} /> QR code</a>
+            <a href={`/api/teams/${teamId}/qr`} onClick={() => trackClient("invite_link_shared", { how: "qr_download" })} className="btn-ghost"><Download size={17} /> QR code</a>
           </div>
         </div>
         <div className="mx-auto w-44 shrink-0 rounded-2xl border border-line bg-white p-2.5 sm:w-40 [&_svg]:h-auto [&_svg]:w-full" aria-label="QR code for the invite link" role="img" dangerouslySetInnerHTML={{ __html: qrSvg }} />
