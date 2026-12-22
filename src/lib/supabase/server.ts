@@ -118,11 +118,15 @@ export async function signPosterUrls(videoPaths: string[]): Promise<Record<strin
 export async function deleteAccount(userId: string) {
   const admin = serviceClient();
   const bucket = admin.storage.from("clips");
-  for (;;) {
-    const { data } = await bucket.list(userId, { limit: 100 });
-    if (!data?.length) break;
-    await bucket.remove(data.map((f) => `${userId}/${f.name}`));
-    if (data.length < 100) break;
+  // Clips, previews and quick-start copies live in the user's folder; highlight reels in /reels.
+  for (const folder of [`${userId}/reels`, userId]) {
+    for (;;) {
+      const { data } = await bucket.list(folder, { limit: 100 });
+      const files = (data ?? []).filter((f) => f.id); // folders have no id
+      if (!files.length) break;
+      await bucket.remove(files.map((f) => `${folder}/${f.name}`));
+      if (files.length < 100) break;
+    }
   }
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) throw new Error(error.message);

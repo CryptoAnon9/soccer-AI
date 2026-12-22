@@ -1,5 +1,6 @@
 import { sanitizeEdits, type ClipEdits } from "./edits";
 import { supabase } from "./supabase";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export type Clip = {
   id: string;
@@ -21,7 +22,37 @@ export type Clip = {
 };
 
 /** How long a signed clip link works; the player re-signs on its own if one expires. */
-const URL_TTL = 6 * 60 * 60;
+const URL_TTL = 12 * 60 * 60;
+/**
+ * A link is reused for 6 hours (each one still has 6+ hours left), so the same clip keeps the same
+ * address and the video player can replay it from the phone's cache instead of downloading again.
+ */
+const REUSE_MS = 6 * 60 * 60 * 1000;
+const LINKS_KEY = "wz-signed-links";
+let links: Map<string, { url: string; at: number }> | null = null;
+async function linkCache() {
+  if (links) return links;
+  try {
+    const raw = await AsyncStorage.getItem(LINKS_KEY);
+    const now = Date.now();
+    links = new Map((raw ? (JSON.parse(raw) as [string, { url: string; at: number }][]) : []).filter(([, v]) => now - v.at < REUSE_MS));
+  } catch {
+    links = new Map();
+  }
+  return links;
+}
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+function saveLinks() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    if (!links) return;
+    const now = Date.now();
+    const keep = [...links].filter(([, v]) => now - v.at < REUSE_MS).slice(-400);
+    AsyncStorage.setItem(LINKS_KEY, JSON.stringify(keep)).catch(() => {});
+  }, 1000);
+}
+
 /** The preview image saved next to each video (needs migration 0009). */
 export const posterPathFor = (videoPath: string) => `${videoPath}.poster.jpg`;
 
@@ -30,14 +61,31 @@ export const fastPathFor = (videoPath: string) => `${videoPath}.fast.mp4`;
 
 /** Fresh signed link for one video, for when the old one expired. Prefers the quick-start copy. */
 export async function resignVideo(videoPath: string): Promise<string | null> {
-  const m = await signMany([fastPathFor(videoPath), videoPath]);
+  const m = await signMany([fastPathFor(videoPath), videoPath], { fresh: true });
   return m.get(fastPathFor(videoPath)) ?? m.get(videoPath) ?? null;
 }
 
-export async function signMany(paths: string[]): Promise<Map<string, string>> {
-  if (paths.length === 0) return new Map();
-  const { data } = await supabase.storage.from("clips").createSignedUrls(paths, URL_TTL);
-  return new Map((data ?? []).filter((s) => s.signedUrl && !s.error).map((s) => [s.path as string, s.signedUrl as string]));
+export async function signMany(paths: string[], opts: { fresh?: boolean } = {}): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (paths.length === 0) return out;
+  const cache = await linkCache();
+  const now = Date.now();
+  const need: string[] = [];
+  for (const p of new Set(paths)) {
+    const hit = !opts.fresh && cache.get(p);
+    if (hit && now - hit.at < REUSE_MS) out.set(p, hit.url);
+    else need.push(p);
+  }
+  if (need.length) {
+    const { data } = await supabase.storage.from("clips").createSignedUrls(need, URL_TTL);
+    for (const s of data ?? []) {
+      if (!s.signedUrl || s.error || !s.path) continue;
+      out.set(s.path, s.signedUrl);
+      cache.set(s.path, { url: s.signedUrl, at: now });
+    }
+    saveLinks();
+  }
+  return out;
 }
 
 /** Clips the user may see (RLS filters, including blocks/bans), with signed video URLs. */

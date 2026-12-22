@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import Logo from "@/components/Logo";
 import { Press } from "@/components/ui";
 import FollowingEmpty from "@/components/FollowingEmpty";
+import { mergeKeepingCurrent, readFeedCache, writeFeedCache } from "@/lib/feedCache";
 
 export default function Feed() {
   const { session, profile } = useAuth();
@@ -28,12 +29,20 @@ export default function Feed() {
   const [unread, setUnread] = useState(0);
   const [unreadMsgs, setUnreadMsgs] = useState(0);
   const loadingMore = useRef(false);
+  const activeRef = useRef(0);
+  useEffect(() => { activeRef.current = active; }, [active]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    const early = mode !== "following" ? takePrefetchedFeed(me) : null; // started at launch
-    setClips(await (early ?? fetchClips(me, mode === "following" && me ? { followingOf: me } : {})));
-    setActive(0);
+    const latest = mode !== "following";
+    // Open straight onto the last feed this phone saw (its first video is in the phone's cache),
+    // then swap in the fresh one, keeping whatever is on screen first.
+    const cached = latest ? await readFeedCache(me) : null;
+    if (cached) { setClips(cached); setActive(0); setLoading(false); } else setLoading(true);
+    const early = latest ? takePrefetchedFeed(me) : null; // started at launch
+    const fresh = await (early ?? fetchClips(me, latest ? {} : me ? { followingOf: me } : {}));
+    if (latest && fresh.length) writeFeedCache(me, fresh);
+    setClips((now) => (cached && now.length ? mergeKeepingCurrent(now[activeRef.current] ?? now[0], fresh) : fresh));
+    if (!cached) setActive(0);
     setLoading(false);
   }, [me, mode]);
 
@@ -105,8 +114,6 @@ export default function Feed() {
   // Tap Clips while you're on it: jump back to the first clip; tap again at the top to refresh.
   const list = useRef<FlatList<Clip>>(null);
   const navigation = useNavigation();
-  const activeRef = useRef(active);
-  useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => {
     const off = (navigation as unknown as { addListener: (e: "tabPress", f: () => void) => () => void }).addListener("tabPress", () => {
       if (!navigation.isFocused()) return;

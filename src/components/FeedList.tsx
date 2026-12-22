@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import FollowingEmpty from "@/components/FollowingEmpty";
+import { rememberMedia } from "@/components/MediaCacheSetup";
 import { usePathname, useRouter } from "next/navigation";
 import ClipCard from "@/components/ClipCard";
 import { FeedRoot } from "@/components/feedRoot";
@@ -296,6 +297,12 @@ function FeedColumn({ tab, box, initial, saved, me, active, load, onSwitch }: {
   // scroll (by the time the page closes, the browser already reports 0).
   const latest = useRef({ clips, done, scrollTop: saved?.scrollTop ?? 0 });
   useEffect(() => { latest.current.clips = clips; latest.current.done = done; }, [clips, done]);
+  // Once the Latest feed has settled, keep its first clips on the phone for an instant next launch.
+  useEffect(() => {
+    if (tab !== "latest" || !active || !clips?.length) return;
+    const t = setTimeout(() => rememberMedia(clips.slice(0, 3).flatMap((c) => [c.video_url, c.poster_url])), 4000);
+    return () => clearTimeout(t);
+  }, [tab, active, clips]);
   useEffect(() => {
     const b = box.current;
     const onScroll = () => { if (b) latest.current.scrollTop = b.scrollTop; };

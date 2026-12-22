@@ -35,6 +35,7 @@ function Gate() {
       const url = r.notification.request.content.data?.url as string | undefined;
       if (url?.startsWith("/teams/")) router.push(`/team/${url.split("/")[2]}`);
       else if (url?.startsWith("/clips/")) router.push(`/clip/${url.split("/")[2]}`);
+      else if (url?.startsWith("/reels/")) router.push(`/reel-watch/${url.split("/")[2]}`);
       else if (url === "/me") router.push("/me");
       else if (url === "/activity") router.push("/activity");
       else if (url?.startsWith("/messages")) router.push(url as never);
@@ -96,6 +97,8 @@ function Gate() {
       <Stack.Screen name="shortlist" options={{ title: "Your shortlist" }} />
       <Stack.Screen name="saved" options={{ title: "Saved" }} />
       <Stack.Screen name="join/index" options={{ title: "Join a team" }} />
+      <Stack.Screen name="reel/[athleteId]" options={{ title: "Highlight reel" }} />
+      <Stack.Screen name="reel-watch/[id]" options={{ title: "Highlight reel" }} />
       <Stack.Screen name="join/[code]" options={{ title: "Join a team" }} />
       <Stack.Screen name="club/[id]" options={{ title: "" }} />
       <Stack.Screen name="athlete-edit/[id]" options={{ title: "Edit player card" }} />

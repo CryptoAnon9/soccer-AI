@@ -2,7 +2,7 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router
 import { useCallback, useState } from "react";
 import { Alert, Dimensions, Share, Switch, Text, View } from "react-native";
 import ClipView from "@/components/ClipView";
-import { Check, Flag, MessageCircle, Pencil, Pin, Play, Plus, Share2, UserPlus } from "lucide-react-native";
+import { Check, Film, Flag, MessageCircle, Pencil, Pin, Play, Plus, Share2, UserPlus } from "lucide-react-native";
 import CareerSection, { type Season } from "@/components/CareerSection";
 import EndorseSection from "@/components/EndorseSection";
 import PlayerSticker from "@/components/PlayerSticker";
@@ -132,6 +132,7 @@ export default function AthleteScreen() {
         <View style={{ gap: 10 }}>
           <Button title="Post a clip" icon={Plus} onPress={() => router.push("/post")} />
           <Button title="Edit player card" icon={Pencil} variant="ghost" onPress={() => router.push(`/athlete-edit/${id}`)} />
+          <Button title="Make a highlight reel" icon={Film} variant="ghost" onPress={() => router.push(`/reel/${id}`)} />
           <Panel>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10 }}>
               <Text style={[s.semi, { fontSize: 16 }]}>Looking for a team</Text>

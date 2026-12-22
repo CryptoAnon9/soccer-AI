@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle, Pencil, Pin, Trash2 } from "lucide-react";
+import { Film, MessageCircle, Pencil, Pin, Play, Trash2 } from "lucide-react";
+import { withLinks } from "@/lib/reels";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { fetchClips } from "@/lib/clips";
 import ClipCard from "@/components/ClipCard";
@@ -36,6 +37,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     verifiedCoach ? supabase.rpc("card_parent", { athlete: id }) : Promise.resolve({ data: null }),
   ]);
   if (!a) notFound();
+  // Finished highlight reels: public ones for everyone, private ones for the family (migration 0021).
+  const { data: reelRows } = await supabase.from("reels").select("*").eq("athlete_id", id).eq("status", "ready").order("created_at", { ascending: false }).limit(6);
+  const reels = reelRows?.length ? await withLinks(reelRows) : [];
   const isOwner = user?.id === a.owner_id;
   const { data: owner } = isCoach && !isOwner ? await supabase.from("profiles").select("role").eq("id", a.owner_id).maybeSingle() : { data: null };
   const teenParent = owner?.role === "player" ? (cardParent as string | null) : null;
@@ -119,6 +123,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </div>
           )}
           {isOwner && <Link href={`/athletes/${id}/edit`} className="btn-ghost w-full"><Pencil size={16} /> Edit player card</Link>}
+          {isOwner && clips.length >= 2 && <Link href={`/athletes/${id}/reel`} className="btn-ghost w-full"><Film size={16} /> Make a highlight reel</Link>}
           <div className="flex justify-center"><ShareButton variant="button" path={`/athletes/${id}`} title={`${athleteName(a)} on Wazza`} /></div>
           <AthleteControls
             athleteId={id}
@@ -131,6 +136,22 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           />
         </div>
       </aside>
+      {reels.length > 0 && (
+        <section aria-labelledby="reels-h" className="mx-auto max-w-[460px] space-y-2">
+          <h2 id="reels-h" className="display-sm">Highlight reels</h2>
+          <ul className="flex gap-3 overflow-x-auto pb-1">
+            {reels.map((r) => (
+              <li key={r.id} className="shrink-0">
+                <Link href={`/reels/${r.id}`} className="relative grid h-40 w-24 place-items-center overflow-hidden rounded-xl bg-ink text-white active:opacity-80" aria-label={`Watch reel, ${r.clips} clips`}>
+                  {r.poster_url && <img src={r.poster_url} alt="" className="absolute inset-0 h-full w-full object-cover" /> /* eslint-disable-line @next/next/no-img-element */}
+                  <Play size={22} className="relative fill-white" />
+                  <span className="absolute bottom-1.5 left-2 text-xs font-bold">{r.seconds ? `${Math.round(r.seconds)}s` : ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-label="Clips" className="space-y-12">
         {error && <p className="notice-red mx-auto max-w-[460px]">{error}</p>}
         <div className="mx-auto max-w-[460px] space-y-3">

@@ -18,7 +18,10 @@ function swapSource(p: VideoPlayer, url: string) {
  * `refresh` (optional) gets a fresh link if the video fails to load, for example after it expired.
  */
 export function useEditedPlayer(src: string | null, edits: ClipEdits, setup?: (p: VideoPlayer) => void, refresh?: () => Promise<string | null>): VideoPlayer {
-  const player = useVideoPlayer(src, (p) => {
+  // Online clips are kept in the phone's video cache (links stay the same for 6 hours), so a clip
+  // you've seen, including the first one when the app opens, plays without downloading again.
+  const source = src && /^https?:/.test(src) ? { uri: src, useCaching: true } : src;
+  const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.timeUpdateEventInterval = 0.2;
     setup?.(p);

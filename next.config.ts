@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     "/clips/**": ["./assets/BigShouldersDisplay-900.woff"],
     // The video converter binary ships only with the endpoint that uses it.
     "/api/hooks/fast-video": ["./node_modules/ffmpeg-static/ffmpeg"],
+    "/api/hooks/reel": ["./node_modules/ffmpeg-static/ffmpeg", "./assets/BigShouldersDisplay-900.woff"],
   },
   serverExternalPackages: ["ffmpeg-static"],
   async rewrites() {

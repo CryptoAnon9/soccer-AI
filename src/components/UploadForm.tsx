@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Film, Gauge, Globe, Lock, Palette, Scissors, Trophy, Type } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { createPost } from "@/app/actions";
+import { forgetFile, pathForFile, uploadErrorMessage, uploadResumable, type UploadProgress } from "@/lib/resumableUpload";
 import ClipPlayer, { LookLayers } from "@/components/ClipPlayer";
 import { fmtTime, LABEL_PRESETS, LOOKS, NO_EDITS, type ClipEdits, type LabelPos } from "@/lib/edits";
 
@@ -69,6 +69,17 @@ export default function UploadForm(props: {
   const [edits, setEdits] = useState<ClipEdits>(NO_EDITS);
   const [tab, setTab] = useState<Tab>("trim");
   const [inChallenge, setInChallenge] = useState(!!props.enterChallenge);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  // The file that's fully uploaded (so "try again" after a failed safety check doesn't re-upload).
+  const uploaded = useRef<{ file: File; path: string } | null>(null);
+
+  // Leaving mid-upload loses the page's progress (though picking the file again resumes it).
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
 
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   const start = edits.trimStart ?? 0;
@@ -110,20 +121,32 @@ export default function UploadForm(props: {
       setBusy(false);
       return setStatus("This browser couldn't read frames from that video. Try a regular (non-HDR) export, or post it from the Wazza app.");
     }
-    setStatus("Uploading…");
-    const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
-    const path = `${props.userId}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await createClient().storage.from("clips").upload(path, file, { contentType: file.type });
-    if (error) {
-      setBusy(false);
-      return setStatus(error.message);
+    let path: string;
+    if (uploaded.current?.file === file) {
+      path = uploaded.current.path;
+    } else {
+      setStatus("Uploading…");
+      path = pathForFile(props.userId, file);
+      setProgress({ percent: 0, waiting: false });
+      try {
+        await uploadResumable(file, path, setProgress).promise;
+      } catch (err) {
+        setBusy(false);
+        setProgress(null);
+        return setStatus(uploadErrorMessage(err));
+      }
+      uploaded.current = { file, path };
+      setProgress(null);
     }
     setStatus("Running safety check…");
     const res = await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames, edits, challengeId: inChallenge && props.challenge ? props.challenge.id : null });
     if (res.error) {
       setBusy(false);
+      // A rejected clip's file is deleted on the server, so a retry must upload it again.
+      if (!/couldn't save your clip/i.test(res.error)) { uploaded.current = null; forgetFile(file); }
       return setStatus(res.error);
     }
+    forgetFile(file);
     router.push(`/athletes/${athleteId}`);
     router.refresh();
   }
@@ -276,7 +299,19 @@ export default function UploadForm(props: {
       </fieldset>
 
       <p className="text-sm text-ink-soft">Avoid clips that show school names, home addresses or other kids&apos; faces up close.</p>
-      <button className="btn w-full py-3 text-base" disabled={busy || !file || tooLong}>{busy ? status ?? "Posting…" : "Post clip"}</button>
+      {progress ? (
+        <div className="space-y-2" aria-live="polite">
+          <div className="h-2.5 overflow-hidden rounded-full bg-field" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label="Upload progress">
+            <div className={`h-full rounded-full bg-ink transition-[width] duration-300 ${progress.waiting ? "animate-pulse" : ""}`} style={{ width: `${Math.max(3, progress.percent)}%` }} />
+          </div>
+          <p className="text-center text-sm font-semibold">
+            {progress.waiting ? `Waiting for signal… ${progress.percent}% saved, it'll keep going` : `Uploading ${progress.percent}%`}
+          </p>
+          <p className="text-center text-xs text-ink-soft">Keep this page open. If the signal drops, it picks up where it left off.</p>
+        </div>
+      ) : (
+        <button className="btn w-full py-3 text-base" disabled={busy || !file || tooLong}>{busy ? status ?? "Posting…" : "Post clip"}</button>
+      )}
       {status && !busy && <p role="alert" className="notice-red">{status}</p>}
     </form>
   );
