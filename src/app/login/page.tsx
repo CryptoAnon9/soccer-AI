@@ -25,12 +25,18 @@ function LoginForm() {
     setMsg(null);
     const supabase = createClient();
     if (mode === "signup") {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { emailRedirectTo: `${location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` },
       });
-      setMsg(error ? error.message : "Check your email to confirm your account.");
+      if (error) setMsg(error.message);
+      else if (data.session) {
+        // Email confirmation is off in Supabase: they're signed in already, so carry on.
+        router.push(next ?? "/onboarding");
+        router.refresh();
+        return;
+      } else setMsg("Check your email to confirm your account.");
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMsg(error.message);
