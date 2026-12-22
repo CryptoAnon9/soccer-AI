@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { after } from "next/server";
+import { requestFastVersion } from "@/lib/fastVideoRequest";
 import { posterPathFor, serviceClient } from "@/lib/supabase/server";
 import { moderateClip } from "@/lib/moderation";
 import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
@@ -62,6 +64,12 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
     return { error: `Couldn't save your clip (${error.code ?? "error"}: ${error.message.slice(0, 120)}).` };
   }
   await savePoster(admin, p.videoPath, p.frames);
+  // Hand the clip to the converter for its small quick-start copy once the response has gone out,
+  // so posting doesn't wait. Until the copy is ready (usually under a minute) the feed plays the original.
+  after(async () => {
+    const r = await requestFastVersion(p.videoPath, edits.trimEnd);
+    if (!r.ok) console.error("quick-start copy not requested", p.videoPath, r.error);
+  });
   return {};
 }
 

@@ -56,30 +56,62 @@ export function serviceClient() {
 }
 
 /** How long a signed clip link works. Players also refresh an expired link on their own. */
-export const CLIP_URL_TTL = 6 * 60 * 60;
+export const CLIP_URL_TTL = 12 * 60 * 60;
+/**
+ * A link is reused for this long, so the same clip keeps the same address and phones can play it
+ * from their cache on the next visit instead of downloading it again. Every link handed out still
+ * has at least 6 hours left.
+ */
+const REUSE_MS = 6 * 60 * 60 * 1000;
 
 /** The preview image saved next to each video (see migration 0009). */
 export const posterPathFor = (videoPath: string) => `${videoPath}.poster.jpg`;
+/** The small quick-start copy saved next to each video (see src/lib/fastVideo.ts). */
+export const fastPathFor = (videoPath: string) => `${videoPath}.fast.mp4`;
 
+const signed = new Map<string, { url: string; madeAt: number }>();
+
+/** Signed links for exact storage paths. Paths that don't exist are left out. */
 export async function signClipUrls(paths: string[]): Promise<Record<string, string>> {
-  if (paths.length === 0) return {};
-  const { data } = await serviceClient().storage.from("clips").createSignedUrls(paths, CLIP_URL_TTL);
   const out: Record<string, string> = {};
+  const now = Date.now();
+  const need: string[] = [];
+  for (const p of new Set(paths)) {
+    const hit = signed.get(p);
+    if (hit && now - hit.madeAt < REUSE_MS) out[p] = hit.url;
+    else need.push(p);
+  }
+  if (need.length === 0) return out;
+  const { data } = await serviceClient().storage.from("clips").createSignedUrls(need, CLIP_URL_TTL);
+  if (signed.size > 5000) for (const [k, v] of signed) if (now - v.madeAt >= REUSE_MS) signed.delete(k);
   data?.forEach((d) => {
-    if (d.path && d.signedUrl && !d.error) out[d.path] = d.signedUrl;
+    if (d.path && d.signedUrl && !d.error) {
+      out[d.path] = d.signedUrl;
+      signed.set(d.path, { url: d.signedUrl, madeAt: now });
+    }
   });
   return out;
 }
 
+/**
+ * Video and preview links for clips, keyed by VIDEO path, in one storage call. The video link is
+ * the quick-start copy when it has been made, otherwise the original upload.
+ */
+export async function signClipMedia(videoPaths: string[]): Promise<{ videos: Record<string, string>; posters: Record<string, string> }> {
+  const all = await signClipUrls(videoPaths.flatMap((v) => [fastPathFor(v), v, posterPathFor(v)]));
+  const videos: Record<string, string> = {};
+  const posters: Record<string, string> = {};
+  for (const v of videoPaths) {
+    const video = all[fastPathFor(v)] ?? all[v];
+    if (video) videos[v] = video;
+    if (all[posterPathFor(v)]) posters[v] = all[posterPathFor(v)];
+  }
+  return { videos, posters };
+}
+
 /** Signed preview-image links keyed by VIDEO path. Clips posted before previews existed have none. */
 export async function signPosterUrls(videoPaths: string[]): Promise<Record<string, string>> {
-  const byPoster = await signClipUrls(videoPaths.map(posterPathFor));
-  const out: Record<string, string> = {};
-  for (const v of videoPaths) {
-    const u = byPoster[posterPathFor(v)];
-    if (u) out[v] = u;
-  }
-  return out;
+  return (await signClipMedia(videoPaths)).posters;
 }
 
 /** Permanently deletes a user: their clip files, then the auth user (DB rows cascade). */

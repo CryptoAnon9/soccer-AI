@@ -25,10 +25,13 @@ const URL_TTL = 6 * 60 * 60;
 /** The preview image saved next to each video (needs migration 0009). */
 export const posterPathFor = (videoPath: string) => `${videoPath}.poster.jpg`;
 
-/** Fresh signed link for one video, for when the old one expired. */
+/** The small quick-start copy the site makes of each clip (needs migration 0018 to load it here). */
+export const fastPathFor = (videoPath: string) => `${videoPath}.fast.mp4`;
+
+/** Fresh signed link for one video, for when the old one expired. Prefers the quick-start copy. */
 export async function resignVideo(videoPath: string): Promise<string | null> {
-  const { data } = await supabase.storage.from("clips").createSignedUrl(videoPath, URL_TTL);
-  return data?.signedUrl ?? null;
+  const m = await signMany([fastPathFor(videoPath), videoPath]);
+  return m.get(fastPathFor(videoPath)) ?? m.get(videoPath) ?? null;
 }
 
 async function signMany(paths: string[]): Promise<Map<string, string>> {
@@ -63,7 +66,10 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
 
   const paths = data.map((p) => p.video_path as string);
   // Previews are signed separately so a missing preview can never affect the video.
-  const [urls, posters, mine] = await Promise.all([signMany(paths), signMany(paths.map(posterPathFor)), myMarks(userId, data)]);
+  // One storage call for the quick-start copy, the original and the preview image of every clip.
+  const [signed, mine] = await Promise.all([signMany(paths.flatMap((v) => [fastPathFor(v), v, posterPathFor(v)])), myMarks(userId, data)]);
+  const urls = new Map(paths.map((v) => [v, signed.get(fastPathFor(v)) ?? signed.get(v)] as const).filter((e): e is readonly [string, string] => !!e[1]));
+  const posters = new Map(paths.map((v) => [v, signed.get(posterPathFor(v))] as const).filter((e): e is readonly [string, string] => !!e[1]));
 
    
   return data.map((p: any) => ({
@@ -73,7 +79,7 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     created_at: p.created_at,
     video_path: p.video_path,
     video_url: urls.get(p.video_path) ?? null,
-    poster_url: posters.get(posterPathFor(p.video_path)) ?? null,
+    poster_url: posters.get(p.video_path) ?? null,
     edits: sanitizeEdits({ trimStart: p.trim_start, trimEnd: p.trim_end, speed: p.speed, look: p.look, labelText: p.label_text, labelPos: p.label_pos }),
     athlete: p.athlete,
     like_count: p.likes?.length ?? 0,

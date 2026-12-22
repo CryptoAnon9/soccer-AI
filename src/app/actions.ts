@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient, deleteAccount, getSessionProfile } from "@/lib/supabase/server";
+import { createClient, deleteAccount, fastPathFor, getSessionProfile, serviceClient } from "@/lib/supabase/server";
+import { requestFastVersion } from "@/lib/fastVideoRequest";
 import { createModeratedPost, type NewPost } from "@/lib/posts";
 
 function str(fd: FormData, k: string) {
@@ -107,7 +108,7 @@ export async function deletePost(postId: string) {
   const { supabase } = await requireUser();
   const { data } = await supabase.from("posts").select("video_path").eq("id", postId).maybeSingle();
   await supabase.from("posts").delete().eq("id", postId);
-  if (data?.video_path) await supabase.storage.from("clips").remove([data.video_path, `${data.video_path}.poster.jpg`]);
+  if (data?.video_path) await supabase.storage.from("clips").remove([data.video_path, `${data.video_path}.poster.jpg`, fastPathFor(data.video_path)]);
   revalidatePath("/");
 }
 
@@ -301,6 +302,33 @@ async function requireAdmin() {
   return ctx;
 }
 
+/**
+ * Makes the quick-start copy for one older clip that doesn't have one yet (newest first).
+ * The admin page calls this repeatedly until nothing is left.
+ */
+export async function adminSpeedUpOldClips(skip: string[] = []): Promise<{ done?: string; failed?: string; remaining: number; error?: string }> {
+  await requireAdmin();
+  const admin = serviceClient();
+  const { data: posts, error } = await admin.from("posts").select("id, video_path, trim_end").order("created_at", { ascending: false }).limit(1000);
+  if (error) return { remaining: 0, error: error.message };
+  const all = (posts ?? []).filter((p) => p.video_path && !skip.includes(p.id));
+  const have = new Set<string>();
+  for (let i = 0; i < all.length; i += 200) {
+    const chunk = all.slice(i, i + 200);
+    const { data } = await admin.storage.from("clips").createSignedUrls(chunk.map((p) => fastPathFor(p.video_path)), 60);
+    data?.forEach((d) => { if (d.path && d.signedUrl && !d.error) have.add(d.path); });
+  }
+  const todo = all.filter((p) => !have.has(fastPathFor(p.video_path)));
+  if (todo.length === 0) return { remaining: 0 };
+  const next = todo[0];
+  const r = await requestFastVersion(next.video_path, next.trim_end, true);
+  if (!r.ok) {
+    console.error("quick-start copy failed", next.video_path, r.error);
+    if (/HOOK_SECRET|unauthorized|401/.test(r.error ?? "")) return { remaining: todo.length, error: `The converter isn't reachable: ${r.error}` };
+  }
+  return r.ok ? { done: next.id, remaining: todo.length - 1 } : { failed: next.id, remaining: todo.length - 1 };
+}
+
 export async function adminResolveReport(reportId: string) {
   const { supabase } = await requireAdmin();
   await supabase.from("reports").update({ resolved: true }).eq("id", reportId);
@@ -320,7 +348,7 @@ export async function adminDeletePost(postId: string) {
   await supabase.from("posts").delete().eq("id", postId);
   if (data?.video_path) {
     const { serviceClient } = await import("@/lib/supabase/server");
-    await serviceClient().storage.from("clips").remove([data.video_path, `${data.video_path}.poster.jpg`]);
+    await serviceClient().storage.from("clips").remove([data.video_path, `${data.video_path}.poster.jpg`, fastPathFor(data.video_path)]);
   }
   revalidatePath("/admin");
 }

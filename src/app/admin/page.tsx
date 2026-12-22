@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSessionProfile, signClipUrls } from "@/lib/supabase/server";
+import { getSessionProfile, signClipMedia } from "@/lib/supabase/server";
 import { adminBan, adminDeleteComment, adminDeletePost, adminResolveReport, adminSetPostHidden, adminVerifyCoach, adminVerifyCollege, createChallenge } from "@/app/actions";
 import { athleteName } from "@/lib/constants";
+import SpeedUpClips from "@/components/SpeedUpClips";
 
 export const dynamic = "force-dynamic";
+// The "Speed up older clips" button converts one clip per call.
+export const maxDuration = 300;
 
 function hoursAgo(iso: string) {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 36e5);
@@ -37,7 +40,7 @@ export default async function AdminPage() {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rs = (reports ?? []) as any[];
-  const urls = await signClipUrls(rs.filter((r) => r.post?.video_path).map((r) => r.post.video_path));
+  const urls = (await signClipMedia(rs.filter((r) => r.post?.video_path).map((r) => r.post.video_path))).videos;
 
   // Reported messages, with the conversation around them. Loaded separately so this page keeps
   // working before migration 0010 (moderators can only read chats that have a reported message).
@@ -119,6 +122,9 @@ export default async function AdminPage() {
           </div>
         );
       })}
+
+      <h2 className="display-md pt-4">Faster clips</h2>
+      <SpeedUpClips />
 
       <h2 className="display-md pt-4">Weekly challenge</h2>
       <form action={createChallenge} className="panel grid gap-3 p-4 sm:grid-cols-2">

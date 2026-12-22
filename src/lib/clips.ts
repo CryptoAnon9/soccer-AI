@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { signClipUrls, signPosterUrls } from "@/lib/supabase/server";
+import { signClipMedia } from "@/lib/supabase/server";
 import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
 
 export type Clip = {
@@ -61,7 +61,7 @@ export async function fetchClips(
   if (error || !data) return [];
 
   const paths = data.map((p) => p.video_path as string);
-  const [urls, posters, mine] = await Promise.all([signClipUrls(paths), signPosterUrls(paths), myMarks(supabase, userId, data)]);
+  const [{ videos: urls, posters }, mine] = await Promise.all([signClipMedia(paths), myMarks(supabase, userId, data)]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return data.map((p: any) => ({

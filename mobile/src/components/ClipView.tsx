@@ -9,7 +9,7 @@ import { lookById } from "@/lib/edits";
 import { useEditedPlayer } from "@/lib/useEditedPlayer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Animated, Image, Pressable, Share, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
-import { posterPathFor, resignVideo, type Clip } from "@/lib/clips";
+import { fastPathFor, posterPathFor, resignVideo, type Clip } from "@/lib/clips";
 import { ageGroup, athleteName, colors, fonts, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
@@ -124,7 +124,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
           style: "destructive",
           onPress: async () => {
             await supabase.from("posts").delete().eq("id", clip.id);
-            await supabase.storage.from("clips").remove([clip.video_path, posterPathFor(clip.video_path)]);
+            await supabase.storage.from("clips").remove([clip.video_path, posterPathFor(clip.video_path), fastPathFor(clip.video_path)]);
             onRemoved?.({});
           },
         },
