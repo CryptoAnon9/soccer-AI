@@ -22,6 +22,19 @@ const nextConfig: NextConfig = {
   },
   // PostHog's API paths end in a slash; don't redirect them.
   skipTrailingSlashRedirect: true,
+  async headers() {
+    return [
+      {
+        // The push notification service worker must never be cached, so fixes reach phones right away.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

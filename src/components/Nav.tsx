@@ -2,10 +2,10 @@ import Link from "next/link";
 import { cache, Suspense } from "react";
 import { Bell, LogOut, MessageCircle, Search } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions";
 import Logo from "@/components/Logo";
 import { SidebarLinks, TabBar } from "@/components/NavLinks";
 import MobileHeader from "@/components/MobileHeader";
+import SignOutForm from "@/components/SignOutForm";
 
 /** Unread activity and messages (unread chats plus new requests; 0 before migration 0010). Fetched once per request. */
 const counts = cache(async () => {
@@ -39,9 +39,9 @@ export async function Sidebar() {
       <SidebarLinks signedIn={!!user} isCoach={profile?.role === "coach"} isAdmin={!!profile?.is_admin} canMessage={!!user} badges={{ "/messages": badge("messages", "sidebar"), "/activity": badge("unread", "sidebar") }} />
       <div className="mt-auto space-y-3 px-3 text-xs text-ink-soft">
         {user && (
-          <form action={signOut}>
+          <SignOutForm>
             <button className="flex items-center gap-2 font-semibold hover:text-ink"><LogOut size={15} /> Sign out</button>
-          </form>
+          </SignOutForm>
         )}
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           <Link href="/terms" className="hover:text-ink">Terms</Link>
@@ -75,9 +75,9 @@ export async function MobileBars() {
                 <Bell size={20} />
                 {badge("unread", "icon")}
               </Link>
-              <form action={signOut}>
+              <SignOutForm>
                 <button className="icon-btn" aria-label="Sign out" title="Sign out"><LogOut size={20} /></button>
-              </form>
+              </SignOutForm>
             </>
           )}
         </div>

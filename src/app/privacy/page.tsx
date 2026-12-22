@@ -24,7 +24,7 @@ export default function Privacy() {
         <li><strong>Team rosters:</strong> when you join a team with a coach&apos;s invite link, your player&apos;s name, birth year and positions show on that team&apos;s roster. Only the coach and families on the team can see it. You can leave at any time, and the coach can remove a player.</li>
         <li><strong>Recruiting details:</strong> a player&apos;s high school graduation year (optional), a teen&apos;s linked parent account, and for college coaches their school, division and staff directory link.</li>
         <li><strong>Team info (coaches):</strong> club, team, schedule, cost and openings.</li>
-        <li><strong>Device info:</strong> a push notification token if you turn on notifications.</li>
+        <li><strong>Device info:</strong> a push notification address for each phone or browser where you turn on notifications (removed when you turn them off or sign out).</li>
         <li><strong>Safety data:</strong> reports you file, accounts you block, and moderation decisions.</li>
       </ul>
       <p>We don&apos;t sell personal information, show third-party ads, or use advertising trackers.</p>

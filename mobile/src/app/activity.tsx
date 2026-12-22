@@ -35,6 +35,7 @@ function describe(n: N): { text: string; go: () => void } {
     case "guardian": return { text: `${who} ${n.body ?? ""}`, go: () => router.push("/settings") };
     case "view": return { text: `${who}${n.body ?? ""}`, go: () => router.push(`/athlete/${n.athlete_id}`) };
     case "team_join": return { text: n.body ?? `${player} joined ${team}`, go: () => router.push(`/team/${n.team_id}`) };
+    case "new_clip": return { text: `${player} posted a new clip`, go: () => router.push(`/clip/${n.post_id}`) };
     case "team_post": return { text: `${team}: ${n.body ?? ""}`, go: () => router.push(`/team/${n.team_id}`) };
     default: return { text: n.body ?? "", go: () => {} };
   }

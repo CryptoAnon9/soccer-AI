@@ -10,6 +10,7 @@ import { inviteUrl } from "@/lib/teamInvite";
 import TeamInvite from "@/components/TeamInvite";
 import { TeamUpdateComposer } from "@/components/TeamUpdates";
 import RosterButton from "@/components/RosterButton";
+import PushToggle from "@/components/PushToggle";
 import { ageGroup, athleteName, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -129,7 +130,10 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
       </section>
 
       {joined && onTeam && (
-        <p className="notice" role="status">You&apos;re on the team. The coach can message you now, and you&apos;ll get team updates here and in Activity.</p>
+        <>
+          <p className="notice" role="status">You&apos;re on the team. The coach can message you now, and you&apos;ll get team updates here and in Activity.</p>
+          <PushToggle variant="banner" />
+        </>
       )}
 
       {isNew && isCoach && (

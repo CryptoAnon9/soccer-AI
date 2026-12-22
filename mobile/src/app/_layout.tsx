@@ -34,6 +34,7 @@ function Gate() {
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       const url = r.notification.request.content.data?.url as string | undefined;
       if (url?.startsWith("/teams/")) router.push(`/team/${url.split("/")[2]}`);
+      else if (url?.startsWith("/clips/")) router.push(`/clip/${url.split("/")[2]}`);
       else if (url === "/me") router.push("/me");
       else if (url === "/activity") router.push("/activity");
       else if (url?.startsWith("/messages")) router.push(url as never);

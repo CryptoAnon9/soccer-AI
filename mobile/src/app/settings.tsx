@@ -24,6 +24,7 @@ export default function Settings() {
   const [blocked, setBlocked] = useState<{ blocked_id: string; name: string }[]>([]);
   const [confirm, setConfirm] = useState("");
   const [emailOn, setEmailOn] = useState(true);
+  const [clipAlerts, setClipAlertsState] = useState<boolean | null>(null); // null: before migration 0020
   const [name, setName] = useState(profile?.display_name ?? "");
   const [town, setTown] = useState(profile?.town ?? "");
   const [savingName, setSavingName] = useState(false);
@@ -37,9 +38,17 @@ export default function Settings() {
   }, [session]);
   useFocusEffect(useCallback(() => {
     loadBlocks();
-    if (session) supabase.from("profiles").select("email_notifications").eq("id", session.user.id).maybeSingle().then(({ data }) => setEmailOn(data?.email_notifications ?? true));
+    // "*" so this works before migration 0020 adds clip_alerts.
+    if (session) supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle().then(({ data }) => {
+      setEmailOn(data?.email_notifications ?? true);
+      setClipAlertsState(data && "clip_alerts" in data ? !!data.clip_alerts : null);
+    });
   }, [loadBlocks, session]));
 
+  async function toggleClipAlerts(on: boolean) {
+    setClipAlertsState(on);
+    await supabase.from("profiles").update({ clip_alerts: on }).eq("id", session!.user.id);
+  }
   async function toggleEmail(on: boolean) {
     setEmailOn(on);
     await supabase.from("profiles").update({ email_notifications: on }).eq("id", session!.user.id);
@@ -103,6 +112,15 @@ export default function Settings() {
               </View>
               <Switch value={emailOn} onValueChange={toggleEmail} trackColor={{ true: colors.kit }} />
             </View>
+            {clipAlerts !== null && (
+              <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }, s.row]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[s.semi, { fontSize: 16 }]}>New clip alerts</Text>
+                  <Muted style={{ fontSize: 13 }}>When a player you follow or a teammate posts. At most one per player every 12 hours</Muted>
+                </View>
+                <Switch value={clipAlerts} onValueChange={toggleClipAlerts} trackColor={{ true: colors.kit }} />
+              </View>
+            )}
           </Panel>
           {profile && <ParentLink role={profile.role} />}
           <Heading style={{ marginTop: 10 }}>Blocked accounts</Heading>

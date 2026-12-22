@@ -677,3 +677,36 @@ export async function deleteTeamUpdate(postId: string, teamId: string) {
   await supabase.from("team_posts").delete().eq("id", postId);
   revalidatePath(`/teams/${teamId}`);
 }
+
+// ---------- push notifications on this device (migration 0020) ----------
+export async function pushPublicKey(): Promise<string | null> {
+  await requireUser();
+  const { vapidKeys } = await import("@/lib/webPush");
+  try { return (await vapidKeys()).publicKey; } catch { return null; }
+}
+
+export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }, userAgent: string): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  if (!sub?.endpoint?.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) return { error: "This browser didn't give a push address." };
+  // The push address is a long secret only this browser knows, so whoever sends it owns this device
+  // now (e.g. a shared family iPad where someone else signed in): move it to them.
+  void supabase;
+  const { error } = await serviceClient().from("web_push_subscriptions").upsert(
+    { endpoint: sub.endpoint, user_id: user.id, p256dh: sub.keys.p256dh, auth: sub.keys.auth, user_agent: userAgent.slice(0, 300) },
+    { onConflict: "endpoint" },
+  );
+  if (error) return { error: error.code === "42P01" ? "Notifications need a database update (migration 0020)." : "Couldn't turn on notifications." };
+  track(user.id, "push_turned_on");
+  return {};
+}
+
+export async function removePushSubscription(endpoint: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("web_push_subscriptions").delete().eq("endpoint", endpoint);
+}
+
+export async function setClipAlerts(on: boolean) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("profiles").update({ clip_alerts: on }).eq("id", user.id);
+  revalidatePath("/me");
+}

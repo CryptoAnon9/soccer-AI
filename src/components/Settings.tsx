@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { Bookmark, ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, Shield, ShieldCheck, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { deleteMyAccount, setEmailNotifications, signOut, unblockUser, updateProfile } from "@/app/actions";
+import { deleteMyAccount, setClipAlerts, setEmailNotifications, unblockUser, updateProfile } from "@/app/actions";
 import { SUPPORT_EMAIL } from "@/lib/constants";
+import SignOutForm from "@/components/SignOutForm";
+import PushToggle from "@/components/PushToggle";
 
 export default async function Settings({ userId, isAdmin, isCoach = false, askConfirm }: { userId: string; isAdmin: boolean; isCoach?: boolean; askConfirm?: boolean }) {
   const supabase = await createClient();
-  const { data: me } = await supabase.from("profiles").select("email_notifications, display_name, town").eq("id", userId).maybeSingle();
+  // "*" so this keeps working before migration 0020 adds clip_alerts.
+  const { data: me } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   const emailOn = me?.email_notifications ?? true;
+  const clipAlerts = me?.clip_alerts ?? true;
   const { data: blocks } = await supabase.from("blocks").select("blocked_id, blocked:profiles!blocks_blocked_id_fkey(display_name)").eq("blocker_id", userId);
 
   const links = [
@@ -39,6 +43,18 @@ export default async function Settings({ userId, isAdmin, isCoach = false, askCo
         <button className="btn-ghost">Save</button>
       </form>
 
+      <PushToggle />
+
+      {"clip_alerts" in (me ?? {}) && (
+        <form action={setClipAlerts.bind(null, !clipAlerts)} className="panel flex items-center justify-between gap-4 p-4">
+          <span>
+            <span className="block font-bold">New clip alerts</span>
+            <span className="text-sm text-ink-soft">{clipAlerts ? "On: when a player you follow or a teammate posts. At most one per player every 12 hours." : "Off: no alerts about new clips."}</span>
+          </span>
+          <button className={clipAlerts ? "btn-ghost shrink-0" : "btn shrink-0"}>{clipAlerts ? "Turn off" : "Turn on"}</button>
+        </form>
+      )}
+
       <form action={setEmailNotifications.bind(null, !emailOn)} className="panel flex items-center justify-between gap-4 p-4">
         <span>
           <span className="block font-bold">Email alerts</span>
@@ -64,9 +80,9 @@ export default async function Settings({ userId, isAdmin, isCoach = false, askCo
         )}
       </div>
 
-      <form action={signOut}>
+      <SignOutForm>
         <button className="btn-ghost w-full"><LogOut size={18} /> Sign out</button>
-      </form>
+      </SignOutForm>
 
       <form action={deleteMyAccount} className="space-y-3 rounded-2xl border border-red/30 bg-paper p-4">
         <h3 className="font-bold text-red">Delete account</h3>
