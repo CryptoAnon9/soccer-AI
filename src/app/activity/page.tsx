@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Award, Bell, CalendarCheck, Check, Heart, Megaphone, MessageCircle, Search, Trophy, UserPlus, X } from "lucide-react";
+import { Award, Bell, CalendarCheck, Check, Eye, Heart, Megaphone, MessageCircle, Search, Shirt, Trophy, UserPlus, X } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { athleteName } from "@/lib/constants";
 import MarkRead from "@/components/MarkRead";
 
 export const dynamic = "force-dynamic";
 
-const ICON = { like: Heart, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone } as const;
+const ICON = { like: Heart, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone, view: Eye, team_join: Shirt, team_post: Megaphone } as const;
 
 function ago(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -34,6 +34,8 @@ function describe(n: any): { text: React.ReactNode; href: string } {
     case "challenge": return { text: <>{n.body}</>, href: "/challenges" };
     case "guardian": return { text: <>{who} {n.body}</>, href: "/me#parent" };
     case "view": return { text: <>{who}{n.body}</>, href: `/athletes/${n.athlete_id}` };
+    case "team_join": return { text: <>{n.body ?? `${player} joined ${team}`}</>, href: `/teams/${n.team_id}` };
+    case "team_post": return { text: <><strong>{team}</strong>: {n.body}</>, href: `/teams/${n.team_id}` };
     default: return { text: <>{n.body}</>, href: "/" };
   }
 }

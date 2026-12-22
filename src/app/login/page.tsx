@@ -15,6 +15,9 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Where to go afterwards (e.g. back to a team invite). Same-site paths only.
+  const nextParam = params.get("next");
+  const next = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,14 +28,14 @@ function LoginForm() {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${location.origin}/auth/callback` },
+        options: { emailRedirectTo: `${location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` },
       });
       setMsg(error ? error.message : "Check your email to confirm your account.");
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMsg(error.message);
       else {
-        router.push("/");
+        router.push(next ?? "/");
         router.refresh();
       }
     }

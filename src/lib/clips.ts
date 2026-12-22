@@ -51,8 +51,11 @@ export async function fetchClips(
   if (opts.postIds) q = q.in("id", opts.postIds.length ? opts.postIds : ["00000000-0000-0000-0000-000000000000"]);
   if (opts.before) q = q.lt("created_at", opts.before);
   if (opts.followingOf) {
-    const { data: f } = await supabase.from("follows").select("athlete_id").eq("follower_id", opts.followingOf);
-    const ids = (f ?? []).map((r) => r.athlete_id as string);
+    // Who you follow plus your teammates (migration 0019); just who you follow before it runs.
+    const viaTeams = await supabase.rpc("following_athletes");
+    const ids = viaTeams.error
+      ? ((await supabase.from("follows").select("athlete_id").eq("follower_id", opts.followingOf)).data ?? []).map((r) => r.athlete_id as string)
+      : ((viaTeams.data ?? []) as string[]);
     if (ids.length === 0) return [];
     q = q.in("athlete_id", ids);
   }

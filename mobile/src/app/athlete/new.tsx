@@ -1,3 +1,4 @@
+import { takePendingJoin } from "@/lib/pendingJoin";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Switch, Text, View } from "react-native";
@@ -32,7 +33,9 @@ export default function NewAthlete() {
     }).select("id").single();
     setBusy(false);
     if (error) return Alert.alert("Couldn't save", friendlyError(error, "Check the details and try again."));
-    router.replace(`/athlete/${data.id}`);
+    // Came from a coach's invite: go back to it to finish joining.
+    const pending = takePendingJoin();
+    router.replace(pending ? `/join/${pending}` : `/athlete/${data.id}`);
   }
 
   return (

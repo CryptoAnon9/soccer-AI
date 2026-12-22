@@ -21,6 +21,7 @@ export default function Privacy() {
         <li><strong>Direct messages:</strong> chats between coaches and parents, and recruiting chats between a player, their linked parent and a college coach, including the text, who sent it and when.</li>
         <li><strong>Card views:</strong> when a verified coach opens a player card, we record which coach and when, and show that to whoever runs the card (the parent, or the teen for their own card). Views from other accounts aren&apos;t recorded.</li>
         <li><strong>Saved clips:</strong> the clips you bookmark are kept in a list only you can see. Players aren&apos;t told when someone saves their clip.</li>
+        <li><strong>Team rosters:</strong> when you join a team with a coach&apos;s invite link, your player&apos;s name, birth year and positions show on that team&apos;s roster. Only the coach and families on the team can see it. You can leave at any time, and the coach can remove a player.</li>
         <li><strong>Recruiting details:</strong> a player&apos;s high school graduation year (optional), a teen&apos;s linked parent account, and for college coaches their school, division and staff directory link.</li>
         <li><strong>Team info (coaches):</strong> club, team, schedule, cost and openings.</li>
         <li><strong>Device info:</strong> a push notification token if you turn on notifications.</li>

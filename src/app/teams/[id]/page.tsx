@@ -1,8 +1,15 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MessageCircle, Pencil, Trophy, Users, Wallet } from "lucide-react";
+import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, Megaphone, MessageCircle, Pencil, Trash2, Trophy, Users, Wallet } from "lucide-react";
+import { headers } from "next/headers";
+import QRCode from "qrcode";
 import { getSessionProfile } from "@/lib/supabase/server";
-import { closeOpening, createOpening, replyInterest, sendInterest, toggleRsvp } from "@/app/actions";
+import { closeOpening, createOpening, deleteTeamUpdate, replyInterest, sendInterest, toggleRsvp } from "@/app/actions";
+import { siteUrl } from "@/lib/email";
+import { inviteUrl } from "@/lib/teamInvite";
+import TeamInvite from "@/components/TeamInvite";
+import { TeamUpdateComposer } from "@/components/TeamUpdates";
+import RosterButton from "@/components/RosterButton";
 import { ageGroup, athleteName, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +18,18 @@ const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Co
 const STATUS: Record<string, string> = { sent: "Waiting for coach", invited: "Invited", declined: "Not this time" };
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
-export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
+type RosterRow = { athlete_id: string; first_name: string; last_initial: string; birth_year: number; positions: string[]; joined_at: string; mine: boolean; contact_id: string | null };
+const ago = (iso: string) => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  if (s < 604800) return `${Math.round(s / 86400)}d ago`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+};
+
+export default async function TeamPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ joined?: string }> }) {
   const { id } = await params;
+  const { joined } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   // Two rounds of queries instead of five: everything that only needs the team id goes out together.
   const [{ data: team }, { data: openings }, { data: myAthletes }] = await Promise.all([
@@ -27,7 +44,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const openIds = (openings ?? []).map((o) => o.id);
   const tryoutIds = (openings ?? []).filter((o) => o.kind === "tryout").map((o) => o.id);
 
-  const [{ data: interests }, { data: coachProfile }, { data: rsvps }, counts] = await Promise.all([
+  // Roster, updates and invite link (migration 0019). Before it runs these just come back empty.
+  const [{ data: interests }, { data: coachProfile }, { data: rsvps }, counts, { data: rosterRows }, { data: updates }, { data: inviteCode }] = await Promise.all([
     openIds.length
       ? supabase
           .from("interests")
@@ -42,7 +60,19 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
       ? supabase.from("rsvps").select("opening_id, athlete_id, sender_id, athlete:athletes(first_name, last_initial)").in("opening_id", tryoutIds)
       : Promise.resolve({ data: [] as never[] }),
     Promise.all(tryoutIds.map(async (oid) => [oid, (await supabase.rpc("rsvp_count", { o: oid })).data as number] as const)),
+    user ? supabase.rpc("team_roster", { t: id }) : Promise.resolve({ data: [] }),
+    user ? supabase.from("team_posts").select("id, body, created_at").eq("team_id", id).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
+    isCoach ? supabase.rpc("team_invite_code", { t: id }) : Promise.resolve({ data: null }),
   ]);
+  const roster = (rosterRows ?? []) as RosterRow[];
+  const onTeam = roster.some((r) => r.mine);
+  const families = new Set(roster.map((r) => r.contact_id ?? r.athlete_id)).size;
+  let invite: { url: string; qr: string } | null = null;
+  if (isCoach && typeof inviteCode === "string") {
+    const host = (await headers()).get("host");
+    const url = inviteUrl(siteUrl() || (host ? `https://${host}` : ""), inviteCode);
+    invite = { url, qr: await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) };
+  }
   const collegeCoach = !!coachProfile?.college_verified;
   const rsvpCount = new Map(counts);
 
@@ -97,6 +127,69 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           <p className="border-t border-line px-5 py-3 text-xs text-ink-soft sm:px-6">This coach hasn&apos;t been verified yet. Verified coaches have confirmed club affiliation and SafeSport certification.</p>
         )}
       </section>
+
+      {joined && onTeam && (
+        <p className="notice" role="status">You&apos;re on the team. The coach can message you now, and you&apos;ll get team updates here and in Activity.</p>
+      )}
+
+      {invite && <TeamInvite teamId={id} teamName={team.team_name} url={invite.url} qrSvg={invite.qr} />}
+
+      {(isCoach || onTeam) && (
+        <section className="space-y-3" aria-labelledby="updates-h">
+          <h2 id="updates-h" className="display-md">Team updates</h2>
+          {isCoach && <div className="panel p-5"><TeamUpdateComposer teamId={id} families={families} /></div>}
+          {(updates ?? []).length === 0 ? (
+            <p className="text-ink-soft">{isCoach ? "Updates you post go to every family on the team." : "No updates from the coach yet."}</p>
+          ) : (
+            <ul className="panel divide-y divide-line overflow-hidden">
+              {(updates ?? []).map((u) => (
+                <li key={u.id} className="flex gap-3 p-4 sm:p-5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white"><Megaphone size={16} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-ink-soft">Coach {team.coach?.display_name} · {ago(u.created_at)}</p>
+                    <p className="mt-0.5 whitespace-pre-line break-words text-[15px]">{u.body}</p>
+                  </div>
+                  {isCoach && (
+                    <form action={deleteTeamUpdate.bind(null, u.id, id)}>
+                      <button aria-label="Delete update" className="icon-btn text-ink-soft"><Trash2 size={16} /></button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {(isCoach || onTeam) && (
+        <section className="space-y-3" aria-labelledby="roster-h">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="roster-h" className="display-md">Roster</h2>
+            <span className="text-sm font-semibold text-ink-soft">{roster.length} {roster.length === 1 ? "player" : "players"} · only the team can see this</span>
+          </div>
+          {roster.length === 0 ? (
+            <p className="text-ink-soft">No one yet. Share the invite link above with your families.</p>
+          ) : (
+            <ul className="panel divide-y divide-line overflow-hidden">
+              {roster.map((r) => (
+                <li key={r.athlete_id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <span className="num grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-field text-base">{ageGroup(r.birth_year)}</span>
+                  <Link href={`/athletes/${r.athlete_id}`} className="min-w-0 flex-1">
+                    <span className="block truncate font-bold hover:underline">{athleteName(r)}{r.mine && <span className="ml-1.5 font-semibold text-ink-soft">(yours)</span>}</span>
+                    {r.positions?.length > 0 && <span className="block text-sm text-ink-soft">{r.positions.join(" / ")}</span>}
+                  </Link>
+                  {isCoach && (r.contact_id ? (
+                    <Link href={`/messages/new?to=${r.contact_id}&athlete=${r.athlete_id}&team=${id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-kit"><MessageCircle size={15} /> Message</Link>
+                  ) : (
+                    <span className="text-xs text-ink-soft">No parent linked yet</span>
+                  ))}
+                  {(isCoach || r.mine) && <RosterButton teamId={id} athleteId={r.athlete_id} name={athleteName(r)} leaving={!isCoach} />}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {isCoach && (
         <form action={createOpening.bind(null, id)} className="panel space-y-4 p-5 sm:p-6">

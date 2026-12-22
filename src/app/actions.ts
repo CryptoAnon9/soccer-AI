@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, deleteAccount, fastPathFor, getSessionProfile, serviceClient } from "@/lib/supabase/server";
 import { requestFastVersion } from "@/lib/fastVideoRequest";
 import { createModeratedPost, type NewPost } from "@/lib/posts";
+import { isInviteCode, JOIN_COOKIE } from "@/lib/teamInvite";
 
 function str(fd: FormData, k: string) {
   const v = fd.get(k);
@@ -74,6 +76,9 @@ export async function createAthlete(fd: FormData) {
     .select("id")
     .single();
   if (error) throw new Error(error.message);
+  // Came from a coach's invite link: go back to it to finish joining the team.
+  const pending = (await cookies()).get(JOIN_COOKIE)?.value;
+  if (isInviteCode(pending)) redirect(`/join/${pending}`);
   redirect(`/athletes/${data.id}`);
 }
 
@@ -605,4 +610,51 @@ export async function adminVerifyCollege(userId: string, verified: boolean) {
   const { supabase } = await requireAdmin();
   await supabase.from("profiles").update(verified ? { college_verified: true, coach_verified: true } : { college_verified: false }).eq("id", userId);
   revalidatePath("/admin");
+}
+
+// ---------- team rosters (migration 0019) ----------
+const missing0019 = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === "42883" || e.code === "PGRST202" || e.code === "42P01" || /function .* does not exist|schema cache/i.test(e.message ?? ""));
+const UPDATE_DB = "Teams need a database update first (migration 0019).";
+
+export async function joinTeam(code: string, athleteIds: string[]): Promise<{ error?: string; teamId?: string }> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("join_team", { p_code: code, p_athletes: athleteIds });
+  if (error) return { error: missing0019(error) ? UPDATE_DB : error.code === "P0001" ? error.message : "Couldn't join the team. Try again." };
+  (await cookies()).delete(JOIN_COOKIE);
+  revalidatePath(`/teams/${data}`);
+  return { teamId: data as string };
+}
+
+export async function leaveOrRemove(teamId: string, athleteId: string): Promise<{ error?: string }> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.from("team_players").delete().eq("team_id", teamId).eq("athlete_id", athleteId).select("athlete_id");
+  if (error) return { error: missing0019(error) ? UPDATE_DB : "Couldn't update the roster." };
+  if (!data?.length) return { error: "You can't change that." };
+  revalidatePath(`/teams/${teamId}`);
+  return {};
+}
+
+export async function resetTeamInvite(teamId: string): Promise<{ error?: string; code?: string }> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("reset_team_invite", { t: teamId });
+  if (error) return { error: missing0019(error) ? UPDATE_DB : error.code === "P0001" ? error.message : "Couldn't reset the link." };
+  revalidatePath(`/teams/${teamId}`);
+  return { code: data as string };
+}
+
+export async function postTeamUpdate(teamId: string, body: string): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  const text = body.trim().slice(0, 1000);
+  if (!text) return { error: "Write something first." };
+  const { error } = await supabase.from("team_posts").insert({ team_id: teamId, author_id: user.id, body: text });
+  if (error) return { error: missing0019(error) ? UPDATE_DB : error.code === "P0001" ? error.message : error.code === "42501" ? "Only the team's coach can post updates." : "Couldn't post the update." };
+  revalidatePath(`/teams/${teamId}`);
+  return {};
+}
+
+export async function deleteTeamUpdate(postId: string, teamId: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("team_posts").delete().eq("id", postId);
+  revalidatePath(`/teams/${teamId}`);
 }

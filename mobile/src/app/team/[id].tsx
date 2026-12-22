@@ -2,10 +2,11 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router
 import { useCallback, useState } from "react";
 import { Alert, Linking, Text, View } from "react-native";
 import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MessageCircle, MoreHorizontal, Pencil, Trophy, Users, Wallet } from "lucide-react-native";
-import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Panel, PositionBox, Screen, s, Press } from "@/components/ui";
+import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Notice, Panel, PositionBox, Screen, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
+import { InviteCard, Roster, TeamUpdates, type RosterRow, type TeamUpdate } from "@/components/TeamRoster";
 import { friendlyError, supabase } from "@/lib/supabase";
 
  
@@ -93,7 +94,7 @@ function NewOpening({ teamId, onDone }: { teamId: string; onDone: () => void }) 
 }
 
 export default function TeamScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, joined } = useLocalSearchParams<{ id: string; joined?: string }>();
   const { session, profile } = useAuth();
   const me = session?.user.id ?? null;
   const [team, setTeam] = useState<Any | null | undefined>(undefined);
@@ -103,11 +104,25 @@ export default function TeamScreen() {
   const [rsvps, setRsvps] = useState<Any[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [collegeCoach, setCollegeCoach] = useState(false);
+  // Roster, updates and invite code (migration 0019; empty before it runs).
+  const [roster, setRoster] = useState<RosterRow[]>([]);
+  const [updates, setUpdates] = useState<TeamUpdate[]>([]);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data: t } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified), club:clubs(id, name)").eq("id", id).maybeSingle();
     setTeam(t);
     if (!t) return;
+    if (me) {
+      const [r, u, c] = await Promise.all([
+        supabase.rpc("team_roster", { t: id }),
+        supabase.from("team_posts").select("id, body, created_at").eq("team_id", id).order("created_at", { ascending: false }).limit(20),
+        t.coach_id === me ? supabase.rpc("team_invite_code", { t: id }) : Promise.resolve({ data: null }),
+      ]);
+      setRoster((r.data ?? []) as RosterRow[]);
+      setUpdates((u.data ?? []) as TeamUpdate[]);
+      setInviteCode(typeof c.data === "string" ? c.data : null);
+    }
     if (profile?.role === "player") {
       // "*" so this works before migration 0012
       const { data: c } = await supabase.from("profiles").select("*").eq("id", t.coach_id).maybeSingle();
@@ -197,6 +212,18 @@ export default function TeamScreen() {
           </Press>
         )}
       </Panel>
+
+      {joined && roster.some((r) => r.mine) ? (
+        <Notice>You&apos;re on the team. The coach can message you now, and you&apos;ll get team updates.</Notice>
+      ) : null}
+      {isCoach && inviteCode ? <InviteCard teamId={id} teamName={team.team_name} url={`${WEB_URL}/join/${inviteCode}`} code={inviteCode} onReset={load} /> : null}
+      {(isCoach || roster.some((r) => r.mine)) && (
+        <>
+          <TeamUpdates teamId={id} isCoach={isCoach} coachName={team.coach?.display_name ?? ""} updates={updates}
+            families={new Set(roster.map((r) => r.contact_id ?? r.athlete_id)).size} onChange={load} />
+          <Roster teamId={id} isCoach={isCoach} roster={roster} onChange={load} />
+        </>
+      )}
 
       {isCoach && <NewOpening teamId={id} onDone={load} />}
 
