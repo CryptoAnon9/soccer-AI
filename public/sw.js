@@ -13,7 +13,7 @@ const keyFor = (url) => { const u = new URL(url); return u.origin + u.pathname; 
 const isClipMedia = (url) => { try { return new URL(url).pathname.includes("/storage/v1/object/sign/clips/"); } catch { return false; } };
 
 async function remember(url) {
-  if (!isClipMedia(url)) return;
+  if (APPLE || !isClipMedia(url)) return;
   const cache = await caches.open(MEDIA);
   if (await cache.match(keyFor(url))) return;
   const res = await fetch(url, { credentials: "omit" });
@@ -22,10 +22,11 @@ async function remember(url) {
   if (len > MAX_BYTES) return;
   const blob = await res.blob();
   if (blob.size > MAX_BYTES) return;
+  saved.add(keyFor(url));
   await cache.put(keyFor(url), new Response(blob, { headers: { "content-type": res.headers.get("content-type") || "application/octet-stream", "x-saved-at": String(Date.now()) } }));
   // Oldest out first.
   const keys = await cache.keys();
-  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_ITEMS))) await cache.delete(k);
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_ITEMS))) { saved.delete(k.url); await cache.delete(k); }
 }
 
 // Videos are read in pieces ("Range" requests), so answer with the piece asked for.
@@ -51,9 +52,19 @@ async function fromCache(request) {
   });
 }
 
+// Safari (every browser on iPhone and iPad) can fail to play video that passes through a service
+// worker, so on Apple devices the worker never touches clip downloads at all.
+const APPLE = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox|Android/.test(self.navigator.userAgent)
+  || /iPhone|iPad|iPod/.test(self.navigator.userAgent);
+
+// Only clips already saved on this device are answered here; everything else goes straight to the
+// network untouched (the worker doesn't even look at it).
+const saved = new Set();
+caches.open(MEDIA).then((c) => c.keys()).then((ks) => ks.forEach((k) => saved.add(k.url))).catch(() => {});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET" || !isClipMedia(req.url)) return;
+  if (APPLE || req.method !== "GET" || !isClipMedia(req.url) || !saved.has(keyFor(req.url))) return;
   event.respondWith(fromCache(req).then((r) => r || fetch(req)).catch(() => fetch(req)));
 });
 
@@ -65,7 +76,10 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (event) => event.waitUntil((async () => {
+  if (/iPhone|iPad|iPod/.test(self.navigator.userAgent)) await caches.delete("wz-media-v1");
+  await self.clients.claim();
+})()));
 
 self.addEventListener("push", (event) => {
   let data = {};
