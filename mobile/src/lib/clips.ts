@@ -34,7 +34,7 @@ export async function resignVideo(videoPath: string): Promise<string | null> {
   return m.get(fastPathFor(videoPath)) ?? m.get(videoPath) ?? null;
 }
 
-async function signMany(paths: string[]): Promise<Map<string, string>> {
+export async function signMany(paths: string[]): Promise<Map<string, string>> {
   if (paths.length === 0) return new Map();
   const { data } = await supabase.storage.from("clips").createSignedUrls(paths, URL_TTL);
   return new Map((data ?? []).filter((s) => s.signedUrl && !s.error).map((s) => [s.path as string, s.signedUrl as string]));

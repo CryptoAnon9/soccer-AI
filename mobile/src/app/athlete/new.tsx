@@ -35,7 +35,10 @@ export default function NewAthlete() {
     if (error) return Alert.alert("Couldn't save", friendlyError(error, "Check the details and try again."));
     // Came from a coach's invite: go back to it to finish joining.
     const pending = takePendingJoin();
-    router.replace(pending ? `/join/${pending}` : `/athlete/${data.id}`);
+    if (pending) return router.replace(`/join/${pending}`);
+    // A family's first card: show them what they can do next.
+    const { count } = await supabase.from("athletes").select("id", { count: "exact", head: true }).eq("owner_id", session.user.id);
+    router.replace(count === 1 ? "/welcome" : `/athlete/${data.id}`);
   }
 
   return (

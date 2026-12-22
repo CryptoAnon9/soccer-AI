@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
+import FollowingEmpty from "@/components/FollowingEmpty";
 import { usePathname, useRouter } from "next/navigation";
 import ClipCard from "@/components/ClipCard";
 import { FeedRoot } from "@/components/feedRoot";
@@ -389,6 +390,8 @@ function FeedColumn({ tab, box, initial, saved, me, active, load, onSwitch }: {
               <span className="h-7 w-7 animate-spin rounded-full border-2 border-white/25 border-t-white" aria-label="Loading highlights" />
             )}
           </div>
+        ) : clips.length === 0 && tab === "following" && me ? (
+          <FollowingEmpty onRefresh={() => setClips(null)} onSwitch={onSwitch} />
         ) : clips.length === 0 ? (
           <div className="grid h-full snap-start place-items-center px-6 text-center text-white">
             <div className="max-w-[460px]">

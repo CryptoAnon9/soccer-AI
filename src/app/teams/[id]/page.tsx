@@ -27,9 +27,9 @@ const ago = (iso: string) => {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 };
 
-export default async function TeamPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ joined?: string }> }) {
+export default async function TeamPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ joined?: string; new?: string }> }) {
   const { id } = await params;
-  const { joined } = await searchParams;
+  const { joined, new: isNew } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   // Two rounds of queries instead of five: everything that only needs the team id goes out together.
   const [{ data: team }, { data: openings }, { data: myAthletes }] = await Promise.all([
@@ -130,6 +130,13 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
 
       {joined && onTeam && (
         <p className="notice" role="status">You&apos;re on the team. The coach can message you now, and you&apos;ll get team updates here and in Activity.</p>
+      )}
+
+      {isNew && isCoach && (
+        <div className="notice" role="status">
+          <p className="font-bold">Your team is live.</p>
+          <p className="mt-1">Next: send the invite link below to your team&apos;s parents. When they join, you can message them and post team updates. Want new players? Post an opening further down.</p>
+        </div>
       )}
 
       {invite && <TeamInvite teamId={id} teamName={team.team_name} url={invite.url} qrSvg={invite.qr} />}

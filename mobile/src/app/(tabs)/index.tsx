@@ -11,6 +11,7 @@ import { colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 import Logo from "@/components/Logo";
 import { Press } from "@/components/ui";
+import FollowingEmpty from "@/components/FollowingEmpty";
 
 export default function Feed() {
   const { session, profile } = useAuth();
@@ -125,6 +126,8 @@ export default function Feed() {
       <Animated.View style={{ flex: 1, transform: [{ translateX: slide }], opacity: slide.interpolate({ inputRange: [-width, 0, width], outputRange: [0.3, 1, 0.3] }) }}>
       {loading && clips.length === 0 ? (
         <ActivityIndicator color="#fff" style={{ marginTop: 200 }} />
+      ) : clips.length === 0 && mode === "following" && me ? (
+        <FollowingEmpty me={me} onRefresh={load} />
       ) : clips.length === 0 ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 }}>
           <Text style={{ color: "#fff", fontSize: 30, fontFamily: fonts.display, textAlign: "center" }}>{mode === "following" ? "Nothing from players you follow yet" : "No highlights yet"}</Text>

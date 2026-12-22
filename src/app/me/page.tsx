@@ -6,16 +6,27 @@ import { ageGroup, athleteName, OPENING_KIND_LABEL } from "@/lib/constants";
 import Settings from "@/components/Settings";
 import PlayerSticker from "@/components/PlayerSticker";
 import { CollegeCoachCard, ParentLinkCard } from "@/components/RecruitingCards";
+import { Suspense } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import GetSetUp from "@/components/GetSetUp";
+import { setupSteps } from "@/lib/setupSteps";
 
 export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { sent: "Waiting for coach", invited: "Invited", declined: "Not this time" };
 const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
+
+async function SetupChecklist({ supabase, user, profile }: { supabase: SupabaseClient; user: { id: string }; profile: { role: string; created_at?: string | null } }) {
+  const steps = await setupSteps(supabase, user, profile);
+  return steps ? <GetSetUp userId={user.id} steps={steps} /> : null;
+}
 
 export default async function MePage({ searchParams }: { searchParams: Promise<{ confirm?: string; msg?: string; err?: string }> }) {
   const { confirm, msg, err } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   if (!user) redirect("/login");
   if (!profile) redirect("/onboarding");
+  // Streams in after the page so the extra lookups never hold it up.
+  const setup = <Suspense fallback={null}><SetupChecklist supabase={supabase} user={user} profile={profile} /></Suspense>;
 
   const header = (
     <div>
@@ -32,6 +43,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     return (
       <div className="mx-auto max-w-3xl space-y-8">
         {header}
+        {setup}
         {!profile.coach_verified && (
           <p className="notice">Your coach account isn&apos;t verified yet. Email your club affiliation and a current SafeSport certificate to support to get the verified badge.</p>
         )}
@@ -71,6 +83,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   return (
     <div className="mx-auto max-w-3xl space-y-10">
       {header}
+      {setup}
       <ParentLinkCard supabase={supabase} role={profile.role === "player" ? "player" : "parent"} msg={msg} err={err} />
       <section className="space-y-4">
         <div className="flex items-center justify-between">

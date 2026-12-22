@@ -8,6 +8,8 @@ import { Button, Heading, Muted, Notice, Panel, Screen, Title, s, Press } from "
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, OPENING_KIND_LABEL, WEB_URL } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
+import GetSetUp from "@/components/GetSetUp";
+import { setupSteps, type SetupStep } from "@/lib/setupSteps";
 
  
 type Any = any;
@@ -32,10 +34,12 @@ export default function Me() {
   const [athletes, setAthletes] = useState<Any[]>([]);
   const [teams, setTeams] = useState<Any[]>([]);
   const [interests, setInterests] = useState<Any[]>([]);
+  const [steps, setSteps] = useState<SetupStep[] | null>(null);
 
   useFocusEffect(useCallback(() => {
     if (!session) return;
     const uid = session.user.id;
+    if (profile) setupSteps({ id: uid }, profile).then(setSteps, () => setSteps(null));
     if (profile?.role === "coach") {
       supabase.from("teams").select("id, club_name, team_name, birth_year, gender").eq("coach_id", uid).then(({ data }) => setTeams(data ?? []));
     } else {
@@ -89,6 +93,7 @@ export default function Me() {
         <Title>{profile.display_name}</Title>
         <Muted>{profile.role === "coach" ? "Coach" : profile.role === "parent" ? "Parent" : "Player"}{profile.town ? `, ${profile.town}` : ""}</Muted>
       </View>
+      {steps && session ? <GetSetUp userId={session.user.id} steps={steps} /> : null}
       {profile.banned && <Notice tone="red">Your account is suspended for breaking the Terms. Contact support if you think this is a mistake.</Notice>}
 
       {profile.role === "coach" ? (
