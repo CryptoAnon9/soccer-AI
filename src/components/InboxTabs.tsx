@@ -82,7 +82,7 @@ export default function InboxTabs({ chats, requests, me, isCoach, role, initial 
           <button key={t} type="button" onClick={() => go(t)} aria-current={tab === t ? "page" : undefined}
             className={`-mb-px flex items-center gap-2 border-b-2 pb-2.5 ${tab === t ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
             {t === "messages" ? "Chats" : "Requests"}
-            {counts[t] > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] text-white">{counts[t]}</span>}
+            {counts[t] > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] text-ink">{counts[t]}</span>}
           </button>
         ))}
       </nav>

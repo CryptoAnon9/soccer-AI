@@ -9,7 +9,7 @@ function TabIcon({ Icon, focused, color, center, dark }: { Icon: LucideIcon; foc
   if (center) {
     return (
       <View style={{ width: 44, height: 30, borderRadius: 10, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" }}>
-        <Icon size={20} color="#fff" strokeWidth={2.6} />
+        <Icon size={20} color={colors.ink} strokeWidth={2.6} />
       </View>
     );
   }
