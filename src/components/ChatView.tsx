@@ -34,8 +34,10 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
 
 const ROLE: Record<string, string> = { coach: "Coach", parent: "Parent", player: "Player" };
 
-export default function ChatView({ conv, me, initial, cards, pending, people = [] }: {
+export default function ChatView({ conv, me, initial, cards, pending, people = [], otherPage = null }: {
   conv: ConversationRow;
+  /** Their player card or team, so tapping the name in the header goes somewhere. */
+  otherPage?: string | null;
   /** Everyone in the chat; recruiting chats have three (coach, player, parent). */
   people?: ChatPerson[];
   me: string;
@@ -165,7 +167,9 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
         <Link href={isRequest ? "/messages?tab=requests" : "/messages"} className="icon-btn" aria-label="Back to messages"><ArrowLeft size={20} /></Link>
         <Avatar name={conv.other_name} size={38} dark={conv.other_role === "coach"} />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate font-bold">{conv.other_name}</p>
+          {otherPage
+            ? <Link href={otherPage} className="block truncate font-bold underline-offset-2 hover:underline">{conv.other_name}</Link>
+            : <p className="truncate font-bold">{conv.other_name}</p>}
           <p className="flex items-center gap-1 truncate text-xs text-ink-soft">
             {otherLabel}
             {conv.other_role === "coach" && conv.other_verified && <><BadgeCheck size={13} className="shrink-0 text-ink" /> Verified</>}

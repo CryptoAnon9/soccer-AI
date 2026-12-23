@@ -19,10 +19,24 @@ function compact(n: number) {
 
 function timeAgo(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)}m`;
   if (s < 86400) return `${Math.round(s / 3600)}h`;
   if (s < 604800) return `${Math.round(s / 86400)}d`;
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Long captions show three lines; tapping opens the rest (and tapping again folds it back). */
+function Caption({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 110 || text.split("\n").length > 3;
+  if (!long) return <p className="mt-2 whitespace-pre-line text-[15px] leading-snug">{text}</p>;
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} aria-expanded={open} className="mt-2 block w-full text-left">
+      <span className={`block text-[15px] leading-snug ${open ? "max-h-[40vh] overflow-y-auto whitespace-pre-line" : "line-clamp-3"}`}>{text}</span>
+      <span className="mt-0.5 block text-sm font-semibold opacity-70">{open ? "less" : "more"}</span>
+    </button>
+  );
 }
 
 function Menu({ items, onDark = false }: { items: { label: string; icon: typeof Flag; danger?: boolean; onClick: () => void }[]; onDark?: boolean }) {
@@ -273,11 +287,22 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
     <ul className="divide-y divide-line/70">
       {comments.map((c) => (
         <li key={c.id} className="flex gap-3 py-3.5">
-          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-kit-wash text-sm font-bold text-kit-deep">
-            {c.author.trim().charAt(0).toUpperCase() || "?"}
-          </span>
+          {c.author_page ? (
+            <Link href={c.author_page} tabIndex={-1} aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-kit-wash text-sm font-bold text-kit-deep active:scale-95">
+              {c.author.trim().charAt(0).toUpperCase() || "?"}
+            </Link>
+          ) : (
+            <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-kit-wash text-sm font-bold text-kit-deep">
+              {c.author.trim().charAt(0).toUpperCase() || "?"}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] leading-tight"><span className="font-bold">{c.author}</span> <span className="text-ink-soft">{timeAgo(c.created_at)}</span></p>
+            <p className="text-[13px] leading-tight">
+              {c.author_page
+                ? <Link href={c.author_page} className="font-bold underline-offset-2 hover:underline">{c.author}</Link>
+                : <span className="font-bold">{c.author}</span>}{" "}
+              <span className="text-ink-soft">{timeAgo(c.created_at)}</span>
+            </p>
             <p className="mt-1 whitespace-pre-line break-words text-[15px] leading-snug">{c.body}</p>
             {(me === c.user_id || isOwner || (me && me !== c.user_id)) && (
               <p className="mt-1.5 flex gap-4 text-xs font-semibold text-ink-soft">
@@ -386,7 +411,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
                   {ageGroup(a.birth_year)} · {LEVEL_LABEL[a.level]?.replace(/ \(.*\)/, "")}{a.positions.length ? `, ${a.positions.slice(0, 2).join("/")}` : ""} · {timeAgo(clip.created_at)}
                 </span>
               </Link>
-              {clip.caption && <p className="mt-2 line-clamp-3 text-[15px] leading-snug">{clip.caption}</p>}
+              {clip.caption && <Caption text={clip.caption} />}
               {a.looking_for_team && (
                 <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-ink"><Target size={14} /> Looking for a team</span>
               )}

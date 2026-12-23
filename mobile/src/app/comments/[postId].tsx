@@ -5,15 +5,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MessageCircle, Send, X } from "lucide-react-native";
 import { Button, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { pagesFor } from "@/lib/people";
 import { colors, fonts } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { friendlyError, supabase } from "@/lib/supabase";
 
-type C = { id: string; body: string; user_id: string; author: string; created_at: string };
+type C = { id: string; body: string; user_id: string; author: string; created_at: string; page?: string };
 
 function timeAgo(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)}m`;
   if (s < 86400) return `${Math.round(s / 3600)}h`;
   if (s < 604800) return `${Math.round(s / 86400)}d`;
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -38,10 +40,11 @@ export default function Comments() {
       supabase.from("comments").select("id, body, user_id, created_at, author:profiles(display_name)").eq("post_id", postId).order("created_at"),
     ]);
     const a = (post as any)?.athlete;
+    const pages = await pagesFor((data ?? []).map((c: any) => c.user_id as string));
     return {
       ownerId: (a?.owner_id as string) ?? null,
       enabled: (a?.comments_enabled as boolean) ?? false,
-      comments: (data ?? []).map((c: any) => ({ id: c.id, body: c.body, user_id: c.user_id, created_at: c.created_at, author: c.author?.display_name ?? "Someone" })) as C[],
+      comments: (data ?? []).map((c: any) => ({ id: c.id, body: c.body, user_id: c.user_id, created_at: c.created_at, author: c.author?.display_name ?? "Someone", page: pages.get(c.user_id) })) as C[],
     };
   }, [postId]);
   const apply = useCallback((r: Awaited<ReturnType<typeof fetchAll>>) => {
@@ -111,12 +114,13 @@ export default function Comments() {
             const canFlag = me && item.user_id !== me;
             return (
               <View style={{ flexDirection: "row", gap: 12, paddingVertical: 14 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.kitWash, alignItems: "center", justifyContent: "center" }}>
+                <Press disabled={!item.page} onPress={() => item.page && router.push(item.page as never)} accessibilityLabel={item.page ? `Open ${item.author}'s page` : undefined}
+                  style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.kitWash, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.kitDeep }}>{item.author.trim().charAt(0).toUpperCase() || "?"}</Text>
-                </View>
+                </Press>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: 13, color: colors.inkSoft, fontFamily: fonts.body }}>
-                    <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>{item.author}</Text>  {timeAgo(item.created_at)}
+                    <Text suppressHighlighting onPress={item.page ? () => router.push(item.page as never) : undefined} style={{ fontFamily: fonts.bold, color: colors.ink }}>{item.author}</Text>  {timeAgo(item.created_at)}
                   </Text>
                   <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 3 }}>{item.body}</Text>
                   {(canRemove || canFlag) && (

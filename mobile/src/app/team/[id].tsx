@@ -244,7 +244,11 @@ export default function TeamScreen() {
             </View>
             {o.positions.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{o.positions.map((p: string) => <PositionBox key={p} p={p} size="sm" />)}</View>}
             {o.details ? <Text style={s.body}>{o.details}</Text> : null}
-            {o.location ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><MapPin size={15} color={colors.inkSoft} /><Muted style={{ fontSize: 14 }}>{o.location}</Muted></View> : null}
+            {o.location ? (
+              <Press onPress={() => Linking.openURL(`https://maps.apple.com/?q=${encodeURIComponent(`${o.location}, ${team.town ?? ""}`)}`)} accessibilityLabel={`Open ${o.location} in Maps`} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <MapPin size={15} color={colors.inkSoft} /><Muted style={{ fontSize: 14, textDecorationLine: "underline" }}>{o.location}</Muted>
+              </Press>
+            ) : null}
             {o.kind === "tryout" && (counts[o.id] ?? 0) > 0 ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Users size={15} color={colors.inkSoft} /><Muted style={{ fontSize: 14 }}>{counts[o.id]} going</Muted></View> : null}
             {o.kind === "tryout" && o.is_open && o.event_date ? (
               <Press onPress={() => Linking.openURL(`${WEB_URL}/api/ics/${o.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { loadCards, messagingMissing, type ChatPerson, type ConversationRow, type Message } from "@/lib/messages";
 import ChatView from "@/components/ChatView";
+import { pagesFor } from "@/lib/people";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Chat" };
@@ -30,7 +31,7 @@ export default async function ChatPage({ params, searchParams }: {
   const conv = ((rows ?? []) as ConversationRow[]).find((r) => r.conversation_id === id);
   if (!conv) notFound();
   const messages = ((data ?? []) as Message[]).reverse();
-  const cards = await loadCards(supabase, messages, { athlete, team });
+  const [cards, pages] = await Promise.all([loadCards(supabase, messages, { athlete, team }), pagesFor(supabase, [conv.other_id])]);
 
-  return <ChatView conv={conv} me={user.id} initial={messages} cards={cards} pending={{ athlete: athlete ?? null, team: team ?? null }} people={(people ?? []) as ChatPerson[]} />;
+  return <ChatView conv={conv} me={user.id} initial={messages} cards={cards} pending={{ athlete: athlete ?? null, team: team ?? null }} people={(people ?? []) as ChatPerson[]} otherPage={pages.get(conv.other_id) ?? null} />;
 }

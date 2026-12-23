@@ -5,6 +5,7 @@ import { getSessionProfile } from "@/lib/supabase/server";
 import { athleteName } from "@/lib/constants";
 import MarkRead from "@/components/MarkRead";
 import PushToggle from "@/components/PushToggle";
+import { pagesFor } from "@/lib/people";
 
 export const dynamic = "force-dynamic";
 
@@ -61,16 +62,7 @@ export default async function ActivityPage() {
   const unread = items.some((n) => !n.read_at);
 
   // Where each person's name should go: a family's player card, or a coach's team.
-  const actorIds = [...new Set(items.map((n) => n.actor_id as string | null).filter((x): x is string => !!x))];
-  const [{ data: cards }, { data: teams }] = actorIds.length
-    ? await Promise.all([
-        supabase.from("athletes").select("id, owner_id, created_at").in("owner_id", actorIds).order("created_at"),
-        supabase.from("teams").select("id, coach_id, created_at").in("coach_id", actorIds).order("created_at"),
-      ])
-    : [{ data: [] }, { data: [] }];
-  const pageOf = new Map<string, string>();
-  for (const t of teams ?? []) if (!pageOf.has(t.coach_id)) pageOf.set(t.coach_id, `/teams/${t.id}`);
-  for (const c of cards ?? []) if (!pageOf.has(c.owner_id)) pageOf.set(c.owner_id, `/athletes/${c.id}`);
+  const pageOf = await pagesFor(supabase, items.map((n) => n.actor_id as string | null));
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

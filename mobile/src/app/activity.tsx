@@ -3,6 +3,7 @@ import { Award, Bell, CalendarCheck, Check, Heart, Megaphone, MessageCircle, Sea
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
 import { Muted, s, Press } from "@/components/ui";
+import { pagesFor } from "@/lib/people";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -60,17 +61,7 @@ export default function Activity() {
       .limit(80);
     setItems(data ?? []);
     setLoading(false);
-    const ids = [...new Set((data ?? []).map((n) => n.actor_id as string | null).filter((x): x is string => !!x))];
-    if (ids.length) {
-      const [{ data: cards }, { data: teams }] = await Promise.all([
-        supabase.from("athletes").select("id, owner_id, created_at").in("owner_id", ids).order("created_at"),
-        supabase.from("teams").select("id, coach_id, created_at").in("coach_id", ids).order("created_at"),
-      ]);
-      const m = new Map<string, string>();
-      for (const t of teams ?? []) if (!m.has(t.coach_id)) m.set(t.coach_id, `/team/${t.id}`);
-      for (const c of cards ?? []) if (!m.has(c.owner_id)) m.set(c.owner_id, `/athlete/${c.id}`);
-      setPageOf(m);
-    }
+    setPageOf(await pagesFor((data ?? []).map((n) => n.actor_id as string | null)));
     // mark read after showing
     setTimeout(() => {
       supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", session.user.id).is("read_at", null).then(() => {});

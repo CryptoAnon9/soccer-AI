@@ -242,7 +242,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={o.is_open ? "chip-yellow" : "chip"}>{OPENING_KIND_LABEL[o.kind]}{o.is_open ? "" : " · closed"}</span>
                   {o.event_date && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><CalendarDays size={15} /> {fmt(o.event_date)}{o.event_time ? `, ${o.event_time}` : ""}</span>}
-                  {o.location && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><MapPin size={15} /> {o.location}</span>}
+                  {o.location && <a href={`https://maps.apple.com/?q=${encodeURIComponent(`${o.location}, ${team.town ?? ""}`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft underline-offset-2 hover:underline"><MapPin size={15} /> {o.location}</a>}
                   {o.kind === "tryout" && (rsvpCount.get(o.id) ?? 0) > 0 && <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft"><Users size={15} /> {rsvpCount.get(o.id)} going</span>}
                   {isCoach && o.is_open && (
                     <form action={closeOpening.bind(null, o.id, id)} className="ml-auto"><button className="text-sm font-semibold text-ink-soft hover:text-ink">Close opening</button></form>

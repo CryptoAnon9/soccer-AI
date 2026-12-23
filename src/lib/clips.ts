@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { signClipMedia } from "@/lib/supabase/server";
+import { pagesFor } from "@/lib/people";
 import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
 
 export type Clip = {
@@ -27,7 +28,8 @@ export type Clip = {
   saved_by_me: boolean;
   /** You follow this player. */
   following: boolean;
-  comments: { id: string; body: string; user_id: string; author: string; created_at: string }[];
+  /** author_page: where tapping the commenter's name goes (their player card or team), if anywhere. */
+  comments: { id: string; body: string; user_id: string; author: string; created_at: string; author_page?: string | null }[];
 };
 
 /** Loads clips the current user is allowed to see (RLS does the filtering) and signs their video URLs. */
@@ -64,7 +66,9 @@ export async function fetchClips(
   if (error || !data) return [];
 
   const paths = data.map((p) => p.video_path as string);
-  const [{ videos: urls, posters }, mine] = await Promise.all([signClipMedia(paths), myMarks(supabase, userId, data)]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const commenters = data.flatMap((p: any) => (p.comments ?? []).map((c: { user_id: string }) => c.user_id));
+  const [{ videos: urls, posters }, mine, pages] = await Promise.all([signClipMedia(paths), myMarks(supabase, userId, data), pagesFor(supabase, commenters)]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return data.map((p: any) => ({
@@ -87,6 +91,7 @@ export async function fetchClips(
         user_id: c.user_id,
         created_at: c.created_at,
         author: c.author?.display_name ?? "Someone",
+        author_page: pages.get(c.user_id) ?? null,
       }))
       .sort((a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at)),
   }));

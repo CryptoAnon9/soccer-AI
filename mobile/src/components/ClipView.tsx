@@ -17,6 +17,19 @@ import { Press } from "@/components/ui";
 import { setFollowing, useFollowing } from "@/lib/followState";
 
 /** Full-height video card used in the swipe feed and on player profiles. */
+/** Long captions show three lines with a "more"; tapping opens the rest. */
+function Caption({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 110 || text.split("\n").length > 3;
+  if (!long) return <Text style={styles.caption}>{text}</Text>;
+  return (
+    <Press onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+      <Text style={styles.caption} numberOfLines={open ? 12 : 3}>{text}</Text>
+      <Text style={[styles.caption, { marginTop: 2, opacity: 0.7, fontSize: 13 }]}>{open ? "less" : "more"}</Text>
+    </Press>
+  );
+}
+
 export default function ClipView({ clip, me, active, height, onRemoved }: {
   clip: Clip; me: string | null; active: boolean; height: number; onRemoved?: (opts: { blockedOwner?: string }) => void;
 }) {
@@ -222,7 +235,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
             <View style={styles.private}><Lock size={12} color={colors.ink} /><Text style={styles.privateText}>Private</Text></View>
           )}
         </Press>
-        {clip.caption ? <Text style={styles.caption} numberOfLines={3}>{clip.caption}</Text> : null}
+        {clip.caption ? <Caption text={clip.caption} /> : null}
         {clip.athlete.looking_for_team ? (
           <View style={styles.looking}><Target size={14} color={colors.ink} /><Text style={styles.lookingText}>Looking for a team</Text></View>
         ) : null}

@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import ClipShareCard from "@/components/ClipShareCard";
 import { clipLink } from "@/lib/clipLinks";
 import { Button, Muted, s, Press } from "@/components/ui";
+import { pagesFor } from "@/lib/people";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts } from "@/lib/constants";
 import { loadCards, shortTime, type Cards, type ChatPerson, type ConversationRow, type Message } from "@/lib/messages";
@@ -30,6 +31,9 @@ export default function Chat() {
   const [cards, setCards] = useState<Cards>({ athletes: {}, teams: {} });
   const [about, setAbout] = useState<{ athlete: string | null; team: string | null }>({ athlete: athlete ?? null, team: team ?? null });
   const [text, setText] = useState("");
+  const [otherPage, setOtherPage] = useState<string | null>(null);
+  const otherId = conv?.other_id;
+  useEffect(() => { if (otherId) pagesFor([otherId]).then((m) => setOtherPage(m.get(otherId) ?? null)); }, [otherId]);
   const [busy, setBusy] = useState(false);
   const [people, setPeople] = useState<ChatPerson[]>([]);
   const list = useRef<FlatList<Message>>(null);
@@ -137,7 +141,8 @@ export default function Chat() {
     <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.paper }}>
       <Stack.Screen options={{
         headerTitle: () => (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Press disabled={!otherPage} onPress={() => otherPage && router.push(otherPage as never)} accessibilityLabel={otherPage ? `Open ${conv.other_name}'s page` : undefined}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Avatar name={conv.other_name} coach={conv.other_role === "coach"} size={34} />
             <View>
               <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>{conv.other_name}</Text>
@@ -147,7 +152,7 @@ export default function Chat() {
               </View>
               {group && conv.third_name ? <Muted style={{ fontSize: 12, fontFamily: fonts.semi }} numberOfLines={1}>{meRole === "parent" ? `About ${conv.third_name}` : `${conv.third_name} (parent) included`}</Muted> : null}
             </View>
-          </View>
+          </Press>
         ),
         headerRight: () => <Press onPress={menu} hitSlop={12} accessibilityLabel="More"><MoreHorizontal size={24} color={colors.ink} /></Press>,
       }} />
