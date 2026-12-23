@@ -63,6 +63,8 @@ export async function fetchClips(
   }
 
   const { data, error } = await q;
+  // Log loudly: an empty feed with a hidden error looks exactly like "my clips vanished".
+  if (error) console.error("fetchClips failed", { code: error.code, message: error.message, details: error.details, hint: error.hint, opts });
   if (error || !data) return [];
 
   const paths = data.map((p) => p.video_path as string);
