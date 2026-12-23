@@ -46,18 +46,31 @@ export default function Activity() {
   const { session } = useAuth();
   const [items, setItems] = useState<N[]>([]);
   const [loading, setLoading] = useState(false);
+  // Where each person's name goes: a family's player card, or a coach's team.
+  const [pageOf, setPageOf] = useState<Map<string, string>>(new Map());
 
   const load = useCallback(async () => {
     if (!session) return;
     setLoading(true);
     const { data } = await supabase
       .from("notifications")
-      .select("id, type, body, read_at, created_at, post_id, athlete_id, team_id, actor:profiles!notifications_actor_id_fkey(display_name), athlete:athletes(first_name, last_initial), team:teams(club_name, team_name)")
+      .select("id, type, body, read_at, created_at, post_id, athlete_id, team_id, actor_id, actor:profiles!notifications_actor_id_fkey(display_name), athlete:athletes(first_name, last_initial), team:teams(club_name, team_name)")
       .eq("user_id", session.user.id)
       .order("created_at", { ascending: false })
       .limit(80);
     setItems(data ?? []);
     setLoading(false);
+    const ids = [...new Set((data ?? []).map((n) => n.actor_id as string | null).filter((x): x is string => !!x))];
+    if (ids.length) {
+      const [{ data: cards }, { data: teams }] = await Promise.all([
+        supabase.from("athletes").select("id, owner_id, created_at").in("owner_id", ids).order("created_at"),
+        supabase.from("teams").select("id, coach_id, created_at").in("coach_id", ids).order("created_at"),
+      ]);
+      const m = new Map<string, string>();
+      for (const t of teams ?? []) if (!m.has(t.coach_id)) m.set(t.coach_id, `/team/${t.id}`);
+      for (const c of cards ?? []) if (!m.has(c.owner_id)) m.set(c.owner_id, `/athlete/${c.id}`);
+      setPageOf(m);
+    }
     // mark read after showing
     setTimeout(() => {
       supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", session.user.id).is("read_at", null).then(() => {});
@@ -94,7 +107,20 @@ export default function Activity() {
             <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: n.type === "invited" ? colors.ink : colors.field }}>
               <Icon size={18} color={n.type === "invited" ? "#fff" : colors.ink} fill={n.type === "like" ? colors.ink : "transparent"} />
             </View>
-            <Text style={[s.body, { flex: 1, fontSize: 15, lineHeight: 21 }]}>{text}</Text>
+            <Text style={[s.body, { flex: 1, fontSize: 15, lineHeight: 21 }]}>
+              {(() => {
+                // The person's name opens their page; the rest of the row opens the notification.
+                const who = n.actor?.display_name as string | undefined;
+                const page = n.actor_id ? pageOf.get(n.actor_id) : undefined;
+                if (!who || !page || !text.startsWith(who)) return text;
+                return (
+                  <>
+                    <Text style={{ fontFamily: fonts.bold }} onPress={() => router.push(page as never)} suppressHighlighting={false} accessibilityRole="link">{who}</Text>
+                    {text.slice(who.length)}
+                  </>
+                );
+              })()}
+            </Text>
             <Text style={{ fontFamily: fonts.semi, fontSize: 12, color: colors.inkSoft }}>{ago(n.created_at)}</Text>
           </Press>
         );
