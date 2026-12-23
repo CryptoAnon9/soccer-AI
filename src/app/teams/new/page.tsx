@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { createTeam } from "@/app/actions";
@@ -51,7 +52,7 @@ export default async function NewTeam() {
         <label className="block"><span className="label">About the team</span>
           <textarea name="description" rows={4} maxLength={2000} placeholder="Coaching style, playing time, tournaments you enter" className="input" />
         </label>
-        <button className="btn w-full py-3 text-base">Create team</button>
+        <Submit className="btn w-full py-3 text-base">Create team</Submit>
       </form>
     </div>
   );

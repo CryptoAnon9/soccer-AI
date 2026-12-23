@@ -8,6 +8,7 @@ import ClipShareCard from "@/components/ClipShareCard";
 import { clipLink } from "@/lib/clipLinks";
 import { Button, Muted, s, Press } from "@/components/ui";
 import { pagesFor } from "@/lib/people";
+import { useDraft } from "@/lib/useDraft";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts } from "@/lib/constants";
 import { loadCards, shortTime, type Cards, type ChatPerson, type ConversationRow, type Message } from "@/lib/messages";
@@ -30,7 +31,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [cards, setCards] = useState<Cards>({ athletes: {}, teams: {} });
   const [about, setAbout] = useState<{ athlete: string | null; team: string | null }>({ athlete: athlete ?? null, team: team ?? null });
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft(`msg:${id}`);
   const [otherPage, setOtherPage] = useState<string | null>(null);
   const otherId = conv?.other_id;
   useEffect(() => { if (otherId) pagesFor([otherId]).then((m) => setOtherPage(m.get(otherId) ?? null)); }, [otherId]);

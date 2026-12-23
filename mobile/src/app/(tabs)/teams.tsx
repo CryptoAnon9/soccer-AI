@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import FixtureRow, { type FixtureOpening } from "@/components/FixtureRow";
 import WebFinds from "@/components/WebFinds";
-import { Choice, Field, Muted, Panel, Screen, Title, s, Press } from "@/components/ui";
+import { Button, Choice, Field, Muted, Panel, Screen, Title, s, Press } from "@/components/ui";
 import { ageGroup, colors, GENDER_LABEL, GENDERS, LEVELS, shortLevel } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 
@@ -88,7 +88,8 @@ export default function Teams() {
       {!loading && rows.length === 0 ? (
         <Panel style={{ padding: 28, alignItems: "center", gap: 6 }}>
           <Text style={s.heading}>Nothing matches yet</Text>
-          <Muted style={{ textAlign: "center" }}>{active.length ? "Try a wider age range or clear the town." : "Coaches haven't posted openings yet."}</Muted>
+          <Muted style={{ textAlign: "center" }}>{active.length ? "Try a wider age range or clear the town." : "Coaches haven't posted openings yet. AI Match can search the web for tryouts near you."}</Muted>
+          <Button title="Try AI Match" onPress={() => router.navigate("/match")} style={{ marginTop: 8 }} />
         </Panel>
       ) : rows.length > 0 ? (
         <Panel>{rows.map((o, i) => <FixtureRow key={o.id} o={o} first={i === 0} />)}</Panel>

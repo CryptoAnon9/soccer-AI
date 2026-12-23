@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { notFound, redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { updateClub } from "@/app/actions";
@@ -23,7 +24,7 @@ export default async function EditClub({ params, searchParams }: { params: Promi
         <label className="block"><span className="label">Town</span><input name="town" defaultValue={club.town ?? ""} maxLength={80} className="input" /></label>
         <label className="block"><span className="label">Website</span><input name="website" type="url" defaultValue={club.website ?? ""} maxLength={200} className="input" /></label>
         <label className="block"><span className="label">About the club</span><textarea name="description" defaultValue={club.description ?? ""} rows={4} maxLength={2000} className="input" /></label>
-        <button className="btn w-full py-3 text-base">Save changes</button>
+        <Submit className="btn w-full py-3 text-base">Save changes</Submit>
       </form>
     </div>
   );

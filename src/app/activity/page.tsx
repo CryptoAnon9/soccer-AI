@@ -74,6 +74,7 @@ export default async function ActivityPage() {
           <Bell size={28} className="mx-auto text-ink-soft" />
           <p className="display-sm mt-3">Nothing yet</p>
           <p className="mt-1 text-ink-soft">Likes, comments, new followers and replies from coaches show up here.</p>
+          <Link href="/" className="btn mt-4">Watch clips</Link>
         </div>
       ) : (
         <div className="panel overflow-hidden">

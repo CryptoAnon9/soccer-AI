@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import GradYearField from "@/components/GradYearField";
@@ -21,8 +22,8 @@ export default async function NewAthlete() {
       <p className="mt-2 text-ink-soft">Only the first name and last initial are public. We never ask for a full name, school or address.</p>
       <form action={createAthlete} className="mt-6 space-y-5">
         <div className="grid grid-cols-[1fr_96px] gap-3">
-          <label className="block"><span className="label">First name</span><input name="first_name" required maxLength={30} className="input" /></label>
-          <label className="block"><span className="label">Last initial</span><input name="last_initial" required maxLength={1} className="input text-center uppercase" /></label>
+          <label className="block"><span className="label">First name</span><input name="first_name" required maxLength={30} autoCapitalize="words" defaultValue={isParent ? "" : (profile.display_name ?? "").trim().split(/\s+/)[0]} className="input" /></label>
+          <label className="block"><span className="label">Last initial</span><input name="last_initial" required maxLength={1} autoCapitalize="characters" defaultValue={isParent ? "" : ((profile.display_name ?? "").trim().split(/\s+/)[1] ?? "").charAt(0).toUpperCase()} className="input text-center uppercase" /></label>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><span className="label">Birth year</span>
@@ -51,7 +52,7 @@ export default async function NewAthlete() {
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-yellow-wash p-4 text-[15px] font-semibold">
           <input type="checkbox" name="looking_for_team" className="h-5 w-5 accent-[var(--color-kit)]" /> Looking for a team right now
         </label>
-        <button className="btn w-full py-3 text-base">Save player card</button>
+        <Submit className="btn w-full py-3 text-base">Save player card</Submit>
       </form>
     </div>
   );

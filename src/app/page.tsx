@@ -110,7 +110,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             {spots.length ? (
               <div className="panel overflow-hidden">{spots.map((o) => <FixtureRow key={o.id} o={o} compact />)}</div>
             ) : (
-              <p className="text-sm text-ink-soft">No open spots posted yet.</p>
+              <p className="text-sm text-ink-soft">No open spots posted yet. AI Match below searches the web for tryouts too.</p>
             )}
             <Link href="/match" className="block rounded-2xl bg-kit p-5 text-white transition-colors hover:bg-kit-deep">
               <p className="display-sm">Not sure where your player fits?</p>

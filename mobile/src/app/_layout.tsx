@@ -36,6 +36,8 @@ function Gate() {
       if (url?.startsWith("/teams/")) router.push(`/team/${url.split("/")[2]}`);
       else if (url?.startsWith("/clips/")) router.push(`/clip/${url.split("/")[2]}`);
       else if (url?.startsWith("/reels/")) router.push(`/reel-watch/${url.split("/")[2]}`);
+      else if (url?.startsWith("/athletes/") && url.endsWith("/reel")) router.push(`/reel/${url.split("/")[2]}`);
+      else if (url?.startsWith("/athletes/")) router.push(`/athlete/${url.split("/")[2]}`);
       else if (url === "/me") router.push("/me");
       else if (url === "/activity") router.push("/activity");
       else if (url?.startsWith("/messages")) router.push(url as never);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -19,6 +20,19 @@ function LoginForm() {
   const nextParam = params.get("next");
   const next = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
 
+  // Supabase's error text is written for developers; say what happened and what to do.
+  function friendly(message: string) {
+    const m = message.toLowerCase();
+    if (m.includes("invalid login")) return "That email and password don't match. Check for a typo, or tap Forgot password.";
+    if (m.includes("already registered") || m.includes("already exists")) return "That email already has an account. Switch to Sign in below.";
+    if (m.includes("email not confirmed")) return "Confirm your email first. Check your inbox (and spam) for the link.";
+    if (m.includes("rate limit") || m.includes("too many")) return "Too many tries. Wait a minute and try again.";
+    if (m.includes("password should be")) return "Pick a longer password: at least 8 characters.";
+    if (m.includes("valid email") || m.includes("invalid format")) return "That email doesn't look right. Check for a typo.";
+    if (m.includes("fetch") || m.includes("network")) return "Can't reach Wazza. Check your signal and try again.";
+    return message;
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -30,7 +44,7 @@ function LoginForm() {
         password,
         options: { emailRedirectTo: `${location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` },
       });
-      if (error) setMsg(error.message);
+      if (error) setMsg(friendly(error.message));
       else if (data.session) {
         // Email confirmation is off in Supabase: they're signed in already, so carry on.
         router.push(next ?? "/onboarding");
@@ -39,7 +53,7 @@ function LoginForm() {
       } else setMsg("Check your email to confirm your account.");
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setMsg(error.message);
+      if (error) setMsg(friendly(error.message));
       else {
         router.push(next ?? "/");
         router.refresh();
@@ -60,11 +74,11 @@ function LoginForm() {
       <form onSubmit={submit} className="panel space-y-4 p-5">
         <label className="block">
           <span className="label">Email</span>
-          <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="input" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="block">
           <span className="label">Password</span>
-          <input className="input" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput className="input" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
           {mode === "signup" && <span className="hint block">At least 8 characters.</span>}
         </label>
         {mode === "signin" && (

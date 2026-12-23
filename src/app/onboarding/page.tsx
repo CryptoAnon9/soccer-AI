@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { redirect } from "next/navigation";
 import { ClipboardList, UserRound, UsersRound } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
@@ -20,7 +21,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   return (
     <div className="mx-auto max-w-lg">
       <h1 className="display-lg">Set up your account</h1>
-      <p className="mt-2 text-ink-soft">This takes about a minute.</p>
+      <p className="mt-2 text-ink-soft">Three quick things and you&apos;re in.</p>
 
       <div className="mt-5 space-y-3">
         {under13 && <p className="notice">Players under 13 need a parent or guardian to create the account. Ask a parent to sign up as a parent and add you as a player.</p>}
@@ -28,7 +29,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         {error && <p className="notice-red">{error}</p>}
       </div>
 
-      <form action={createProfile} className="mt-6 space-y-6">
+      <form action={createProfile} className="group mt-6 space-y-6">
         <fieldset className="space-y-2">
           <legend className="label">I&apos;m a…</legend>
           {ROLES.map(({ value, title, text, icon: Icon }) => (
@@ -43,17 +44,18 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="label">Your name</span>
-            <input name="display_name" required maxLength={60} className="input" />
+            <input name="display_name" required maxLength={60} autoComplete="name" autoCapitalize="words" className="input" />
             <span className="hint block">Shown on your comments.</span>
           </label>
           <label className="block">
             <span className="label">Town</span>
-            <input name="town" placeholder="Huntington" className="input" />
+            <input name="town" placeholder="Huntington" autoComplete="address-level2" autoCapitalize="words" className="input" />
           </label>
         </div>
 
-        <label className="block">
-          <span className="label">Date of birth (players only)</span>
+        {/* Only players are asked their birthday, and only once they've picked Player. */}
+        <label className="hidden group-has-[[value=player]:checked]:block">
+          <span className="label">Date of birth</span>
           <input name="dob" type="date" className="input" />
           <span className="hint block">Only used to confirm you&apos;re 13 or older. We don&apos;t store it.</span>
         </label>
@@ -66,7 +68,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           </span>
         </label>
 
-        <button className="btn w-full py-3 text-base">Continue</button>
+        <Submit className="btn w-full py-3 text-base">Continue</Submit>
       </form>
     </div>
   );

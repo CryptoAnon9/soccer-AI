@@ -45,3 +45,16 @@ export async function apiGet<T>(path: string): Promise<T | null> {
     return null;
   }
 }
+
+/** Plain-English sign-in/sign-up errors (Supabase's own text is written for developers). Mirrors the website. */
+export function authError(message: string) {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login")) return "That email and password don't match. Check for a typo, or tap Forgot password.";
+  if (m.includes("already registered") || m.includes("already exists")) return "That email already has an account. Switch to Sign in.";
+  if (m.includes("email not confirmed")) return "Confirm your email first. Check your inbox (and spam) for the link.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Too many tries. Wait a minute and try again.";
+  if (m.includes("password should be")) return "Pick a longer password: at least 8 characters.";
+  if (m.includes("valid email") || m.includes("invalid format")) return "That email doesn't look right. Check for a typo.";
+  if (m.includes("fetch") || m.includes("network")) return "Can't reach Wazza. Check your signal and try again.";
+  return message;
+}

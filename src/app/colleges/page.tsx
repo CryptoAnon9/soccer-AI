@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import Link from "next/link";
 import { BadgeCheck, GraduationCap, MessageCircle, Search } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
@@ -71,7 +72,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
             <Search size={16} className="text-ink-soft" />
             <input name="q" defaultValue={sp.q ?? ""} placeholder="Search schools" style={{ outline: "none" }} className="h-11 flex-1 bg-transparent" />
           </label>
-          <button className="btn">Search</button>
+          <Submit className="btn">Search</Submit>
         </form>
         <div className="flex flex-wrap gap-2">
           <Link href={href({ div: undefined })} className={chip(!sp.div)}>All divisions</Link>

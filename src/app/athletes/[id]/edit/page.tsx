@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { notFound, redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import GradYearField from "@/components/GradYearField";
@@ -48,7 +49,7 @@ export default async function EditAthlete({ params, searchParams }: { params: Pr
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-yellow-wash p-4 text-[15px] font-semibold">
           <input type="checkbox" name="looking_for_team" defaultChecked={a.looking_for_team} className="h-5 w-5 accent-[var(--color-kit)]" /> Looking for a team right now
         </label>
-        <button className="btn w-full py-3 text-base">Save changes</button>
+        <Submit className="btn w-full py-3 text-base">Save changes</Submit>
       </form>
     </div>
   );

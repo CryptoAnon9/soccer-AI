@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { isInviteCode } from "@/lib/teamInvite";
@@ -20,7 +21,7 @@ export default async function EnterCode({ searchParams }: { searchParams: Promis
         <input id="code" name="code" defaultValue={raw} required autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={12}
           placeholder="K7QM4XPA" className="input text-center font-mono text-2xl tracking-[0.3em] uppercase" />
         {raw && <p className="notice" role="alert">That doesn&apos;t look like a team code. It&apos;s 8 letters and numbers.</p>}
-        <button className="btn w-full py-3 text-base">Continue</button>
+        <Submit className="btn w-full py-3 text-base">Continue</Submit>
       </form>
     </div>
   );

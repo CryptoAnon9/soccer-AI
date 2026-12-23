@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -46,12 +47,12 @@ export default function ResetPassword() {
         <form onSubmit={submit} className="panel space-y-4 p-5">
           <label className="block">
             <span className="label">New password</span>
-            <input className="input" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordInput className="input" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             <span className="hint block">At least 8 characters.</span>
           </label>
           <label className="block">
             <span className="label">Type it again</span>
-            <input className="input" type="password" required minLength={8} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <PasswordInput className="input" required minLength={8} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </label>
           <button className="btn w-full py-3" disabled={busy || ready === null}>{busy ? "Saving…" : "Save new password"}</button>
           {error && <p className="notice-red">{error}</p>}

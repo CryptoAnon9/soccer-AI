@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import Link from "next/link";
 import { Sparkles, Plus } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
@@ -76,7 +77,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
           <input name="town" defaultValue={sp.town ?? ""} placeholder="Huntington" className="input" />
         </label>
         <div className="col-span-2 flex items-end gap-2 sm:col-span-2">
-          <button className="btn flex-1">Search</button>
+          <Submit className="btn flex-1">Search</Submit>
           {filtered && <Link href="/teams" className="btn-ghost">Clear</Link>}
         </div>
       </form>
@@ -93,7 +94,11 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         ) : (
           <div className="panel px-6 py-12 text-center">
             <p className="display-sm">Nothing matches yet</p>
-            <p className="mt-1 text-ink-soft">{filtered ? "Try a wider age range or clear the town." : "Coaches haven't posted openings yet. Check back soon."}</p>
+            <p className="mt-1 text-ink-soft">{filtered ? "Try a wider age range or clear the town." : "Coaches haven't posted openings yet. AI Match can search the web for tryouts near you."}</p>
+            <div className="mt-4 flex justify-center gap-2">
+              {filtered && <Link href="/teams" className="btn-ghost">Clear filters</Link>}
+              <Link href="/match" className="btn">Try AI Match</Link>
+            </div>
           </div>
         )}
       </section>

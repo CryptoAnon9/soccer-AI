@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Film, MessageCircle, Pencil, Pin, Play, Trash2 } from "lucide-react";
@@ -183,7 +184,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 <label className="col-span-2 block"><span className="label">Team</span><input name="team_name" required placeholder="2014 Girls Blue" className="input" /></label>
                 <label className="col-span-2 block"><span className="label">Club</span><input name="club" placeholder="South Huntington SC" className="input" /></label>
                 <label className="col-span-2 block"><span className="label">Honors (optional)</span><input name="honors" maxLength={200} placeholder="League champions, team captain" className="input" /></label>
-                <button className="btn col-span-2">Add season</button>
+                <Submit className="btn col-span-2">Add season</Submit>
               </form>
             </details>
           )}
@@ -192,6 +193,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           <div className="panel mx-auto max-w-[460px] px-6 py-14 text-center">
             <p className="display-sm">No clips yet</p>
             <p className="mt-1 text-ink-soft">{isOwner ? "Post a highlight and it shows up here and in the feed." : "Highlights will show up here."}</p>
+            {isOwner && <Link href={`/upload?athlete=${id}`} className="btn mt-4">Post a highlight</Link>}
           </div>
         ) : (
           ordered.map((c) => (

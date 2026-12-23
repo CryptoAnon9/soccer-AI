@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, Globe, MapPin, Pencil, Trash2, UserPlus } from "lucide-react";
@@ -48,15 +49,15 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
         <div className="flex flex-wrap gap-2 border-t border-line p-4 sm:px-6">
           {user && !isOwner && (
             <form action={toggleClubFollow.bind(null, id, !myFollow)}>
-              <button className={myFollow ? "btn-ghost" : "btn"}>{myFollow ? <><Check size={16} /> Following</> : "Follow club"}</button>
+              <Submit className={myFollow ? "btn-ghost" : "btn"}>{myFollow ? <><Check size={16} /> Following</> : "Follow club"}</Submit>
             </form>
           )}
           {profile?.role === "coach" && !isOwner && !mine && (
-            <form action={requestClubJoin.bind(null, id)}><button className="btn-ghost"><UserPlus size={16} /> I coach here</button></form>
+            <form action={requestClubJoin.bind(null, id)}><Submit className="btn-ghost"><UserPlus size={16} /> I coach here</Submit></form>
           )}
           {mine?.status === "pending" && <span className="chip self-center">Join request sent</span>}
           {isOwner && <Link href={`/clubs/${id}/edit`} className="btn-ghost"><Pencil size={16} /> Edit club page</Link>}
-          {!user && <Link href="/login" className="btn">Sign in to follow</Link>}
+          {!user && <Link href={`/login?next=${encodeURIComponent(`/clubs/${id}`)}`} className="btn">Sign in to follow</Link>}
         </div>
       </section>
 
@@ -70,8 +71,8 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
               <div key={m.user_id} className="row flex items-center justify-between gap-3 p-4">
                 <span className="font-semibold">{m.member?.display_name}{m.member?.coach_verified ? " ✓" : ""}</span>
                 <span className="flex gap-2">
-                  <form action={setClubMember.bind(null, id, m.user_id, true)}><button className="btn">Approve</button></form>
-                  <form action={setClubMember.bind(null, id, m.user_id, false)}><button className="btn-ghost">Decline</button></form>
+                  <form action={setClubMember.bind(null, id, m.user_id, true)}><Submit className="btn">Approve</Submit></form>
+                  <form action={setClubMember.bind(null, id, m.user_id, false)}><Submit className="btn-ghost">Decline</Submit></form>
                 </span>
               </div>
             ))}
@@ -99,7 +100,7 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
         {canPost && (
           <form action={postClubAnnouncement.bind(null, id)} className="panel space-y-3 p-4">
             <textarea name="body" required maxLength={1000} rows={3} placeholder="Spring tryouts are open, field changes, events…" className="input" />
-            <button className="btn">Post announcement</button>
+            <Submit className="btn">Post announcement</Submit>
           </form>
         )}
         {!posts?.length ? <p className="text-ink-soft">No announcements yet.</p> : (

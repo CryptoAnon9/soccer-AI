@@ -176,6 +176,7 @@ export default function AthleteScreen() {
       )}
       <CareerSection athleteId={id} seasons={seasons} isOwner={isOwner} onChange={load} />
       {clips.length === 0 && <Muted style={{ textAlign: "center", marginTop: 12 }}>{isOwner ? "Post a highlight and it shows up here and in the feed." : "No clips yet."}</Muted>}
+      {clips.length === 0 && isOwner && <Button title="Post a highlight" onPress={() => router.navigate("/post")} style={{ marginTop: 8, alignSelf: "center" }} />}
       {[...clips].sort((x, y) => (y.id === a.featured_post_id ? 1 : 0) - (x.id === a.featured_post_id ? 1 : 0)).map((c) => (
         <View key={c.id} style={{ gap: 6, marginTop: 6 }}>
         {(c.id === a.featured_post_id || isOwner) && (

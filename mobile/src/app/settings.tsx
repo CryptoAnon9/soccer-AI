@@ -1,3 +1,4 @@
+import { clearDrafts } from "@/lib/useDraft";
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { ChevronRight, FileText, LifeBuoy, Lock, LogOut, Mail, ShieldCheck, type LucideIcon } from "lucide-react-native";
@@ -135,7 +136,7 @@ export default function Settings() {
             </Panel>
           )}
 
-          <Button title="Sign out" icon={LogOut} variant="ghost" style={{ marginTop: 10 }} onPress={async () => { await supabase.auth.signOut(); router.replace("/"); }} />
+          <Button title="Sign out" icon={LogOut} variant="ghost" style={{ marginTop: 10 }} onPress={async () => { await clearDrafts(); await supabase.auth.signOut(); router.replace("/"); }} />
 
           <View style={{ gap: 10, marginTop: 14, padding: 16, borderRadius: 18, borderWidth: 1.5, borderColor: "#f3b5ba", backgroundColor: colors.paper }}>
             <Text style={[s.bold, { color: colors.red, fontSize: 17 }]}>Delete account</Text>

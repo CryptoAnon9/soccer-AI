@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Award, Bell, CalendarCheck, Check, Heart, Megaphone, MessageCircle, Search, Trophy, UserPlus, X, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
-import { Muted, s, Press } from "@/components/ui";
+import { Button, Muted, s, Press } from "@/components/ui";
 import { pagesFor } from "@/lib/people";
 import { useAuth } from "@/lib/auth";
 import { athleteName, colors, fonts } from "@/lib/constants";
@@ -25,7 +25,7 @@ function describe(n: N): { text: string; go: () => void } {
   const team = n.team ? `${n.team.club_name} ${n.team.team_name}` : "a team";
   const q = n.body ? `: “${n.body}”` : "";
   switch (n.type) {
-    case "like": return { text: `${who} liked ${player}'s clip`, go: () => router.push(`/athlete/${n.athlete_id}`) };
+    case "like": return { text: `${who} liked ${player}'s clip`, go: () => router.push(n.post_id ? `/clip/${n.post_id}` : `/athlete/${n.athlete_id}`) };
     case "comment": return { text: `${who} commented${q}`, go: () => router.push(`/comments/${n.post_id}`) };
     case "follow": return { text: `${who} started following ${player}`, go: () => router.push(`/athlete/${n.athlete_id}`) };
     case "interest": return { text: `${player} is interested in ${team}${q}`, go: () => router.push(`/team/${n.team_id}`) };
@@ -82,6 +82,7 @@ export default function Activity() {
             <Bell size={28} color={colors.inkSoft} />
             <Text style={s.heading}>Nothing yet</Text>
             <Muted style={{ textAlign: "center" }}>Likes, comments, new followers and replies from coaches show up here.</Muted>
+            <Button title="Watch clips" onPress={() => router.navigate("/")} style={{ marginTop: 8 }} />
           </View>
         )
       }

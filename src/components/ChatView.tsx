@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/useDraft";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,7 @@ export default function ChatView({ conv, me, initial, cards, pending, people = [
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [messages, setMessages] = useState<Local[]>(initial);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useDraft(`msg:${conv.conversation_id}`);
   const [error, setError] = useState<string | null>(null);
   const [about, setAbout] = useState(pending);
   const [menu, setMenu] = useState(false);

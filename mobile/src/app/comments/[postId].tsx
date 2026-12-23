@@ -6,6 +6,7 @@ import { MessageCircle, Send, X } from "lucide-react-native";
 import { Button, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { pagesFor } from "@/lib/people";
+import { useDraft } from "@/lib/useDraft";
 import { colors, fonts } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { friendlyError, supabase } from "@/lib/supabase";
@@ -29,7 +30,7 @@ export default function Comments() {
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [loaded, setLoaded] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useDraft(`comment:${postId}`);
   const [busy, setBusy] = useState(false);
   const list = useRef<FlatList<C>>(null);
 

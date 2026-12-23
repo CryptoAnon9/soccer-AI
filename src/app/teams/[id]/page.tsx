@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, Megaphone, MessageCircle, Pencil, Trash2, Trophy, Users, Wallet } from "lucide-react";
@@ -226,13 +227,13 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
           <label className="block"><span className="label">Details</span>
             <textarea name="details" rows={3} placeholder="What you're looking for, tryout location, what to bring" className="input" />
           </label>
-          <button className="btn">Post opening</button>
+          <Submit className="btn">Post opening</Submit>
         </form>
       )}
 
       <section className="space-y-3">
         <h2 className="display-md">Openings</h2>
-        {!openings?.length && <p className="text-ink-soft">No openings right now.</p>}
+        {!openings?.length && <p className="text-ink-soft">{isCoach ? "Post an opening above when you have a spot or tryout. Families looking for a team will see it." : "No openings right now."}</p>}
         {openings?.map((o) => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const forThis = (interests ?? []).filter((i: any) => i.opening_id === o.id) as any[];
@@ -262,7 +263,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                       const going = (rsvps ?? []).some((r: any) => r.opening_id === o.id && r.athlete_id === a.id);
                       return (
                         <form key={a.id} action={toggleRsvp.bind(null, o.id, id, a.id, !going)}>
-                          <button className={going ? "btn" : "btn-ghost"}>{going ? `${athleteName(a)} is going ✓` : `${athleteName(a)} is going`}</button>
+                          <Submit className={going ? "btn" : "btn-ghost"}>{going ? `${athleteName(a)} is going ✓` : `${athleteName(a)} is going`}</Submit>
                         </form>
                       );
                     })}
@@ -289,8 +290,8 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                       <form action={replyInterest.bind(null, i.id, id)} className="space-y-2">
                         <textarea name="coach_reply" defaultValue={i.coach_reply ?? ""} rows={2} placeholder="Reply to the family: tryout time, next steps" className="input" />
                         <div className="flex flex-wrap items-center gap-2">
-                          <button name="status" value="invited" className="btn">Invite</button>
-                          <button name="status" value="declined" className="btn-ghost">Decline</button>
+                          <Submit name="status" value="invited" className="btn">Invite</Submit>
+                          <Submit name="status" value="declined" className="btn-ghost">Decline</Submit>
                           <span className="text-sm text-ink-soft">{STATUS[i.status]}</span>
                           {i.sender?.role === "parent" && (
                             <Link href={`/messages/new?to=${i.sender.id}&athlete=${i.athlete.id}&team=${id}`} className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-kit"><MessageCircle size={15} /> Message family</Link>
@@ -323,7 +324,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                       {myAthletes.length === 1 && <input type="hidden" name="athlete_id" value={myAthletes[0].id} />}
                       <textarea name="note" rows={2} maxLength={1000} placeholder="Note to the coach (optional)" className="input" />
                       <div className="flex flex-wrap items-center gap-3">
-                        <button className="btn">Send interest{myAthletes.length === 1 ? ` for ${athleteName(myAthletes[0])}` : ""}</button>
+                        <Submit className="btn" pendingText="Sending…">Tell the coach{myAthletes.length === 1 ? ` ${athleteName(myAthletes[0])}` : ""} is interested</Submit>
                         <span className="text-xs text-ink-soft">The coach will also be able to see this player&apos;s private clips.</span>
                       </div>
                     </form>
@@ -331,7 +332,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                 </div>
               )}
               {!user && o.is_open && (
-                <div className="border-t border-line p-5"><Link href="/login" className="btn-ghost">Sign in to send interest</Link></div>
+                <div className="border-t border-line p-5"><Link href={`/login?next=${encodeURIComponent(`/teams/${id}`)}`} className="btn-ghost">Sign in to tell the coach you&apos;re interested</Link></div>
               )}
             </article>
           );

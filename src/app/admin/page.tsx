@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionProfile, signClipMedia } from "@/lib/supabase/server";
@@ -109,15 +110,15 @@ export default async function AdminPage() {
             )}
             {!r.post && !r.comment && !r.team && !r.athlete && !msg && <p className="text-ink-soft">Content already deleted.</p>}
             <div className="flex flex-wrap gap-2 pt-1">
-              <form action={adminResolveReport.bind(null, r.id)}><button className="btn-ghost">Dismiss (no violation)</button></form>
+              <form action={adminResolveReport.bind(null, r.id)}><Submit className="btn-ghost">Dismiss (no violation)</Submit></form>
               {r.post && (
                 <form action={adminSetPostHidden.bind(null, r.post.id, !r.post.hidden)}>
-                  <button className="btn-ghost">{r.post.hidden ? "Restore clip" : "Hide clip"}</button>
+                  <Submit className="btn-ghost">{r.post.hidden ? "Restore clip" : "Hide clip"}</Submit>
                 </form>
               )}
-              {r.post && <form action={adminDeletePost.bind(null, r.post.id)}><button className="btn-ghost text-red">Delete clip</button></form>}
-              {r.comment && <form action={adminDeleteComment.bind(null, r.comment.id)}><button className="btn-ghost text-red">Delete comment</button></form>}
-              {ownerId && <form action={adminBan.bind(null, ownerId, true)}><button className="btn-danger">Ban user</button></form>}
+              {r.post && <form action={adminDeletePost.bind(null, r.post.id)}><Submit className="btn-ghost text-red">Delete clip</Submit></form>}
+              {r.comment && <form action={adminDeleteComment.bind(null, r.comment.id)}><Submit className="btn-ghost text-red">Delete comment</Submit></form>}
+              {ownerId && <form action={adminBan.bind(null, ownerId, true)}><Submit className="btn-danger">Ban user</Submit></form>}
             </div>
           </div>
         );
@@ -132,7 +133,7 @@ export default async function AdminPage() {
         <label className="block sm:col-span-2"><span className="label">Description</span><textarea name="description" maxLength={500} rows={2} placeholder="Most juggles in a row. Ball can't touch the ground!" className="input" /></label>
         <label className="block"><span className="label">Starts</span><input type="date" name="starts_on" required className="input" /></label>
         <label className="block"><span className="label">Ends</span><input type="date" name="ends_on" required className="input" /></label>
-        <button className="btn sm:col-span-2">Create challenge</button>
+        <Submit className="btn sm:col-span-2">Create challenge</Submit>
       </form>
 
       <h2 className="display-md pt-4">Clubs families want on Wazza</h2>
@@ -161,7 +162,7 @@ export default async function AdminPage() {
         <div key={c.id} className="card flex flex-wrap items-center justify-between gap-2 text-sm">
           <span><span className="font-bold">{c.display_name}</span> · {c.college_school} · {c.college_division}{" "}
             <a href={c.college_staff_url ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold underline">Staff page</a></span>
-          <form action={adminVerifyCollege.bind(null, c.id, true)}><button className="btn">Approve</button></form>
+          <form action={adminVerifyCollege.bind(null, c.id, true)}><Submit className="btn">Approve</Submit></form>
         </div>
       ))}
 
@@ -171,7 +172,7 @@ export default async function AdminPage() {
       {coaches?.map((c) => (
         <div key={c.id} className="card flex items-center justify-between text-sm">
           <span>{c.display_name} {c.town ? `· ${c.town}` : ""} {c.banned && <span className="chip bg-red-wash">banned</span>}</span>
-          <form action={adminVerifyCoach.bind(null, c.id, true)}><button className="btn">Verify</button></form>
+          <form action={adminVerifyCoach.bind(null, c.id, true)}><Submit className="btn">Verify</Submit></form>
         </div>
       ))}
     </div>

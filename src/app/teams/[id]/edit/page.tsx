@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getSessionProfile } from "@/lib/supabase/server";
@@ -55,7 +56,7 @@ export default async function EditTeam({ params, searchParams }: { params: Promi
         <label className="block"><span className="label">Practice schedule</span><input name="practice_schedule" defaultValue={t.practice_schedule ?? ""} className="input" /></label>
         <label className="block"><span className="label">Annual cost</span><input name="annual_cost" defaultValue={t.annual_cost ?? ""} className="input" /></label>
         <label className="block"><span className="label">About the team</span><textarea name="description" defaultValue={t.description ?? ""} rows={4} maxLength={2000} className="input" /></label>
-        <button className="btn w-full py-3 text-base">Save changes</button>
+        <Submit className="btn w-full py-3 text-base">Save changes</Submit>
       </form>
     </div>
   );

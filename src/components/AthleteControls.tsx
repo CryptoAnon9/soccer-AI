@@ -38,7 +38,7 @@ export default function AthleteControls(props: {
       </div>
     );
   }
-  if (!props.signedIn) return <Link href="/login" className="btn w-full"><UserPlus size={18} /> Sign in to follow</Link>;
+  if (!props.signedIn) return <Link href={`/login?next=${encodeURIComponent(`/athletes/${props.athleteId}`)}`} className="btn w-full"><UserPlus size={18} /> Sign in to follow</Link>;
   return (
     <div className="flex gap-2">
       <button

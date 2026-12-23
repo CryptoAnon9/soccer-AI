@@ -28,7 +28,7 @@ function InterestForm({ openingId, athletes, onSent }: { openingId: string; athl
     <View style={{ gap: 8, borderTopWidth: 1, borderColor: colors.line, paddingTop: 8 }}>
       {athletes.length > 1 && <Choice value={athleteId} onChange={setAthleteId} options={athletes.map((a) => ({ value: a.id, label: athleteName(a) }))} />}
       <Field value={note} onChangeText={setNote} placeholder="Quick note to the coach (optional)" maxLength={1000} multiline />
-      <Button title="Send interest" onPress={send} loading={busy} />
+      <Button title="Tell the coach" onPress={send} loading={busy} />
       <Muted>The coach will also be able to see this player&apos;s private clips.</Muted>
     </View>
   );

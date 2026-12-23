@@ -1,3 +1,4 @@
+import Submit from "@/components/Submit";
 import { redirect } from "next/navigation";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { createClub } from "@/app/actions";
@@ -19,7 +20,7 @@ export default async function NewClub({ searchParams }: { searchParams: Promise<
         <label className="block"><span className="label">Town</span><input name="town" maxLength={80} defaultValue={profile.town ?? ""} className="input" /></label>
         <label className="block"><span className="label">Website</span><input name="website" type="url" maxLength={200} placeholder="https://" className="input" /></label>
         <label className="block"><span className="label">About the club</span><textarea name="description" rows={4} maxLength={2000} className="input" /></label>
-        <button className="btn w-full py-3 text-base">Create club page</button>
+        <Submit className="btn w-full py-3 text-base">Create club page</Submit>
       </form>
     </div>
   );

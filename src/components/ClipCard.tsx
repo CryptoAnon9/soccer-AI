@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/useDraft";
 import Link from "next/link";
 import { useContext, useEffect, useRef, useState, useTransition } from "react";
 import { FeedRoot } from "@/components/feedRoot";
@@ -160,7 +161,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
     document.addEventListener("keydown", esc);
     return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", esc); };
   }, [feed, showComments, closeSheet]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useDraft(`comment:${clip.id}`);
   const [visibility, setVisibility] = useState(clip.visibility);
   const [gone, setGone] = useState(false);
   const [pending, start] = useTransition();
@@ -325,14 +326,14 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
     comments.length > 0 ? <p className="text-center text-sm text-ink-soft">Comments are off for this player.</p> : null
   ) : me ? (
     <form onSubmit={sendComment} className="flex items-center gap-2">
-      <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Add a comment" aria-label="Add a comment"
+      <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} enterKeyHint="send" autoCapitalize="sentences" placeholder="Add a comment" aria-label="Add a comment"
         className="h-11 w-full rounded-full border border-transparent bg-field px-4 text-[15px] placeholder:text-ink-soft/80 focus:border-kit focus:bg-paper focus:outline-none focus:ring-4 focus:ring-kit/15" />
       <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-kit text-white transition-colors hover:bg-kit-deep disabled:bg-line disabled:text-ink-soft" disabled={pending || !draft.trim()} aria-label="Post comment">
         <Send size={18} />
       </button>
     </form>
   ) : (
-    <Link href="/login" className="btn w-full">Sign in to comment</Link>
+    <Link href={`/login?next=${encodeURIComponent(`/clips/${clip.id}`)}`} className="btn w-full">Sign in to comment</Link>
   );
 
   const commentsPanel = showComments && !feed && (

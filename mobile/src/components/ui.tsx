@@ -1,5 +1,6 @@
 import { useScrollToTop } from "expo-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { Eye, EyeOff } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type ScrollViewInstance, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -80,15 +81,28 @@ export function Button({
   );
 }
 
-export function Field({ label, hint, ...props }: TextInputProps & { label?: string; hint?: string }) {
+export function Field({ label, hint, secureTextEntry, ...props }: TextInputProps & { label?: string; hint?: string }) {
+  // Password fields get a show/hide eye so people can check what they typed.
+  const [show, setShow] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       {label && <Text style={s.label}>{label}</Text>}
-      <TextInput
-        placeholderTextColor="#8a8a8a"
-        {...props}
-        style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: "top", paddingTop: 12 }, props.style]}
-      />
+      <View style={{ justifyContent: "center" }}>
+        <TextInput
+          placeholderTextColor="#8a8a8a"
+          {...props}
+          secureTextEntry={secureTextEntry && !show}
+          autoCapitalize={secureTextEntry ? "none" : props.autoCapitalize}
+          autoCorrect={secureTextEntry ? false : props.autoCorrect}
+          style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: "top", paddingTop: 12 }, secureTextEntry && { paddingRight: 48 }, props.style]}
+        />
+        {secureTextEntry ? (
+          <Pressable onPress={() => setShow((v) => !v)} hitSlop={8} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
+            style={{ position: "absolute", right: 6, width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
+            {show ? <EyeOff size={19} color={colors.inkSoft} /> : <Eye size={19} color={colors.inkSoft} />}
+          </Pressable>
+        ) : null}
+      </View>
       {hint && <Text style={s.hint}>{hint}</Text>}
     </View>
   );
