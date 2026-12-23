@@ -44,7 +44,7 @@ export async function fetchClips(
       `id, caption, visibility, created_at, video_path, trim_start, trim_end, speed, look, label_text, label_pos,
        athlete:athletes!posts_athlete_id_fkey!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled, looking_for_team),
        likes(user_id),
-       comments(id, body, user_id, created_at, author:profiles(display_name))`,
+       comments(id, body, user_id, created_at, author:profiles!comments_user_id_fkey(display_name))`,
     )
     .order("created_at", { ascending: false })
     .limit(opts.limit ?? 30);

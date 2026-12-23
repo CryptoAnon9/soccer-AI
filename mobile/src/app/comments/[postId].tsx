@@ -39,7 +39,7 @@ export default function Comments() {
     const [{ data: post }, { data }] = await Promise.all([
       // Named link: athletes.featured_post_id is a second posts<->athletes relationship.
       supabase.from("posts").select("athlete:athletes!posts_athlete_id_fkey(owner_id, comments_enabled)").eq("id", postId).maybeSingle(),
-      supabase.from("comments").select("id, body, user_id, created_at, author:profiles(display_name)").eq("post_id", postId).order("created_at"),
+      supabase.from("comments").select("id, body, user_id, created_at, author:profiles!comments_user_id_fkey(display_name)").eq("post_id", postId).order("created_at"),
     ]);
     const a = (post as any)?.athlete;
     const ids = (data ?? []).map((c: any) => c.id as string);
