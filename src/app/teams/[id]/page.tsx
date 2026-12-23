@@ -1,7 +1,8 @@
 import Submit from "@/components/Submit";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, Megaphone, MessageCircle, Pencil, Trash2, Trophy, Users, Wallet } from "lucide-react";
+import { BadgeCheck, CalendarDays, CalendarPlus, Clapperboard, Clock, Lock, MapPin, Megaphone, MessageCircle, Pencil, Play, Send, Trash2, Trophy, Users, Wallet } from "lucide-react";
+import { fetchClips } from "@/lib/clips";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { getSessionProfile } from "@/lib/supabase/server";
@@ -29,9 +30,9 @@ const ago = (iso: string) => {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 };
 
-export default async function TeamPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ joined?: string; new?: string }> }) {
+export default async function TeamPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ joined?: string; new?: string; posted?: string; sent?: string }> }) {
   const { id } = await params;
-  const { joined, new: isNew } = await searchParams;
+  const { joined, new: isNew, posted, sent } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
   // Two rounds of queries instead of five: everything that only needs the team id goes out together.
   const [{ data: team }, { data: openings }, { data: myAthletes }] = await Promise.all([
@@ -67,6 +68,13 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
     isCoach ? supabase.rpc("team_invite_code", { t: id }) : Promise.resolve({ data: null }),
   ]);
   const roster = (rosterRows ?? []) as RosterRow[];
+  // Team clips (migration 0024) and, for the coach, the clips they've sent to families.
+  const [teamClips, { data: offers }] = await Promise.all([
+    fetchClips(supabase, user?.id ?? null, { teamId: id, limit: 12 }),
+    isCoach
+      ? supabase.from("clip_offers").select("id, status, created_at, caption, athlete:athletes(first_name, last_initial)").eq("team_id", id).order("created_at", { ascending: false }).limit(10)
+      : Promise.resolve({ data: [] as never[] }),
+  ]);
   const onTeam = roster.some((r) => r.mine);
   const families = new Set(roster.map((r) => r.contact_id ?? r.athlete_id)).size;
   let invite: { url: string; qr: string } | null = null;
@@ -144,6 +152,9 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
         </div>
       )}
 
+      {posted && isCoach && <p className="notice" role="status">Your team clip is up. It&apos;s in the feed and below under Team clips.</p>}
+      {sent && isCoach && <p className="notice" role="status">Sent. The family gets a notification and the clip goes on their player&apos;s card once they approve it.</p>}
+
       {invite && <TeamInvite teamId={id} teamName={team.team_name} url={invite.url} qrSvg={invite.qr} />}
 
       {(isCoach || onTeam) && (
@@ -173,6 +184,52 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
         </section>
       )}
 
+      {(isCoach || teamClips.length > 0) && (
+        <section className="space-y-3" aria-labelledby="clips-h">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="clips-h" className="display-md">Team clips</h2>
+            {isCoach && <Link href={`/upload?team=${id}`} className="btn"><Clapperboard size={16} /> Post a clip</Link>}
+          </div>
+          {teamClips.length === 0 ? (
+            <p className="text-ink-soft">Post goals, training sessions or a tryout promo for the whole team. To give one player a clip, use Send clip next to their name in the roster.</p>
+          ) : (
+            <ul className="grid grid-cols-3 gap-1 sm:gap-2">
+              {teamClips.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/clips/${c.id}`} className="group relative block aspect-[9/16] overflow-hidden rounded-xl bg-ink">
+                    {c.poster_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.poster_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                    ) : (
+                      <span className="grid h-full place-items-center text-white/40"><Play size={28} /></span>
+                    )}
+                    {c.caption && <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-6 text-[13px] font-bold text-white">{c.caption}</span>}
+                    {c.visibility === "private" && <Lock size={13} className="absolute right-2 top-2 text-white" />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {isCoach && (offers ?? []).length > 0 && (
+            <div className="panel overflow-hidden">
+              <p className="border-b border-line px-4 py-2.5 text-sm font-bold sm:px-5">Clips you sent to families</p>
+              <ul className="divide-y divide-line">
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {(offers ?? []).map((o: any) => (
+                  <li key={o.id} className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
+                    <Send size={15} className="shrink-0 text-ink-soft" />
+                    <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{o.athlete ? athleteName(o.athlete) : "Player"}</span>{o.caption ? <span className="text-ink-soft"> · {o.caption}</span> : null}</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${o.status === "approved" ? "bg-ink text-white" : o.status === "declined" ? "bg-field text-ink-soft" : "bg-brand text-ink"}`}>
+                      {o.status === "approved" ? "Posted" : o.status === "declined" ? "Declined" : "Waiting"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
       {(isCoach || onTeam) && (
         <section className="space-y-3" aria-labelledby="roster-h">
           <div className="flex items-baseline justify-between gap-3">
@@ -190,6 +247,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
                     <span className="block truncate font-bold hover:underline">{athleteName(r)}{r.mine && <span className="ml-1.5 font-semibold text-ink-soft">(yours)</span>}</span>
                     {r.positions?.length > 0 && <span className="block text-sm text-ink-soft">{r.positions.join(" / ")}</span>}
                   </Link>
+                  {isCoach && <Link href={`/upload?team=${id}&to=${r.athlete_id}`} aria-label={`Send ${athleteName(r)} a clip`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-kit"><Send size={15} /> <span className="hidden sm:inline">Send clip</span></Link>}
                   {isCoach && (r.contact_id ? (
                     <Link href={`/messages/new?to=${r.contact_id}&athlete=${r.athlete_id}&team=${id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-kit"><MessageCircle size={15} /> Message</Link>
                   ) : (

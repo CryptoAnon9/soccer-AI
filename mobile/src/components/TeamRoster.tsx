@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Share, Text, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
-import { Megaphone, MessageCircle, RefreshCw, Share2, Trash2 } from "lucide-react-native";
+import { Megaphone, MessageCircle, RefreshCw, Send, Share2, Trash2 } from "lucide-react-native";
 import { create as createQr } from "qrcode/lib/core/qrcode";
 import { Button, Card, Field, Heading, Muted, Press, s } from "@/components/ui";
 import { ageGroup, athleteName, colors, fonts } from "@/lib/constants";
@@ -168,6 +168,11 @@ export function Roster({ teamId, isCoach, roster, onChange }: { teamId: string; 
                 <Text style={[s.bold, { fontSize: 16 }]} numberOfLines={1}>{athleteName(r)}{r.mine ? <Text style={[s.semi, { color: colors.inkSoft }]}> (yours)</Text> : null}</Text>
                 {r.positions?.length ? <Muted style={{ fontSize: 13 }}>{r.positions.join(" / ")}</Muted> : null}
               </Press>
+              {isCoach && (
+                <Press onPress={() => router.push({ pathname: "/post", params: { team: teamId, to: r.athlete_id } })} hitSlop={8} accessibilityLabel={`Send ${athleteName(r)} a clip`}>
+                  <Send size={19} color={colors.kit} />
+                </Press>
+              )}
               {isCoach && (r.contact_id ? (
                 <Press onPress={() => router.push(`/messages/new?to=${r.contact_id}&athlete=${r.athlete_id}`)} hitSlop={8} accessibilityLabel={`Message ${athleteName(r)}'s parent`}>
                   <MessageCircle size={20} color={colors.kit} />

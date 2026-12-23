@@ -1,7 +1,6 @@
 import { Tabs, useSegments } from "expo-router";
 import { Clapperboard, Plus, Search, Sparkles, UserRound, type LucideIcon } from "lucide-react-native";
 import { View, type ColorValue } from "react-native";
-import { useAuth } from "@/lib/auth";
 import SwipeTabBar from "@/components/SwipeTabBar";
 import { colors } from "@/lib/constants";
 
@@ -29,7 +28,6 @@ const icon = (Icon: LucideIcon, center = false, dark = false) => {
 };
 
 export default function TabsLayout() {
-  const { profile } = useAuth();
   const segments = useSegments() as string[];
   // On the clip feed the tab bar is black, so the center button flips to white.
   const onFeed = segments[0] === "(tabs)" && (segments.length === 1 || segments[1] === "index");
@@ -57,7 +55,7 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen name="teams" options={{ title: "Teams", tabBarIcon: icon(Search) }} />
-      <Tabs.Screen name="post" options={{ title: profile?.role === "coach" ? "Team" : "Post", tabBarIcon: icon(Plus, true, onFeed) }} />
+      <Tabs.Screen name="post" options={{ title: "Post", tabBarIcon: icon(Plus, true, onFeed) }} />
       <Tabs.Screen name="match" options={{ title: "AI Match", tabBarIcon: icon(Sparkles) }} />
       <Tabs.Screen name="me" options={{ title: "You", tabBarIcon: icon(UserRound) }} />
     </Tabs>

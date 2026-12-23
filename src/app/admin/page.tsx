@@ -23,7 +23,7 @@ export default async function AdminPage() {
       .from("reports")
       .select(`id, reason, created_at, post_id, comment_id,
         reporter:profiles!reports_reporter_id_fkey(display_name),
-        post:posts(id, caption, video_path, hidden, athlete:athletes!posts_athlete_id_fkey(id, first_name, last_initial, owner_id)),
+        post:posts(id, caption, video_path, hidden, author_id, athlete:athletes!posts_athlete_id_fkey(id, first_name, last_initial, owner_id)),
         comment:comments(id, body, user_id, author:profiles!comments_user_id_fkey(display_name)),
         team:teams(id, club_name, team_name, coach_id, description),
         athlete:athletes(id, first_name, last_initial, owner_id, bio)`)
@@ -75,7 +75,7 @@ export default async function AdminPage() {
 
       {rs.map((r) => {
         const msg = reportedMsg.get(r.id);
-        const ownerId: string | undefined = r.post?.athlete?.owner_id ?? r.comment?.user_id ?? r.team?.coach_id ?? r.athlete?.owner_id ?? msg?.sender_id;
+        const ownerId: string | undefined = r.post?.athlete?.owner_id ?? r.post?.author_id ?? r.comment?.user_id ?? r.team?.coach_id ?? r.athlete?.owner_id ?? msg?.sender_id;
         const kind = r.post_id ? "Clip" : r.comment_id ? "Comment" : r.team_id ? "Team listing" : r.athlete ? "Player card" : msg ? "Message" : "Item";
         return (
           <div key={r.id} className="card space-y-2 text-sm">
@@ -87,7 +87,9 @@ export default async function AdminPage() {
             {r.post && (
               <>
                 <p>
-                  Player: <Link className="underline" href={`/athletes/${r.post.athlete.id}`}>{athleteName(r.post.athlete)}</Link>
+                  {r.post.athlete
+                    ? <>Player: <Link className="underline" href={`/athletes/${r.post.athlete.id}`}>{athleteName(r.post.athlete)}</Link></>
+                    : <>Team clip: <Link className="underline" href={`/clips/${r.post.id}`}>open clip</Link></>}
                   {r.post.hidden && <span className="chip ml-2 bg-yellow-wash">auto-hidden</span>}
                 </p>
                 {urls[r.post.video_path] && <video src={urls[r.post.video_path]} controls className="max-h-72 rounded bg-black" />}

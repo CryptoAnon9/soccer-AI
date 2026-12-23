@@ -4,8 +4,8 @@ import { ActivityIndicator, FlatList, Image, Text, useWindowDimensions, View } f
 import { Bookmark, Lock, Play } from "lucide-react-native";
 import { Button, Muted, Press, s } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { fetchClips, type Clip } from "@/lib/clips";
-import { ageGroup, athleteName, colors, fonts } from "@/lib/constants";
+import { clipSubject, fetchClips, type Clip } from "@/lib/clips";
+import { ageGroup, colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
 
 const GAP = 3;
@@ -66,7 +66,7 @@ export default function Saved() {
         <Press
           onPress={() => router.push(`/clip/${c.id}`)}
           accessibilityRole="link"
-          accessibilityLabel={`${athleteName(c.athlete)}'s clip`}
+          accessibilityLabel={`${clipSubject(c).name}'s clip`}
           style={{ width: tile, height: tile * (16 / 9), borderRadius: 8, overflow: "hidden", backgroundColor: colors.ink }}
         >
           {c.poster_url ? (
@@ -76,7 +76,7 @@ export default function Saved() {
           )}
           <View style={{ position: "absolute", left: 6, right: 6, bottom: 6 }}>
             <Text numberOfLines={1} style={{ color: "#fff", fontFamily: fonts.bold, fontSize: 12, textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 4 }}>
-              {athleteName(c.athlete)} {ageGroup(c.athlete.birth_year)}
+              {clipSubject(c).name} {ageGroup(clipSubject(c).birthYear)}
             </Text>
           </View>
           {c.visibility === "private" ? <View style={{ position: "absolute", top: 6, right: 6 }}><Lock size={13} color="#fff" /></View> : null}

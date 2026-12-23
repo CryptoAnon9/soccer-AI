@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { Award, Bell, CalendarCheck, Check, Heart, Megaphone, MessageCircle, Search, Trophy, UserPlus, X, type LucideIcon } from "lucide-react-native";
+import { Award, Bell, CalendarCheck, Check, Heart, Megaphone, MessageCircle, Search, Send, Trophy, UserPlus, X, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
 import { Button, Muted, s, Press } from "@/components/ui";
@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 
  
 type N = any;
-const ICON: Record<string, LucideIcon> = { like: Heart, comment_like: Heart, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone };
+const ICON: Record<string, LucideIcon> = { like: Heart, comment_like: Heart, clip_offer: Send, clip_offer_ok: Check, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone };
 
 function ago(iso: string) {
   const sec = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -26,6 +26,8 @@ function describe(n: N): { text: string; go: () => void } {
   const q = n.body ? `: “${n.body}”` : "";
   switch (n.type) {
     case "like": return { text: `${who} liked ${player}'s clip`, go: () => router.push(n.post_id ? `/clip/${n.post_id}` : `/athlete/${n.athlete_id}`) };
+    case "clip_offer": return { text: `${who} sent a clip of ${player}. Watch it and decide if it goes on their card.`, go: () => router.push("/offers") };
+    case "clip_offer_ok": return { text: `${who} added your clip to ${player}'s card`, go: () => router.push(`/clip/${n.post_id}`) };
     case "comment_like": return { text: `${who} liked your comment${q}`, go: () => router.push(`/comments/${n.post_id}`) };
     case "comment": return { text: `${who} commented${q}`, go: () => router.push(`/comments/${n.post_id}`) };
     case "follow": return { text: `${who} started following ${player}`, go: () => router.push(`/athlete/${n.athlete_id}`) };

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Award, Bell, Clapperboard, Film, CalendarCheck, Check, Eye, Heart, Megaphone, MessageCircle, Search, Shirt, Trophy, UserPlus, X } from "lucide-react";
+import { Award, Bell, Clapperboard, Film, CalendarCheck, Check, Eye, Heart, Megaphone, MessageCircle, Search, Send, Shirt, Trophy, UserPlus, X } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { athleteName } from "@/lib/constants";
 import MarkRead from "@/components/MarkRead";
@@ -9,7 +9,7 @@ import { pagesFor } from "@/lib/people";
 
 export const dynamic = "force-dynamic";
 
-const ICON = { like: Heart, comment_like: Heart, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone, view: Eye, team_join: Shirt, team_post: Megaphone, new_clip: Clapperboard, reel_ready: Film } as const;
+const ICON = { like: Heart, comment_like: Heart, clip_offer: Send, clip_offer_ok: Check, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone, view: Eye, team_join: Shirt, team_post: Megaphone, new_clip: Clapperboard, reel_ready: Film } as const;
 
 function ago(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -30,6 +30,8 @@ function describe(n: any, actorHref?: string): { text: React.ReactNode; href: st
   const team = n.team ? `${n.team.club_name} ${n.team.team_name}` : "a team";
   switch (n.type) {
     case "like": return { text: <>{who} liked {player}&apos;s clip</>, href: `/clips/${n.post_id}` };
+    case "clip_offer": return { text: <>{who} sent a clip of {player}. Watch it and decide if it goes on their card.</>, href: "/offers" };
+    case "clip_offer_ok": return { text: <>{who} added your clip to {player}&apos;s card</>, href: `/clips/${n.post_id}` };
     case "comment_like": return { text: <>{who} liked your comment{n.body ? <>: &ldquo;{n.body}&rdquo;</> : null}</>, href: `/clips/${n.post_id}` };
     case "comment": return { text: <>{who} commented: &ldquo;{n.body}&rdquo;</>, href: `/clips/${n.post_id}` };
     case "follow": return { text: <>{who} started following {player}</>, href: `/athletes/${n.athlete_id}` };

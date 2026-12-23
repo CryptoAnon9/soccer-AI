@@ -3,8 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bookmark, Lock, Play } from "lucide-react";
 import { getSessionUser } from "@/lib/supabase/server";
-import { fetchClips } from "@/lib/clips";
-import { ageGroup, athleteName } from "@/lib/constants";
+import { clipSubject, fetchClips } from "@/lib/clips";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Saved clips · Wazza" };
@@ -53,7 +52,7 @@ export default async function SavedPage() {
                 )}
                 <span aria-hidden className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent" />
                 <span className="absolute bottom-2 left-2 right-2 truncate text-[13px] font-bold leading-tight text-white">
-                  {athleteName(c.athlete)} <span className="font-semibold text-white/75">{ageGroup(c.athlete.birth_year)}</span>
+                  {clipSubject(c).name} <span className="font-semibold text-white/75">{clipSubject(c).badge}</span>
                 </span>
                 {c.visibility === "private" && <Lock size={13} className="absolute right-2 top-2 text-white" />}
               </Link>

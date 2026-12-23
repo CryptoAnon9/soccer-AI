@@ -10,10 +10,13 @@ import { useSheetDrag } from "@/components/useSheetDrag";
 import { Bookmark, Check, Heart, MessageCircle, MoreHorizontal, Lock, Flag, Ban, Trash2, Globe, Send, Pencil, Play, Plus, Volume2, VolumeX, Target, X } from "lucide-react";
 import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
+
 import ClipPlayer from "@/components/ClipPlayer";
 import ShareButton from "@/components/ShareButton";
 import { addComment, toggleCommentLike, blockUser, deleteComment, deletePost, followFromClip, report, setPostVisibility, toggleLike, toggleSave } from "@/app/actions";
 import { setFollowing, useFollowing } from "@/lib/followState";
+
+const GENDER: Record<string, string> = { boys: "Boys", girls: "Girls", coed: "Coed" };
 
 function compact(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n);
@@ -140,7 +143,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   const [popKey, setPopKey] = useState(0);
   const [saved, setSaved] = useState(clip.saved_by_me);
   const [savePop, setSavePop] = useState(0);
-  const following = useFollowing(clip.athlete.id, clip.following);
+  const following = useFollowing(clip.athlete?.id ?? clip.id, clip.following);
   // The "+" turns into a tick for a moment after you follow, then goes away (TikTok does the same).
   const [justFollowed, setJustFollowed] = useState(false);
   const router = useRouter();
@@ -167,8 +170,16 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   const [visibility, setVisibility] = useState(clip.visibility);
   const [gone, setGone] = useState(false);
   const [pending, start] = useTransition();
-  const isOwner = me === clip.athlete.owner_id;
   const a = clip.athlete;
+  // Who the clip is about: a player (most clips) or a team (clips a coach posts for the whole team).
+  const subj = a
+    ? { isTeam: false, href: `/athletes/${a.id}`, name: athleteName(a), badge: ageGroup(a.birth_year), ownerId: a.owner_id,
+        line: `${LEVEL_LABEL[a.level]?.replace(/ \(.*\)/, "") ?? ""}${a.positions.length ? `, ${a.positions.slice(0, 2).join("/")}` : ""}`,
+        comments: a.comments_enabled, looking: a.looking_for_team }
+    : { isTeam: true, href: `/teams/${clip.team?.id}`, name: `${clip.team?.club_name ?? ""} ${clip.team?.team_name ?? ""}`.trim() || "Team",
+        badge: clip.team ? ageGroup(clip.team.birth_year) : "", ownerId: clip.team?.coach_id ?? "",
+        line: `${clip.team ? GENDER[clip.team.gender] ?? "" : ""} · Team clip`, comments: true, looking: false };
+  const isOwner = !!me && me === subj.ownerId;
 
   if (gone) return null;
 
@@ -178,7 +189,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   };
 
   const ownerMenu = [
-    { label: "Edit clip", icon: Pencil, onClick: () => { window.location.href = `/clips/${clip.id}/edit`; } },
+    ...(subj.isTeam ? [] : [{ label: "Edit clip", icon: Pencil, onClick: () => { window.location.href = `/clips/${clip.id}/edit`; } }]),
     {
       label: visibility === "public" ? "Make private" : "Make public",
       icon: visibility === "public" ? Lock : Globe,
@@ -210,7 +221,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
         if (needLogin()) return;
         if (!confirm("Block this account? You won't see their players, clips or comments, and they can't interact with you.")) return;
         setGone(true);
-        start(() => blockUser(a.owner_id));
+        start(() => blockUser(subj.ownerId));
       },
     },
   ];
@@ -236,7 +247,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   };
 
   const follow = () => {
-    if (needLogin()) return;
+    if (needLogin() || !a) return;
     setFollowing(a.id, true);
     setJustFollowed(true);
     window.setTimeout(() => setJustFollowed(false), 900);
@@ -246,6 +257,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
     });
   };
   const unfollow = () => {
+    if (!a) return;
     setFollowing(a.id, false);
     start(async () => {
       const res = await followFromClip(a.id, false);
@@ -294,7 +306,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
       <div>
         <MessageCircle size={32} className="mx-auto text-line" />
         <p className="mt-3 font-bold">No comments yet</p>
-        <p className="text-sm text-ink-soft">{a.comments_enabled ? "Say something nice about the play." : "Comments are off for this player."}</p>
+        <p className="text-sm text-ink-soft">{subj.comments ? "Say something nice about the play." : "Comments are off for this player."}</p>
       </div>
     </div>
   ) : (
@@ -340,7 +352,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
     </ul>
   );
 
-  const composer = !a.comments_enabled ? (
+  const composer = !subj.comments ? (
     comments.length > 0 ? <p className="text-center text-sm text-ink-soft">Comments are off for this player.</p> : null
   ) : me ? (
     <form onSubmit={sendComment} className="flex items-center gap-2">
@@ -362,7 +374,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   );
 
   const commentsSheet = showComments && feed && typeof document !== "undefined" && createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Comments on ${athleteName(a)}'s clip`}>
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Comments on ${subj.name}'s clip`}>
       <button ref={backdropRef} type="button" aria-label="Close comments" tabIndex={-1} onClick={closeSheet} className="sheet-fade absolute inset-0 cursor-default bg-black/55" />
       <div ref={sheetRef} className="sheet absolute inset-x-0 bottom-0 flex h-[78dvh] flex-col overflow-hidden rounded-t-3xl bg-paper text-ink lg:inset-y-0 lg:left-auto lg:h-full lg:w-[420px] lg:rounded-none lg:rounded-l-3xl">
         {/* grab handle: a taller invisible strip so it's easy to catch with a thumb */}
@@ -424,14 +436,14 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
               <Menu items={isOwner ? ownerMenu : viewerMenu} onDark />
             </div>
             <div className="absolute bottom-4 left-4 right-20 text-white md:right-4">
-              <Link href={`/athletes/${a.id}`} className="block min-w-0 leading-tight">
-                <span className="block font-display text-2xl font-extrabold hover:underline">{athleteName(a)}</span>
+              <Link href={subj.href} className="block min-w-0 leading-tight">
+                <span className="block font-display text-2xl font-extrabold hover:underline">{subj.name}</span>
                 <span className="block truncate text-sm text-white/85">
-                  {ageGroup(a.birth_year)} · {LEVEL_LABEL[a.level]?.replace(/ \(.*\)/, "")}{a.positions.length ? `, ${a.positions.slice(0, 2).join("/")}` : ""} · {timeAgo(clip.created_at)}
+                  {subj.badge} · {subj.line} · {timeAgo(clip.created_at)}
                 </span>
               </Link>
               {clip.caption && <Caption text={clip.caption} />}
-              {a.looking_for_team && (
+              {subj.looking && (
                 <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-ink"><Target size={14} /> Looking for a team</span>
               )}
             </div>
@@ -440,12 +452,12 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
           <div className="absolute bottom-24 right-2 flex shrink-0 flex-col items-center gap-4 md:static md:self-end md:pb-6 [@media(max-height:760px)]:bottom-3 [@media(max-height:760px)]:gap-2.5">
             {/* The player's badge with a follow "+" under it, like the profile picture on TikTok */}
             <div className="relative mb-2.5">
-              <Link href={`/athletes/${a.id}`} aria-label={`${athleteName(a)}'s profile`}
+              <Link href={subj.href} aria-label={`${subj.name}'s ${subj.isTeam ? "team page" : "profile"}`}
                 className="grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-white font-display text-lg font-extrabold text-ink shadow-[0_2px_8px_rgba(0,0,0,0.35)] transition-transform active:scale-90">
-                {ageGroup(a.birth_year)}
+                {subj.badge}
               </Link>
-              {!isOwner && (!following || justFollowed) && (
-                <button type="button" onClick={following ? undefined : follow} aria-label={following ? `Following ${athleteName(a)}` : `Follow ${athleteName(a)}`}
+              {!isOwner && !subj.isTeam && (!following || justFollowed) && (
+                <button type="button" onClick={following ? undefined : follow} aria-label={following ? `Following ${subj.name}` : `Follow ${subj.name}`}
                   className={`absolute -bottom-2.5 left-1/2 grid h-6 w-6 -translate-x-1/2 place-items-center rounded-full border-2 border-white bg-ink text-white transition-all duration-300 active:scale-90 ${justFollowed ? "pop" : ""}`}>
                   {following ? <Check size={13} strokeWidth={3.2} /> : <Plus size={14} strokeWidth={3.2} />}
                 </button>
@@ -464,7 +476,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
               <span>{saved ? "Saved" : "Save"}</span>
             </button>
             {visibility === "public" && (
-              <ShareButton variant="rail" signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Wazza`} text={clip.caption ?? undefined} />
+              <ShareButton variant="rail" signedIn={!!me} path={`/clips/${clip.id}`} title={`${subj.name} on Wazza`} text={clip.caption ?? undefined} />
             )}
             <button onClick={() => { feedMuted = !muted; setMuted(!muted); }} aria-label={muted ? "Turn sound on" : "Mute"} className={railBtn}>
               <span className={railIcon}>{muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</span>
@@ -480,16 +492,16 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   return (
     <article className="mx-auto w-full max-w-[460px]">
       <header className="flex items-center gap-3 pb-3">
-        <Link href={`/athletes/${a.id}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-kit font-display text-lg font-extrabold text-white" aria-hidden tabIndex={-1}>
-          {ageGroup(a.birth_year)}
+        <Link href={subj.href} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-kit font-display text-lg font-extrabold text-white" aria-hidden tabIndex={-1}>
+          {subj.badge}
         </Link>
         <div className="min-w-0 flex-1 leading-tight">
-          <Link href={`/athletes/${a.id}`} className="font-bold hover:underline">{athleteName(a)}</Link>
+          <Link href={subj.href} className="font-bold hover:underline">{subj.name}</Link>
           <p className="truncate text-sm text-ink-soft">
-            {LEVEL_LABEL[a.level]?.replace(/ \(.*\)/, "")}{a.positions.length ? `, ${a.positions.slice(0, 2).join("/")}` : ""} · {timeAgo(clip.created_at)}
+            {subj.line} · {timeAgo(clip.created_at)}
           </p>
         </div>
-        {!isOwner && (
+        {!isOwner && !subj.isTeam && (
           <button type="button" onClick={following ? unfollow : follow} aria-pressed={following}
             className={`h-8 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors active:scale-95 ${following ? "border border-line bg-paper text-ink-soft" : "bg-ink text-white"}`}>
             {following ? "Following" : "Follow"}
@@ -525,14 +537,14 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
           <MessageCircle size={22} />
           <span className="num text-base">{comments.length}</span>
         </button>
-        {visibility === "public" && <ShareButton signedIn={!!me} path={`/clips/${clip.id}`} title={`${athleteName(a)} on Wazza`} text={clip.caption ?? undefined} />}
+        {visibility === "public" && <ShareButton signedIn={!!me} path={`/clips/${clip.id}`} title={`${subj.name} on Wazza`} text={clip.caption ?? undefined} />}
         <button onClick={save} aria-pressed={saved} aria-label={saved ? "Remove from saved" : "Save clip"}
           className="ml-auto flex items-center rounded-full px-2.5 py-2 hover:bg-paper">
           <Bookmark key={savePop} size={22} className={saved ? "pop fill-ink text-ink" : "text-ink"} />
         </button>
       </div>
 
-      {clip.caption && <p className="px-1 text-[15px]"><Link href={`/athletes/${a.id}`} className="font-bold">{athleteName(a)}</Link> {clip.caption}</p>}
+      {clip.caption && <p className="px-1 text-[15px]"><Link href={subj.href} className="font-bold">{subj.name}</Link> {clip.caption}</p>}
 
       {commentsPanel}
     </article>

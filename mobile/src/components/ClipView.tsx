@@ -9,8 +9,8 @@ import { lookById } from "@/lib/edits";
 import { useEditedPlayer } from "@/lib/useEditedPlayer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Animated, Image, Pressable, Share, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
-import { fastPathFor, posterPathFor, resignVideo, type Clip } from "@/lib/clips";
-import { ageGroup, athleteName, colors, fonts, shortLevel, WEB_URL } from "@/lib/constants";
+import { clipSubject, fastPathFor, posterPathFor, resignVideo, type Clip } from "@/lib/clips";
+import { ageGroup, colors, fonts, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { supabase } from "@/lib/supabase";
 import { Press } from "@/components/ui";
@@ -50,10 +50,13 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   const [likes, setLikes] = useState(clip.like_count);
   const [visibility, setVisibility] = useState(clip.visibility);
   const [saved, setSaved] = useState(clip.saved_by_me);
-  const following = useFollowing(clip.athlete.id, clip.following);
+  const following = useFollowing(clip.athlete?.id ?? clip.id, clip.following);
   // The "+" becomes a tick for a moment after you follow, then disappears (like TikTok).
   const [justFollowed, setJustFollowed] = useState(false);
-  const isOwner = me === clip.athlete.owner_id;
+  // Who the clip is about: a player, or a team for a clip the coach posted for the whole team.
+  const subj = clipSubject(clip);
+  const isOwner = !!me && me === subj.ownerId;
+  const a = clip.athlete;
 
   useEffect(() => {
     if (active && !paused) player.play();
@@ -90,14 +93,14 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
   }
 
   async function follow() {
-    if (needLogin()) return;
+    if (needLogin() || !a) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setFollowing(clip.athlete.id, true);
+    setFollowing(a.id, true);
     setJustFollowed(true);
     setTimeout(() => setJustFollowed(false), 900);
-    const { error } = await supabase.from("follows").upsert({ follower_id: me, athlete_id: clip.athlete.id }, { onConflict: "follower_id,athlete_id", ignoreDuplicates: true });
+    const { error } = await supabase.from("follows").upsert({ follower_id: me, athlete_id: a.id }, { onConflict: "follower_id,athlete_id", ignoreDuplicates: true });
     if (error) {
-      setFollowing(clip.athlete.id, false);
+      setFollowing(a.id, false);
       setJustFollowed(false);
       Alert.alert("Couldn't follow right now", "Try again in a moment.");
     }
@@ -123,7 +126,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
     if (needLogin()) return;
     if (isOwner) {
       Alert.alert("Your clip", undefined, [
-        { text: "Edit clip", onPress: () => router.push(`/clip-edit/${clip.id}`) },
+        ...(subj.isTeam ? [] : [{ text: "Edit clip", onPress: () => router.push(`/clip-edit/${clip.id}`) }]),
         {
           text: visibility === "public" ? "Make private" : "Make public",
           onPress: async () => {
@@ -144,9 +147,9 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
         { text: "Cancel", style: "cancel" },
       ]);
     } else {
-      Alert.alert(athleteName(clip.athlete), undefined, [
+      Alert.alert(subj.name, undefined, [
         { text: "Report clip", onPress: () => reportContent({ postId: clip.id }, me!) },
-        { text: "Block account", style: "destructive", onPress: () => blockUser(clip.athlete.owner_id, me!, "this account", () => onRemoved?.({ blockedOwner: clip.athlete.owner_id })) },
+        { text: "Block account", style: "destructive", onPress: () => blockUser(subj.ownerId, me!, "this account", () => onRemoved?.({ blockedOwner: subj.ownerId })) },
         { text: "Cancel", style: "cancel" },
       ]);
     }
@@ -183,11 +186,11 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
       <View style={styles.rail}>
         {/* The player's badge with a follow "+" under it, like the profile picture on TikTok */}
         <View style={{ marginBottom: 6 }}>
-          <Press onPress={() => router.push(`/athlete/${clip.athlete.id}`)} style={styles.avatar} accessibilityRole="link" accessibilityLabel={`${athleteName(clip.athlete)}'s profile`}>
-            <Text style={styles.avatarText}>{ageGroup(clip.athlete.birth_year)}</Text>
+          <Press onPress={() => router.push(subj.route as never)} style={styles.avatar} accessibilityRole="link" accessibilityLabel={`${subj.name}'s ${subj.isTeam ? "team page" : "profile"}`}>
+            <Text style={styles.avatarText}>{ageGroup(subj.birthYear)}</Text>
           </Press>
-          {!isOwner && (!following || justFollowed) ? (
-            <Press onPress={following ? undefined : follow} hitSlop={10} style={styles.plus} accessibilityLabel={following ? `Following ${athleteName(clip.athlete)}` : `Follow ${athleteName(clip.athlete)}`}>
+          {!isOwner && !subj.isTeam && (!following || justFollowed) ? (
+            <Press onPress={following ? undefined : follow} hitSlop={10} style={styles.plus} accessibilityLabel={following ? `Following ${subj.name}` : `Follow ${subj.name}`}>
               {following ? <Check size={13} color="#fff" strokeWidth={3.2} /> : <Plus size={14} color="#fff" strokeWidth={3.2} />}
             </Press>
           ) : null}
@@ -208,9 +211,9 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
           <Press
             onPress={() => {
               // Signed in: send it to your chats (or share elsewhere from there). Signed out: system share.
-              if (me) return router.push({ pathname: "/share-clip/[postId]", params: { postId: clip.id, title: athleteName(clip.athlete) } });
+              if (me) return router.push({ pathname: "/share-clip/[postId]", params: { postId: clip.id, title: subj.name } });
               const url = `${WEB_URL}/clips/${clip.id}`;
-              Share.share({ message: `${athleteName(clip.athlete)} on Wazza: ${url}`, url });
+              Share.share({ message: `${subj.name} on Wazza: ${url}`, url });
             }}
             style={styles.railBtn}
             accessibilityLabel="Share"
@@ -224,11 +227,13 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
       </View>
 
       <View style={styles.meta} pointerEvents="box-none">
-        <Press onPress={() => router.push(`/athlete/${clip.athlete.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Press onPress={() => router.push(subj.route as never)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View>
-            <Text style={styles.name}>{athleteName(clip.athlete)}</Text>
+            <Text style={styles.name}>{subj.name}</Text>
             <Text style={styles.tags}>
-              {[ageGroup(clip.athlete.birth_year), [shortLevel(clip.athlete.level), clip.athlete.positions.slice(0, 2).join("/")].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+              {a
+                ? [ageGroup(a.birth_year), [shortLevel(a.level), a.positions.slice(0, 2).join("/")].filter(Boolean).join(", ")].filter(Boolean).join(" · ")
+                : `${ageGroup(subj.birthYear)} · Team clip`}
             </Text>
           </View>
           {visibility === "private" && (
@@ -236,7 +241,7 @@ export default function ClipView({ clip, me, active, height, onRemoved }: {
           )}
         </Press>
         {clip.caption ? <Caption text={clip.caption} /> : null}
-        {clip.athlete.looking_for_team ? (
+        {a?.looking_for_team ? (
           <View style={styles.looking}><Target size={14} color={colors.ink} /><Text style={styles.lookingText}>Looking for a team</Text></View>
         ) : null}
       </View>

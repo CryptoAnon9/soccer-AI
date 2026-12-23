@@ -6,7 +6,12 @@ import { moderateClip } from "@/lib/moderation";
 import { sanitizeEdits, type ClipEdits } from "@/lib/edits";
 
 export type NewPost = {
+  /** The player the clip is for. Empty for a team clip. */
   athleteId: string;
+  /** Coaches: the team. Alone it makes a team clip; with sendTo it's a clip request to that player's family. */
+  teamId?: string | null;
+  /** Coaches: a player on the team's roster. The family approves before anything is posted. */
+  sendTo?: string | null;
   videoPath: string;
   caption: string;
   visibility: "public" | "private";
@@ -25,12 +30,24 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
   const discard = () => admin.storage.from("clips").remove([p.videoPath]);
 
   if (!p.videoPath.startsWith(`${userId}/`)) return { error: "Bad upload path" };
-  const [{ data: athlete }, { data: profile }] = await Promise.all([
-    supabase.from("athletes").select("id").eq("id", p.athleteId).eq("owner_id", userId).maybeSingle(),
-    supabase.from("profiles").select("banned, terms_accepted_at").eq("id", userId).maybeSingle(),
+  const coachMode = !!p.teamId;
+  const [{ data: athlete }, { data: profile }, { data: team }] = await Promise.all([
+    coachMode ? Promise.resolve({ data: null }) : supabase.from("athletes").select("id").eq("id", p.athleteId).eq("owner_id", userId).maybeSingle(),
+    supabase.from("profiles").select("banned, terms_accepted_at, role, coach_verified").eq("id", userId).maybeSingle(),
+    coachMode ? supabase.from("teams").select("id, coach_id").eq("id", p.teamId!).eq("coach_id", userId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  if (!athlete) return { error: "You can only post for your own player." };
   if (!profile || profile.banned || !profile.terms_accepted_at) return { error: "Your account can't post right now." };
+  if (coachMode) {
+    if (!team) return { error: "You can only post for a team you coach." };
+    if (p.sendTo) {
+      const [{ data: onRoster }, { count }] = await Promise.all([
+        admin.from("team_players").select("athlete_id").eq("team_id", p.teamId!).eq("athlete_id", p.sendTo).maybeSingle(),
+        admin.from("clip_offers").select("id", { count: "exact", head: true }).eq("coach_id", userId).gte("created_at", new Date(Date.now() - 86400_000).toISOString()),
+      ]);
+      if (!onRoster) return { error: "That player isn't on this team's roster." };
+      if ((count ?? 0) >= 30) return { error: "You've sent 30 clips today. Try again tomorrow." };
+    }
+  } else if (!athlete) return { error: "You can only post for your own player." };
   if (!p.frames?.length) return { error: "Missing video preview frames." };
 
   const edits = sanitizeEdits(p.edits);
@@ -40,19 +57,35 @@ export async function createModeratedPost(supabase: SupabaseClient, userId: stri
     return { error: verdict.reason || "This clip doesn't meet our community guidelines." };
   }
 
-  const { error } = await admin.from("posts").insert({
-    athlete_id: p.athleteId,
-    author_id: userId,
+  // A clip request waits for the family; a team clip from a coach who isn't verified yet stays
+  // private (only the coach and the team's families see it) until they're verified.
+  const visibility = coachMode && !p.sendTo && !profile.coach_verified ? "private" : p.visibility === "private" ? "private" : "public";
+  const { error } = p.sendTo ? await admin.from("clip_offers").insert({
+    team_id: p.teamId,
+    athlete_id: p.sendTo,
+    coach_id: userId,
     video_path: p.videoPath,
     caption: p.caption.slice(0, 500) || null,
-    visibility: p.visibility === "private" ? "private" : "public",
     trim_start: edits.trimStart ?? null,
     trim_end: edits.trimEnd ?? null,
     speed: edits.speed,
     look: edits.look,
     label_text: edits.labelText ?? null,
     label_pos: edits.labelPos,
-    challenge_id: p.challengeId || null,
+  }) : await admin.from("posts").insert({
+    athlete_id: coachMode ? null : p.athleteId,
+    team_id: coachMode ? p.teamId : null,
+    author_id: userId,
+    video_path: p.videoPath,
+    caption: p.caption.slice(0, 500) || null,
+    visibility,
+    trim_start: edits.trimStart ?? null,
+    trim_end: edits.trimEnd ?? null,
+    speed: edits.speed,
+    look: edits.look,
+    label_text: edits.labelText ?? null,
+    label_pos: edits.labelPos,
+    challenge_id: coachMode ? null : p.challengeId || null,
   });
   if (error) {
     await discard();

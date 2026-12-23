@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bookmark, ChevronRight, Plus } from "lucide-react";
+import { Bookmark, ChevronRight, Plus, Send } from "lucide-react";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { ageGroup, athleteName, OPENING_KIND_LABEL } from "@/lib/constants";
 import Settings from "@/components/Settings";
@@ -27,11 +27,20 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   if (!profile) redirect("/onboarding");
   // Streams in after the page so the extra lookups never hold it up.
   const setup = <Suspense fallback={null}><SetupChecklist supabase={supabase} user={user} profile={profile} /></Suspense>;
+  // Clips a coach sent that are waiting on this family (migration 0024; before it this is just 0).
+  const { count: offersWaiting } = profile.role === "coach"
+    ? { count: 0 }
+    : await supabase.from("clip_offers").select("id", { count: "exact", head: true }).eq("status", "pending");
 
   const header = (
     <div>
       <h1 className="display-lg">{profile.display_name}</h1>
       <p className="mt-1 text-ink-soft">{profile.role === "coach" ? "Coach" : profile.role === "parent" ? "Parent" : "Player"}{profile.town ? `, ${profile.town}` : ""}</p>
+      {!!offersWaiting && (
+        <Link href="/offers" className="mt-4 flex items-center gap-3 rounded-2xl bg-ink p-4 font-semibold text-white transition-colors hover:bg-kit-deep">
+          <Send size={20} className="text-brand" /> <span className="flex-1">{offersWaiting === 1 ? "A coach sent you a clip to review" : `Coaches sent you ${offersWaiting} clips to review`}</span> <ChevronRight size={18} />
+        </Link>
+      )}
       <Link href="/saved" className="panel mt-4 flex items-center gap-3 p-4 font-semibold transition-colors hover:bg-field/60 active:bg-field">
         <Bookmark size={20} className="text-ink-soft" /> <span className="flex-1">Saved clips</span> <ChevronRight size={18} className="text-ink-soft" />
       </Link>

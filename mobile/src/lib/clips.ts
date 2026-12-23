@@ -11,7 +11,9 @@ export type Clip = {
   video_url: string | null;
   poster_url: string | null;
   edits: ClipEdits;
-  athlete: { id: string; first_name: string; last_initial: string; birth_year: number; positions: string[]; level: string; owner_id: string; comments_enabled: boolean; looking_for_team?: boolean };
+  athlete: { id: string; first_name: string; last_initial: string; birth_year: number; positions: string[]; level: string; owner_id: string; comments_enabled: boolean; looking_for_team?: boolean } | null;
+  /** Set instead of athlete for a team clip (posted by the team's coach, migration 0024). */
+  team?: { id: string; club_name: string; team_name: string; birth_year: number; gender: string; coach_id: string } | null;
   like_count: number;
   liked_by_me: boolean;
   /** In your Saved list (bookmark). */
@@ -89,17 +91,29 @@ export async function signMany(paths: string[], opts: { fresh?: boolean } = {}):
 }
 
 /** Clips the user may see (RLS filters, including blocks/bans), with signed video URLs. */
-export async function fetchClips(userId: string | null, opts: { athleteId?: string; postId?: string; postIds?: string[]; followingOf?: string; limit?: number; before?: string } = {}): Promise<Clip[]> {
+type ClipOpts = { athleteId?: string; teamId?: string; postId?: string; postIds?: string[]; followingOf?: string; limit?: number; before?: string };
+
+export async function fetchClips(userId: string | null, opts: ClipOpts = {}): Promise<Clip[]> {
+  // With migration 0024 a clip can belong to a team. Before it, fall back to the player-only query.
+  let res = await clipQuery(opts, true);
+  if (res.error && ["PGRST200", "42703", "PGRST100"].includes(res.error.code ?? "")) res = await clipQuery(opts, false);
+  return finishClips(userId, res);
+}
+
+async function clipQuery(opts: ClipOpts, withTeams: boolean) {
+  if (opts.teamId && !withTeams) return { data: [], error: null };
   let q = supabase
     .from("posts")
     .select(
       `id, caption, visibility, created_at, video_path, trim_start, trim_end, speed, look, label_text, label_pos,
-       athlete:athletes!posts_athlete_id_fkey!inner(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled, looking_for_team),
+       athlete:athletes!posts_athlete_id_fkey${withTeams ? "" : "!inner"}(id, first_name, last_initial, birth_year, positions, level, owner_id, comments_enabled, looking_for_team),
+       ${withTeams ? "team:teams!posts_team_id_fkey(id, club_name, team_name, birth_year, gender, coach_id)," : ""}
        likes(user_id), comments(count)`,
     )
     .order("created_at", { ascending: false })
     .limit(opts.limit ?? 15);
   if (opts.athleteId) q = q.eq("athlete_id", opts.athleteId);
+  if (opts.teamId) q = q.eq("team_id", opts.teamId);
   if (opts.postId) q = q.eq("id", opts.postId);
   if (opts.postIds) q = q.in("id", opts.postIds.length ? opts.postIds : ["00000000-0000-0000-0000-000000000000"]);
   if (opts.before) q = q.lt("created_at", opts.before);
@@ -109,10 +123,15 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     const ids = viaTeams.error
       ? ((await supabase.from("follows").select("athlete_id").eq("follower_id", opts.followingOf)).data ?? []).map((r) => r.athlete_id as string)
       : ((viaTeams.data ?? []) as string[]);
-    if (ids.length === 0) return [];
+    if (ids.length === 0) return { data: [], error: null };
     q = q.in("athlete_id", ids);
   }
-  const { data, error } = await q;
+  return await q;
+}
+
+async function finishClips(userId: string | null, { data: raw, error }: { data: any[] | null; error: { code?: string } | null }): Promise<Clip[]> {
+  // A clip whose player or team you can't see (blocked, say) comes back with neither: skip it.
+  const data = raw?.filter((p) => p.athlete || p.team) ?? null;
   if (error || !data) return [];
 
   const paths = data.map((p) => p.video_path as string);
@@ -132,7 +151,8 @@ export async function fetchClips(userId: string | null, opts: { athleteId?: stri
     video_url: urls.get(p.video_path) ?? null,
     poster_url: posters.get(p.video_path) ?? null,
     edits: sanitizeEdits({ trimStart: p.trim_start, trimEnd: p.trim_end, speed: p.speed, look: p.look, labelText: p.label_text, labelPos: p.label_pos }),
-    athlete: p.athlete,
+    athlete: p.athlete ?? null,
+    team: p.team ?? null,
     like_count: p.likes?.length ?? 0,
     liked_by_me: !!userId && p.likes?.some((l: { user_id: string }) => l.user_id === userId),
     comment_count: p.comments?.[0]?.count ?? 0,
@@ -178,4 +198,11 @@ async function myMarks(userId: string | null, rows: { id: string; athlete: unkno
     saved: new Set((saved.data ?? []).map((r) => r.post_id as string)),
     following: new Set((follows.data ?? []).map((r) => r.athlete_id as string)),
   };
+}
+
+/** Name, route and age-group badge of who a clip is about: its player, or its team for a team clip. */
+export function clipSubject(c: Pick<Clip, "athlete" | "team">) {
+  if (c.athlete) return { isTeam: false, name: `${c.athlete.first_name} ${c.athlete.last_initial}.`, route: `/athlete/${c.athlete.id}`, birthYear: c.athlete.birth_year, ownerId: c.athlete.owner_id };
+  const t = c.team;
+  return { isTeam: true, name: t ? `${t.club_name} ${t.team_name}` : "Team", route: t ? `/team/${t.id}` : "/teams", birthYear: t?.birth_year ?? 0, ownerId: t?.coach_id ?? "" };
 }

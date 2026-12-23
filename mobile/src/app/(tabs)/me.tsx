@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Bookmark, ChevronRight, ClipboardList, Plus, Settings as SettingsIcon, Shield, Trophy, type LucideIcon } from "lucide-react-native";
+import { Bookmark, ChevronRight, ClipboardList, Plus, Send, Settings as SettingsIcon, Shield, Trophy, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import PlayerSticker from "@/components/PlayerSticker";
@@ -35,6 +35,7 @@ export default function Me() {
   const [teams, setTeams] = useState<Any[]>([]);
   const [interests, setInterests] = useState<Any[]>([]);
   const [steps, setSteps] = useState<SetupStep[] | null>(null);
+  const [offersWaiting, setOffersWaiting] = useState(0);
 
   useFocusEffect(useCallback(() => {
     if (!session) return;
@@ -44,6 +45,8 @@ export default function Me() {
       supabase.from("teams").select("id, club_name, team_name, birth_year, gender").eq("coach_id", uid).then(({ data }) => setTeams(data ?? []));
     } else {
       supabase.from("athletes").select("id, first_name, last_initial, birth_year, gender, level, positions, town, looking_for_team").eq("owner_id", uid).then(({ data }) => setAthletes(data ?? []));
+      // Clips a coach sent that are waiting on this family (migration 0024; 0 before it).
+      supabase.from("clip_offers").select("id", { count: "exact", head: true }).eq("status", "pending").then(({ count }) => setOffersWaiting(count ?? 0));
       supabase
         .from("interests")
         .select("id, status, coach_reply, athlete:athletes(first_name, last_initial), opening:openings(kind, team:teams(id, club_name, team_name))")
@@ -62,7 +65,8 @@ export default function Me() {
   );
   const moreLinks = (
     <Panel style={{ marginTop: 8 }}>
-      {linkRow(Bookmark, "Saved clips", () => router.push("/saved"), true)}
+      {offersWaiting > 0 ? linkRow(Send, offersWaiting === 1 ? "A coach sent you a clip to review" : `Coaches sent you ${offersWaiting} clips to review`, () => router.push("/offers"), true) : null}
+      {linkRow(Bookmark, "Saved clips", () => router.push("/saved"), offersWaiting === 0)}
       {profile?.role === "coach" ? linkRow(ClipboardList, "Your shortlist", () => router.push("/shortlist")) : null}
       {linkRow(Shield, "Clubs", () => WebBrowser.openBrowserAsync(`${WEB_URL}/clubs`))}
       {linkRow(Trophy, "Weekly challenges", () => WebBrowser.openBrowserAsync(`${WEB_URL}/challenges`))}

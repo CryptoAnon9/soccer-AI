@@ -15,8 +15,10 @@ export function useItems(signedIn: boolean, isCoach: boolean, isAdmin: boolean, 
     { href: "/clubs", label: "Clubs", icon: Shield, match: (p) => p.startsWith("/clubs") },
     { href: "/colleges", label: "College programs", icon: GraduationCap, match: (p) => p.startsWith("/colleges") },
     {
-      href: !signedIn ? "/login" : isCoach ? "/teams/new" : "/upload",
-      label: isCoach ? "Add team" : "Post a clip",
+      // Coaches post too now: a team clip or a clip sent to a player (the upload page sends a coach
+      // with no team yet to "Add team" first).
+      href: !signedIn ? "/login" : "/upload",
+      label: "Post a clip",
       icon: PlusCircle,
       match: (p) => p === "/upload" || p === "/teams/new",
     },

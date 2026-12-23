@@ -5,7 +5,7 @@ import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ClipView from "@/components/ClipView";
 import { useAuth } from "@/lib/auth";
-import { fetchClips, takePrefetchedFeed, type Clip } from "@/lib/clips";
+import { clipSubject, fetchClips, takePrefetchedFeed, type Clip } from "@/lib/clips";
 import { Bell, MessageCircle, Search } from "lucide-react-native";
 import { colors, fonts } from "@/lib/constants";
 import { supabase } from "@/lib/supabase";
@@ -153,7 +153,7 @@ export default function Feed() {
               height={height}
               active={focused && index === active}
               onRemoved={({ blockedOwner }) =>
-                setClips((cs) => cs.filter((c) => c.id !== item.id && (!blockedOwner || c.athlete.owner_id !== blockedOwner)))
+                setClips((cs) => cs.filter((c) => c.id !== item.id && (!blockedOwner || clipSubject(c).ownerId !== blockedOwner)))
               }
             />
           )}

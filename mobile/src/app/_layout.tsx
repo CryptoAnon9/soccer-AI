@@ -40,6 +40,7 @@ function Gate() {
       else if (url?.startsWith("/athletes/")) router.push(`/athlete/${url.split("/")[2]}`);
       else if (url === "/me") router.push("/me");
       else if (url === "/activity") router.push("/activity");
+      else if (url === "/offers") router.push("/offers");
       else if (url?.startsWith("/messages")) router.push(url as never);
     });
     return () => sub.remove();
@@ -98,6 +99,7 @@ function Gate() {
       <Stack.Screen name="colleges" options={{ title: "College programs" }} />
       <Stack.Screen name="shortlist" options={{ title: "Your shortlist" }} />
       <Stack.Screen name="saved" options={{ title: "Saved" }} />
+      <Stack.Screen name="offers" options={{ title: "Clips from coaches" }} />
       <Stack.Screen name="join/index" options={{ title: "Join a team" }} />
       <Stack.Screen name="reel/[athleteId]" options={{ title: "Highlight reel" }} />
       <Stack.Screen name="reel-watch/[id]" options={{ title: "Highlight reel" }} />

@@ -1,13 +1,14 @@
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Linking, Text, View } from "react-native";
-import { BadgeCheck, CalendarDays, CalendarPlus, Clock, MapPin, MessageCircle, MoreHorizontal, Pencil, Trophy, Users, Wallet } from "lucide-react-native";
+import { Alert, Image, Linking, Text, View } from "react-native";
+import { BadgeCheck, CalendarDays, CalendarPlus, Clapperboard, Clock, Lock, MapPin, MessageCircle, MoreHorizontal, Pencil, Trophy, Users, Wallet } from "lucide-react-native";
 import { Button, Card, Chip, ChipRow, Choice, Field, Heading, Muted, Notice, Panel, PositionBox, Screen, s, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ageGroup, athleteName, colors, fonts, GENDER_LABEL, LEVEL_LABEL, OPENING_KIND_LABEL, POSITIONS, shortLevel, WEB_URL } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { InviteCard, Roster, TeamUpdates, type RosterRow, type TeamUpdate } from "@/components/TeamRoster";
 import { friendlyError, supabase } from "@/lib/supabase";
+import { fetchClips, type Clip } from "@/lib/clips";
 
  
 type Any = any;
@@ -108,6 +109,8 @@ export default function TeamScreen() {
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [updates, setUpdates] = useState<TeamUpdate[]>([]);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
+  // Team clips (migration 0024; none before it runs).
+  const [teamClips, setTeamClips] = useState<Clip[]>([]);
 
   const load = useCallback(async () => {
     const { data: t } = await supabase.from("teams").select("*, coach:profiles(display_name, coach_verified), club:clubs(id, name)").eq("id", id).maybeSingle();
@@ -128,6 +131,7 @@ export default function TeamScreen() {
       const { data: c } = await supabase.from("profiles").select("*").eq("id", t.coach_id).maybeSingle();
       setCollegeCoach(!!c?.college_verified);
     }
+    fetchClips(me ?? null, { teamId: id, limit: 12 }).then(setTeamClips, () => setTeamClips([]));
     const { data: os } = await supabase.from("openings").select("*").eq("team_id", id).order("created_at", { ascending: false });
     setOpenings(os ?? []);
     const ids = (os ?? []).map((o) => o.id);
@@ -223,6 +227,28 @@ export default function TeamScreen() {
             families={new Set(roster.map((r) => r.contact_id ?? r.athlete_id)).size} onChange={load} />
           <Roster teamId={id} isCoach={isCoach} roster={roster} onChange={load} />
         </>
+      )}
+
+      {(isCoach || teamClips.length > 0) && (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Heading>Team clips</Heading>
+            {isCoach && <Button title="Post a clip" icon={Clapperboard} onPress={() => router.push({ pathname: "/post", params: { team: id } })} />}
+          </View>
+          {teamClips.length === 0 ? (
+            <Muted>Post goals, training sessions or a tryout promo for the whole team. To give one player a clip, tap the send icon next to their name in the roster.</Muted>
+          ) : (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+              {teamClips.map((c) => (
+                <Press key={c.id} onPress={() => router.push(`/clip/${c.id}`)} accessibilityRole="link" accessibilityLabel={c.caption ? `Team clip: ${c.caption}` : "Team clip"}
+                  style={{ width: "32.5%", aspectRatio: 9 / 16, borderRadius: 8, overflow: "hidden", backgroundColor: colors.ink }}>
+                  {c.poster_url ? <Image source={{ uri: c.poster_url }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+                  {c.visibility === "private" ? <View style={{ position: "absolute", top: 6, right: 6 }}><Lock size={13} color="#fff" /></View> : null}
+                </Press>
+              ))}
+            </View>
+          )}
+        </View>
       )}
 
       {isCoach && <NewOpening teamId={id} onDone={load} />}

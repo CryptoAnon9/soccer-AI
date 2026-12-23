@@ -13,7 +13,7 @@ export default async function ClubPage({ params, searchParams }: { params: Promi
   const { id } = await params;
   const { error } = await searchParams;
   const { supabase, user, profile } = await getSessionProfile();
-  const { data: club } = await supabase.from("clubs").select("*, owner:profiles(display_name)").eq("id", id).maybeSingle();
+  const { data: club } = await supabase.from("clubs").select("*, owner:profiles!clubs_owner_id_fkey(display_name)").eq("id", id).maybeSingle();
   if (!club) notFound();
   const isOwner = user?.id === club.owner_id;
 

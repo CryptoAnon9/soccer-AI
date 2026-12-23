@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Film, Gauge, Globe, Lock, Palette, Scissors, Trophy, Type } from "lucide-react";
+import { Film, Gauge, Globe, Lock, Palette, Scissors, Send, Trophy, Type, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPost } from "@/app/actions";
 import { forgetFile, pathForFile, uploadErrorMessage, uploadResumable, type UploadProgress } from "@/lib/resumableUpload";
@@ -53,13 +53,23 @@ const TABS: { id: Tab; label: string; icon: typeof Scissors }[] = [
   { id: "label", label: "Label", icon: Type },
 ];
 
+type CoachTeam = { id: string; name: string; roster: { id: string; name: string }[] };
+
 export default function UploadForm(props: {
   userId: string; athletes: { id: string; name: string }[]; defaultAthlete?: string;
   challenge?: { id: string; title: string } | null; enterChallenge?: boolean;
+  /** Coaches post for a team: as a team clip, or sent to one player's family for approval. */
+  coach?: { teams: CoachTeam[]; verified: boolean; defaultTeam?: string; defaultSendTo?: string };
 }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
-  const [athleteId, setAthleteId] = useState(props.defaultAthlete ?? props.athletes[0].id);
+  const [athleteId, setAthleteId] = useState(props.defaultAthlete ?? props.athletes[0]?.id ?? "");
+  const coach = props.coach;
+  const [teamId, setTeamId] = useState(coach?.defaultTeam ?? coach?.teams[0]?.id ?? "");
+  const team = coach?.teams.find((t) => t.id === teamId);
+  const [mode, setMode] = useState<"team" | "player">(coach?.defaultSendTo ? "player" : "team");
+  const [sendTo, setSendTo] = useState(coach?.defaultSendTo ?? "");
+  const roster = team?.roster ?? [];
   const [caption, setCaption] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -138,8 +148,11 @@ export default function UploadForm(props: {
       uploaded.current = { file, path };
       setProgress(null);
     }
+    if (coach && mode === "player" && !sendTo) { setBusy(false); return setStatus("Pick the player this clip is for."); }
     setStatus("Running safety check…");
-    const res = await createPost({ athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames, edits, challengeId: inChallenge && props.challenge ? props.challenge.id : null });
+    const res = await createPost(coach
+      ? { athleteId: "", teamId, sendTo: mode === "player" ? sendTo : null, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames, edits }
+      : { athleteId, videoPath: path, caption, visibility: isPrivate ? "private" : "public", frames, edits, challengeId: inChallenge && props.challenge ? props.challenge.id : null });
     if (res.error) {
       setBusy(false);
       // A rejected clip's file is deleted on the server, so a retry must upload it again.
@@ -147,13 +160,51 @@ export default function UploadForm(props: {
       return setStatus(res.error);
     }
     forgetFile(file);
-    router.push(`/athletes/${athleteId}`);
+    if (coach) router.push(`/teams/${teamId}?${mode === "player" ? "sent" : "posted"}=1`);
+    else router.push(`/athletes/${athleteId}`);
     router.refresh();
   }
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      {props.athletes.length > 1 && (
+      {coach && (
+        <div className="space-y-3">
+          {coach.teams.length > 1 && (
+            <label className="block">
+              <span className="label">Team</span>
+              <select className="input" value={teamId} onChange={(e) => { setTeamId(e.target.value); setSendTo(""); }}>
+                {coach.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </label>
+          )}
+          <fieldset className="grid grid-cols-2 gap-2">
+            <legend className="label">Where it goes</legend>
+            {([
+              { v: "team", icon: Users, title: "Team clip", text: "Posted for the whole team" },
+              { v: "player", icon: Send, title: "Send to a player", text: "The family approves it first" },
+            ] as const).map(({ v, icon: Icon, title, text }) => (
+              <label key={v} className="flex cursor-pointer flex-col gap-1 rounded-2xl border-2 border-line bg-paper p-3.5 has-[:checked]:border-kit has-[:checked]:bg-kit-wash">
+                <input type="radio" name="mode" className="sr-only" checked={mode === v} onChange={() => setMode(v)} />
+                <span className="flex items-center gap-2 font-bold"><Icon size={16} /> {title}</span>
+                <span className="text-xs text-ink-soft">{text}</span>
+              </label>
+            ))}
+          </fieldset>
+          {mode === "player" && (roster.length ? (
+            <label className="block">
+              <span className="label">Player</span>
+              <select className="input" value={sendTo} onChange={(e) => setSendTo(e.target.value)} required>
+                <option value="">Pick a player</option>
+                {roster.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+              <span className="hint block">Nothing is posted until their family approves. They choose public or private.</span>
+            </label>
+          ) : (
+            <p className="notice">No players on this team yet. Share your invite link from the team page, and once families join you can send them clips.</p>
+          ))}
+        </div>
+      )}
+      {!coach && props.athletes.length > 1 && (
         <label className="block">
           <span className="label">Player</span>
           <select className="input" value={athleteId} onChange={(e) => setAthleteId(e.target.value)}>
@@ -277,18 +328,18 @@ export default function UploadForm(props: {
         <textarea className="input" rows={2} maxLength={500} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Weak-foot finish against Massapequa" />
       </label>
 
-      {props.challenge && (
+      {!coach && props.challenge && (
         <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-yellow-wash p-4 text-[15px]">
           <input type="checkbox" checked={inChallenge} onChange={(e) => setInChallenge(e.target.checked)} className="h-5 w-5 accent-[var(--color-kit)]" />
           <Trophy size={18} /> <span>Enter this week&apos;s challenge: <strong>{props.challenge.title}</strong></span>
         </label>
       )}
 
-      <fieldset className="grid grid-cols-2 gap-2">
+      {!(coach && mode === "player") && <fieldset className="grid grid-cols-2 gap-2">
         <legend className="label">Who can see it</legend>
         {[
           { v: false, icon: Globe, title: "Public", text: "Anyone on Wazza" },
-          { v: true, icon: Lock, title: "Private", text: "You and coaches you've contacted" },
+          { v: true, icon: Lock, title: "Private", text: coach ? "You and your team's families" : "You and coaches you've contacted" },
         ].map(({ v, icon: Icon, title, text }) => (
           <label key={title} className="flex cursor-pointer flex-col gap-1 rounded-2xl border-2 border-line bg-paper p-3.5 has-[:checked]:border-kit has-[:checked]:bg-kit-wash">
             <input type="radio" name="vis" className="sr-only" checked={isPrivate === v} onChange={() => setIsPrivate(v)} />
@@ -296,7 +347,10 @@ export default function UploadForm(props: {
             <span className="text-xs text-ink-soft">{text}</span>
           </label>
         ))}
-      </fieldset>
+      </fieldset>}
+      {coach && mode === "team" && !coach.verified && !isPrivate && (
+        <p className="text-sm text-ink-soft">Your coach account isn&apos;t verified yet, so team clips stay private to your team&apos;s families until it is.</p>
+      )}
 
       <p className="text-sm text-ink-soft">Avoid clips that show school names, home addresses or other kids&apos; faces up close.</p>
       {progress ? (
@@ -310,7 +364,7 @@ export default function UploadForm(props: {
           <p className="text-center text-xs text-ink-soft">Keep this page open. If the signal drops, it picks up where it left off.</p>
         </div>
       ) : (
-        <button className="btn w-full py-3 text-base" disabled={busy || !file || tooLong}>{busy ? status ?? "Posting…" : "Post clip"}</button>
+        <button className="btn w-full py-3 text-base" disabled={busy || !file || tooLong}>{busy ? status ?? "Posting…" : coach && mode === "player" ? "Send to family" : "Post clip"}</button>
       )}
       {status && !busy && <p role="alert" className="notice-red">{status}</p>}
     </form>

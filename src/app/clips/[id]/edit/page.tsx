@@ -11,7 +11,8 @@ export default async function EditClip({ params }: { params: Promise<{ id: strin
   if (!user) redirect("/login");
   const [clip] = await fetchClips(supabase, user.id, { postId: id, limit: 1 });
   if (!clip) notFound();
-  if (clip.athlete.owner_id !== user.id) redirect(`/clips/${id}`);
+  // Team clips can be made private or deleted from the clip's menu; editing is for player clips.
+  if (!clip.athlete || clip.athlete.owner_id !== user.id) redirect(`/clips/${id}`);
   return (
     <div className="mx-auto max-w-lg">
       <h1 className="display-lg mb-6">Edit clip</h1>

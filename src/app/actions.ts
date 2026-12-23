@@ -111,7 +111,15 @@ export async function createPost(input: NewPost): Promise<{ error?: string }> {
 }
 
 export async function setPostVisibility(postId: string, visibility: "public" | "private") {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  if (visibility === "public") {
+    // A coach who isn't verified yet keeps team clips private (matches what posting does).
+    const { data: post } = await supabase.from("posts").select("author_id, athlete_id").eq("id", postId).maybeSingle();
+    if (post && !post.athlete_id && post.author_id === user.id) {
+      const { data: me } = await supabase.from("profiles").select("coach_verified").eq("id", user.id).maybeSingle();
+      if (!me?.coach_verified) return;
+    }
+  }
   await supabase.from("posts").update({ visibility }).eq("id", postId);
   revalidatePath("/");
 }
@@ -131,6 +139,16 @@ export async function toggleLike(postId: string, like: boolean) {
     track(user.id, "clip_liked");
   }
   else await supabase.from("likes").delete().eq("post_id", postId).eq("user_id", user.id);
+}
+
+/** A family answers a clip a coach sent: add it to the player's card (public or private) or decline. */
+export async function respondToClipOffer(offerId: string, accept: boolean, visibility: "public" | "private"): Promise<{ error?: string; postId?: string }> {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase.rpc("respond_clip_offer", { offer: offerId, accept, vis: visibility === "private" ? "private" : "public" });
+  if (error) return { error: error.code === "P0001" ? error.message : error.code === "PGRST202" ? "Clip requests need a database update (migration 0024)." : "Couldn't answer that request. Try again." };
+  track(user.id, accept ? "clip_offer_approved" : "clip_offer_declined");
+  revalidatePath("/");
+  return { postId: (data as string | null) ?? undefined };
 }
 
 /** Heart a comment (or take the heart back). */

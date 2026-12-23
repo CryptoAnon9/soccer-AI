@@ -18,9 +18,13 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { path?: string; trimEnd?: number | null; wait?: boolean } | null;
   if (!body?.path) return NextResponse.json({ error: "path required" }, { status: 400 });
 
-  // Only clips that were actually posted.
-  const { data: post } = await serviceClient().from("posts").select("video_path").eq("video_path", body.path).maybeSingle();
-  if (!post) return NextResponse.json({ error: "no such clip" }, { status: 404 });
+  // Only clips that were actually posted, or that a coach has sent to a family (migration 0024).
+  const db = serviceClient();
+  const [{ data: post }, { data: offer }] = await Promise.all([
+    db.from("posts").select("video_path").eq("video_path", body.path).maybeSingle(),
+    db.from("clip_offers").select("video_path").eq("video_path", body.path).maybeSingle(),
+  ]);
+  if (!post && !offer) return NextResponse.json({ error: "no such clip" }, { status: 404 });
 
   if (body.wait) return NextResponse.json(await makeFastVersion(body.path, body.trimEnd));
   after(async () => {
