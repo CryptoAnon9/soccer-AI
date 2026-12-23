@@ -29,7 +29,7 @@ export type Clip = {
   /** You follow this player. */
   following: boolean;
   /** author_page: where tapping the commenter's name goes (their player card or team), if anywhere. */
-  comments: { id: string; body: string; user_id: string; author: string; created_at: string; author_page?: string | null }[];
+  comments: { id: string; body: string; user_id: string; author: string; created_at: string; author_page?: string | null; likes?: number; liked?: boolean }[];
 };
 
 /** Loads clips the current user is allowed to see (RLS does the filtering) and signs their video URLs. */
@@ -68,7 +68,19 @@ export async function fetchClips(
   const paths = data.map((p) => p.video_path as string);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const commenters = data.flatMap((p: any) => (p.comments ?? []).map((c: { user_id: string }) => c.user_id));
-  const [{ videos: urls, posters }, mine, pages] = await Promise.all([signClipMedia(paths), myMarks(supabase, userId, data), pagesFor(supabase, commenters)]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const commentIds = data.flatMap((p: any) => (p.comments ?? []).map((c: { id: string }) => c.id));
+  const [{ videos: urls, posters }, mine, pages, cl] = await Promise.all([
+    signClipMedia(paths), myMarks(supabase, userId, data), pagesFor(supabase, commenters),
+    // Comment hearts (migration 0023). Fetched on their own so the feed still loads before that migration runs.
+    commentIds.length ? supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds) : Promise.resolve({ data: [] as { comment_id: string; user_id: string }[] }),
+  ]);
+  const heartCount = new Map<string, number>();
+  const heartMine = new Set<string>();
+  for (const l of (cl.data ?? []) as { comment_id: string; user_id: string }[]) {
+    heartCount.set(l.comment_id, (heartCount.get(l.comment_id) ?? 0) + 1);
+    if (l.user_id === userId) heartMine.add(l.comment_id);
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return data.map((p: any) => ({
@@ -92,6 +104,8 @@ export async function fetchClips(
         created_at: c.created_at,
         author: c.author?.display_name ?? "Someone",
         author_page: pages.get(c.user_id) ?? null,
+        likes: heartCount.get(c.id) ?? 0,
+        liked: heartMine.has(c.id),
       }))
       .sort((a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at)),
   }));

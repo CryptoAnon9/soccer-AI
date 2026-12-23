@@ -2,6 +2,7 @@
 
 import { useDraft } from "@/lib/useDraft";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, useTransition } from "react";
 import { FeedRoot } from "@/components/feedRoot";
 import { createPortal } from "react-dom";
@@ -11,7 +12,7 @@ import type { Clip } from "@/lib/clips";
 import { ageGroup, athleteName, LEVEL_LABEL } from "@/lib/constants";
 import ClipPlayer from "@/components/ClipPlayer";
 import ShareButton from "@/components/ShareButton";
-import { addComment, blockUser, deleteComment, deletePost, followFromClip, report, setPostVisibility, toggleLike, toggleSave } from "@/app/actions";
+import { addComment, toggleCommentLike, blockUser, deleteComment, deletePost, followFromClip, report, setPostVisibility, toggleLike, toggleSave } from "@/app/actions";
 import { setFollowing, useFollowing } from "@/lib/followState";
 
 function compact(n: number) {
@@ -142,6 +143,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   const following = useFollowing(clip.athlete.id, clip.following);
   // The "+" turns into a tick for a moment after you follow, then goes away (TikTok does the same).
   const [justFollowed, setJustFollowed] = useState(false);
+  const router = useRouter();
   const [comments, setComments] = useState(clip.comments);
   const [showComments, setShowComments] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -251,6 +253,17 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
     });
   };
 
+  // Heart a comment: flips instantly, then saves; flips back if the save fails.
+  const likeComment = (id: string) => {
+    if (!me) { router.push(`/login?next=${encodeURIComponent(`/clips/${clip.id}`)}`); return; }
+    const cur = comments.find((x) => x.id === id);
+    if (!cur) return;
+    const next = !cur.liked;
+    const flip = (on: boolean) => setComments((cs) => cs.map((x) => x.id === id ? { ...x, liked: on, likes: Math.max(0, (x.likes ?? 0) + (on ? 1 : -1)) } : x));
+    flip(next);
+    if (next && navigator.vibrate) navigator.vibrate(8);
+    toggleCommentLike(id, next).then((r) => { if (r.error) flip(!next); }).catch(() => flip(!next));
+  };
   const removeComment = (id: string) => { setComments((cs) => cs.filter((x) => x.id !== id)); start(() => deleteComment(id)); };
   const reportComment = (id: string) => {
     const reason = prompt("What's wrong with this comment?");
@@ -287,7 +300,7 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
   ) : (
     <ul className="divide-y divide-line/70">
       {comments.map((c) => (
-        <li key={c.id} className="flex gap-3 py-3.5">
+        <li key={c.id} className="flex gap-3 py-3.5" onDoubleClick={(e) => { if ((e.target as HTMLElement).closest("a,button")) return; likeComment(c.id); }}>
           {c.author_page ? (
             <Link href={c.author_page} tabIndex={-1} aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-kit-wash text-sm font-bold text-kit-deep active:scale-95">
               {c.author.trim().charAt(0).toUpperCase() || "?"}
@@ -317,6 +330,11 @@ export default function ClipCard({ clip, me, variant = "card", priority = false 
               </p>
             )}
           </div>
+          <button type="button" onClick={() => likeComment(c.id)} aria-pressed={!!c.liked} aria-label={c.liked ? "Unlike comment" : "Like comment"}
+            className="-mr-1 flex w-9 shrink-0 flex-col items-center gap-0.5 self-start pt-1 text-ink-soft active:scale-90">
+            <Heart size={17} className={c.liked ? "fill-red text-red" : ""} />
+            <span className={`text-[11px] font-semibold tabular-nums ${c.likes ? "" : "invisible"}`}>{c.likes || 0}</span>
+          </button>
         </li>
       ))}
     </ul>

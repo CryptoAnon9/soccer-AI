@@ -2,7 +2,8 @@ import { useLocalSearchParams, router, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MessageCircle, Send, X } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
+import { Heart, MessageCircle, Send, X } from "lucide-react-native";
 import { Button, Press } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { pagesFor } from "@/lib/people";
@@ -11,7 +12,7 @@ import { colors, fonts } from "@/lib/constants";
 import { blockUser, reportContent } from "@/lib/safety";
 import { friendlyError, supabase } from "@/lib/supabase";
 
-type C = { id: string; body: string; user_id: string; author: string; created_at: string; page?: string };
+type C = { id: string; body: string; user_id: string; author: string; created_at: string; page?: string; likes: number; liked: boolean };
 
 function timeAgo(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -41,13 +42,24 @@ export default function Comments() {
       supabase.from("comments").select("id, body, user_id, created_at, author:profiles(display_name)").eq("post_id", postId).order("created_at"),
     ]);
     const a = (post as any)?.athlete;
-    const pages = await pagesFor((data ?? []).map((c: any) => c.user_id as string));
+    const ids = (data ?? []).map((c: any) => c.id as string);
+    const [pages, { data: hearts }] = await Promise.all([
+      pagesFor((data ?? []).map((c: any) => c.user_id as string)),
+      // Comment hearts (migration 0023); before it runs this just comes back empty.
+      ids.length ? supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", ids) : Promise.resolve({ data: [] as { comment_id: string; user_id: string }[] }),
+    ]);
+    const count = new Map<string, number>();
+    const mine = new Set<string>();
+    for (const h of (hearts ?? []) as { comment_id: string; user_id: string }[]) {
+      count.set(h.comment_id, (count.get(h.comment_id) ?? 0) + 1);
+      if (h.user_id === me) mine.add(h.comment_id);
+    }
     return {
       ownerId: (a?.owner_id as string) ?? null,
       enabled: (a?.comments_enabled as boolean) ?? false,
-      comments: (data ?? []).map((c: any) => ({ id: c.id, body: c.body, user_id: c.user_id, created_at: c.created_at, author: c.author?.display_name ?? "Someone", page: pages.get(c.user_id) })) as C[],
+      comments: (data ?? []).map((c: any) => ({ id: c.id, body: c.body, user_id: c.user_id, created_at: c.created_at, author: c.author?.display_name ?? "Someone", page: pages.get(c.user_id), likes: count.get(c.id) ?? 0, liked: mine.has(c.id) })) as C[],
     };
-  }, [postId]);
+  }, [postId, me]);
   const apply = useCallback((r: Awaited<ReturnType<typeof fetchAll>>) => {
     setOwnerId(r.ownerId);
     setEnabled(r.enabled);
@@ -72,6 +84,19 @@ export default function Comments() {
     setDraft("");
     await load();
     setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
+  }
+
+  // Heart a comment: flips instantly, then saves; flips back if the save fails.
+  async function like(c: C) {
+    if (!me) return router.push("/sign-in");
+    const next = !c.liked;
+    const flip = (on: boolean) => setComments((cs) => cs.map((x) => x.id === c.id ? { ...x, liked: on, likes: Math.max(0, x.likes + (on ? 1 : -1)) } : x));
+    flip(next);
+    if (next) Haptics.selectionAsync().catch(() => {});
+    const { error } = next
+      ? await supabase.from("comment_likes").upsert({ comment_id: c.id, user_id: me }, { onConflict: "comment_id,user_id", ignoreDuplicates: true })
+      : await supabase.from("comment_likes").delete().eq("comment_id", c.id).eq("user_id", me);
+    if (error) flip(!next);
   }
 
   function remove(c: C) {
@@ -136,6 +161,11 @@ export default function Comments() {
                     </View>
                   )}
                 </View>
+                <Press onPress={() => like(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel={item.liked ? "Unlike comment" : "Like comment"} accessibilityState={{ selected: item.liked }}
+                  style={{ width: 32, alignItems: "center", gap: 2, paddingTop: 2 }}>
+                  <Heart size={18} color={item.liked ? colors.red : colors.inkSoft} fill={item.liked ? colors.red : "transparent"} />
+                  <Text style={{ fontFamily: fonts.semi, fontSize: 11, color: colors.inkSoft, opacity: item.likes ? 1 : 0 }}>{item.likes || 0}</Text>
+                </Press>
               </View>
             );
           }}

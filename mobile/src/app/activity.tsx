@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 
  
 type N = any;
-const ICON: Record<string, LucideIcon> = { like: Heart, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone };
+const ICON: Record<string, LucideIcon> = { like: Heart, comment_like: Heart, comment: MessageCircle, follow: UserPlus, interest: Search, invited: Check, declined: X, endorsement: Award, rsvp: CalendarCheck, challenge: Trophy, club_post: Megaphone };
 
 function ago(iso: string) {
   const sec = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -26,6 +26,7 @@ function describe(n: N): { text: string; go: () => void } {
   const q = n.body ? `: “${n.body}”` : "";
   switch (n.type) {
     case "like": return { text: `${who} liked ${player}'s clip`, go: () => router.push(n.post_id ? `/clip/${n.post_id}` : `/athlete/${n.athlete_id}`) };
+    case "comment_like": return { text: `${who} liked your comment${q}`, go: () => router.push(`/comments/${n.post_id}`) };
     case "comment": return { text: `${who} commented${q}`, go: () => router.push(`/comments/${n.post_id}`) };
     case "follow": return { text: `${who} started following ${player}`, go: () => router.push(`/athlete/${n.athlete_id}`) };
     case "interest": return { text: `${player} is interested in ${team}${q}`, go: () => router.push(`/team/${n.team_id}`) };

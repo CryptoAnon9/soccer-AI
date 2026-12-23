@@ -133,6 +133,16 @@ export async function toggleLike(postId: string, like: boolean) {
   else await supabase.from("likes").delete().eq("post_id", postId).eq("user_id", user.id);
 }
 
+/** Heart a comment (or take the heart back). */
+export async function toggleCommentLike(commentId: string, like: boolean): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  const { error } = like
+    ? await supabase.from("comment_likes").upsert({ comment_id: commentId, user_id: user.id }, { onConflict: "comment_id,user_id", ignoreDuplicates: true })
+    : await supabase.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", user.id);
+  if (error) return { error: error.code === "42P01" ? "Liking comments needs a database update (migration 0023)." : "Couldn't like that comment." };
+  return {};
+}
+
 /** Bookmark a clip into your private Saved list (or take it out). */
 export async function toggleSave(postId: string, save: boolean): Promise<{ error?: string }> {
   const { supabase, user } = await requireUser();
