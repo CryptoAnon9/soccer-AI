@@ -116,7 +116,7 @@ export default function Inbox() {
                   </View>
                   <View style={{ alignItems: "flex-end", gap: 6 }}>
                     <Muted style={{ fontSize: 12 }}>{shortTime(r.last_at)}</Muted>
-                    {r.unread && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.ink }} />}
+                    {r.unread && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brand }} />}
                   </View>
                 </Press>
               )}

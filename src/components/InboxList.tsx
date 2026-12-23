@@ -56,7 +56,7 @@ export default function InboxList({ rows: shown, me, tab, isCoach, role }: { row
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
                   <span className="text-xs text-ink-soft">{shortTime(c.last_at)}</span>
-                  {c.unread && <span className="h-2.5 w-2.5 rounded-full bg-ink" aria-label="Unread" />}
+                  {c.unread && <span className="h-2.5 w-2.5 rounded-full bg-brand" aria-label="Unread" />}
                 </div>
               </Link>
             </li>

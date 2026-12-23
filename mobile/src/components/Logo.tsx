@@ -4,8 +4,8 @@ import { colors, fonts } from "@/lib/constants";
 
 /** Wazza mark: a W with a dot above it (a player celebrating, arms up). */
 export function Mark({ size = 28, inverted = false }: { size?: number; inverted?: boolean }) {
-  const bg = inverted ? "#fff" : colors.ink;
-  const fg = inverted ? colors.ink : "#fff";
+  const bg = inverted ? "#fff" : colors.brand;
+  const fg = inverted ? colors.brand : "#fff";
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32">
       <Rect width="32" height="32" rx="9" fill={bg} />

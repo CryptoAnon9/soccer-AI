@@ -24,8 +24,8 @@ async function CountBadge({ kind, variant }: { kind: "unread" | "messages"; vari
   const n = (await counts())[kind];
   if (!n) return null;
   return variant === "sidebar"
-    ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-white">{n > 99 ? "99+" : n}</span>
-    : <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">{n > 9 ? "9+" : n}</span>;
+    ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">{n > 99 ? "99+" : n}</span>
+    : <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">{n > 9 ? "9+" : n}</span>;
 }
 const badge = (kind: "unread" | "messages", variant: "sidebar" | "icon") => (
   <Suspense fallback={null}><CountBadge kind={kind} variant={variant} /></Suspense>

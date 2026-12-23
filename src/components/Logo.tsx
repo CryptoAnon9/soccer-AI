@@ -1,7 +1,7 @@
 /** The Wazza mark: a W with a dot above it, which reads as a player celebrating, arms up. */
 export function Mark({ size = 28, inverted = false }: { size?: number; inverted?: boolean }) {
-  const bg = inverted ? "#fff" : "var(--color-ink, #111)";
-  const fg = inverted ? "var(--color-ink, #111)" : "#fff";
+  const bg = inverted ? "#fff" : "var(--color-brand, #2b4bff)";
+  const fg = inverted ? "var(--color-brand, #2b4bff)" : "#fff";
   return (
     <svg className="wz-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="9" fill={bg} />

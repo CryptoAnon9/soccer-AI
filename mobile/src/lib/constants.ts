@@ -33,6 +33,8 @@ export const colors = {
   paper: "#ffffff",
   field: "#f4f4f4",
   ink: "#0a0a0a",
+  /** The one brand color: logo tile, Post button, unread dots. Everything else stays black and white. */
+  brand: "#2b4bff",
   inkSoft: "#6b6b6b",
   line: "#e4e4e4",
   kit: "#111111",

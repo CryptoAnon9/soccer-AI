@@ -20,6 +20,9 @@
   --color-kit-wash: #f0f0f0;
   --color-yellow: #0a0a0a;
   --color-yellow-wash: #efefef;
+  /* The one brand color. Used sparingly: the logo tile, the Post button, unread badges. Everything else stays black and white. */
+  --color-brand: #2b4bff;
+  --color-brand-deep: #1f3ad6;
   --color-red: #e63946;
   --color-red-wash: #fdecee;
 

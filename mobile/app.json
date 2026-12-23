@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#111111"
+      "backgroundColor": "#2b4bff"
     },
     "ios": {
       "bundleIdentifier": "com.wazza.app",
@@ -86,7 +86,7 @@
       "package": "com.wazza.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#111111",
+        "backgroundColor": "#2b4bff",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
