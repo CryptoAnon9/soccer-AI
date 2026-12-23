@@ -8,8 +8,8 @@ import { colors } from "@/lib/constants";
 function TabIcon({ Icon, focused, color, center, dark }: { Icon: LucideIcon; focused: boolean; color: string; center?: boolean; dark?: boolean }) {
   if (center) {
     return (
-      <View style={{ width: 44, height: 30, borderRadius: 10, backgroundColor: dark ? "#fff" : colors.kit, alignItems: "center", justifyContent: "center" }}>
-        <Icon size={20} color={dark ? colors.ink : "#fff"} strokeWidth={2.6} />
+      <View style={{ width: 44, height: 30, borderRadius: 10, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" }}>
+        <Icon size={20} color={colors.ink} strokeWidth={2.6} />
       </View>
     );
   }

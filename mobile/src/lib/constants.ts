@@ -33,6 +33,8 @@ export const colors = {
   paper: "#ffffff",
   field: "#f4f4f4",
   ink: "#0a0a0a",
+  /** The one brand color, volt: the logo's dot and the Post button. Unreadable on white, so only on black or as a fill under black. */
+  brand: "#d7ff3a",
   inkSoft: "#6b6b6b",
   line: "#e4e4e4",
   kit: "#111111",

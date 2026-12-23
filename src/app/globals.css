@@ -20,6 +20,10 @@
   --color-kit-wash: #f0f0f0;
   --color-yellow: #0a0a0a;
   --color-yellow-wash: #efefef;
+  /* The one brand color, volt. Used sparingly: the logo's dot, the Post button, unread badges. Volt is unreadable on white,
+     so it only goes on black or as a fill with black on top. Everything else stays black and white. */
+  --color-brand: #d7ff3a;
+  --color-brand-deep: #c2ea1f;
   --color-red: #e63946;
   --color-red-wash: #fdecee;
 
@@ -159,9 +163,8 @@ select.input {
 .mobile-head[data-dark="true"] .icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .mobile-head[data-dark="true"] .btn { background: #fff; color: #0a0a0a; }
 /* the logo square flips to white on the black clip-feed header */
-.mobile-head[data-dark="true"] .wz-mark rect { fill: #fff; }
-.mobile-head[data-dark="true"] .wz-mark path { stroke: #0a0a0a; }
-.mobile-head[data-dark="true"] .wz-mark circle { fill: #0a0a0a; }
+/* On the dark feed header the tile drops away: white W straight on black, volt head. */
+.mobile-head[data-dark="true"] .wz-mark rect { fill: transparent; }
 
 /* Double-tap to like: heart pops where you tapped, then floats up and fades. */
 @keyframes heart-burst {

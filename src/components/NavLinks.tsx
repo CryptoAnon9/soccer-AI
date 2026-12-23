@@ -50,7 +50,7 @@ export function SidebarLinks(props: { signedIn: boolean; isCoach: boolean; isAdm
           >
             <Icon size={20} strokeWidth={active ? 2.4 : 2} className={active ? "text-kit" : ""} />
             {label}
-            {props.badges?.[href] ?? (badge ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span> : null)}
+            {props.badges?.[href] ?? (badge ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-ink">{badge > 99 ? "99+" : badge}</span> : null)}
           </Link>
         );
       })}
@@ -119,7 +119,7 @@ export function TabBar(props: { signedIn: boolean; isCoach: boolean }) {
               }}
               className="flex flex-col items-center justify-center gap-1 transition-transform duration-100 active:scale-90">
               {center ? (
-                <span className={`grid h-9 w-12 place-items-center rounded-xl ${dark ? "bg-white text-ink" : "bg-kit text-white"}`}>
+                <span className="grid h-9 w-12 place-items-center rounded-xl bg-brand text-ink">
                   <Icon size={22} strokeWidth={2.4} />
                 </span>
               ) : (
